@@ -1,0 +1,33 @@
+# buildbill maintainer workflow (owner's machine and agents)
+
+## Who builds (owner's limits; rewrite when the owner changes the plan)
+- **Until Mon 2026-12-14 11:00 (Claude weekly reset):** Claude does the building. Opus leads; Sonnet subagents
+  implement fully specified tasks. Use the Claude limit fully before the reset.
+- **From Mon 2026-12-14 11:00:** Codex builds: `codex exec -m gpt-6.3-astra -c model_reasoning_effort="medium"`
+  (GPT-6.3 Astra; exact id in "Codex" below). Claude (Opus) plans, briefs, checks and merges, and saves its own
+  limit: no hands-on work an agent can do. When Codex hits its limit, Claude continues with Sonnet subagents.
+- agy is not used.
+
+## Work loop
+- Next work: roadmap.md and `openspec list`. Per task: brief one fresh agent, check, PR with auto-merge
+  (`gh pr create` + `gh pr merge --auto --squash --delete-branch`). main is protected: no direct pushes, even for admins.
+  Add each new CI job to the required status checks once it exists (m0 task 1.3).
+- Brief: task id and text, spec scenario(s), files to read, the oracle source to port (docs/ORACLE.md row), done
+  criteria, verification command, a cap ("at most ~60 tool calls, batch commands"). Report: at most 15 lines plus
+  every deviation, surprising oracle behaviour and open risk in full.
+- Check depth: read in full what no test reaches (auth file handling, secret paths, money math, contract script);
+  for the rest read the diff stat, public API and deviations.
+- Commits: Conventional Commits, one task each, no AI attribution. Git identity: marwanvx, GitHub noreply email.
+
+## Codex
+- Model: GPT-6.3 Astra, effort medium. Id: `gpt-6.3-astra` (probe OK on codex-cli 0.177.4, 2026-12-13).
+- Codex reads AGENTS.md and the skills in .agents/skills automatically. Codex worktrees need the main repo's .git
+  in `writable_roots` to commit.
+- Check `~/.local/bin/agent-usage` before launching; "out of credits" needs a top-up, not a wait.
+
+## Machine rules
+- Agent slots: `~/buildbill-w1`…`w3` git worktrees, reused per task (`git clean -fd && git switch -c <branch> main`);
+  pnpm's shared store keeps node_modules cheap. Never two agents in one slot.
+- Builds and tests on 3 of 4 cores (`taskset -c 0-2,4-6`) so the desktop stays usable.
+- Slow home internet: run `pnpm install` and oracle fetches once per slot, not per task; never re-download in a loop.
+- Long jobs (cross-OS matrix, drift job) run on GitHub Actions once the repo exists.

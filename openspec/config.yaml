@@ -1,0 +1,32 @@
+schema: spec-driven
+skillsScope: project
+
+context: |
+  buildbill is a read-only TypeScript CLI (npx buildbill) that attributes a Vercel team's Build CPU bill to branches,
+  authors, bots, coding agents and build-machine changes, and prints the config fix. Node >= 22, ESM, published on npm.
+  The owner has no Vercel Pro account: truth about Vercel comes only from the pinned oracle sources in docs/ORACLE.md
+  (Vercel CLI source and tests at a pinned commit, the OpenAPI snapshot, the changelog and pricing docs).
+  "Equal to the oracle" in a spec means: computed exactly as the pinned Vercel CLI computes it, from fixtures ported
+  from the oracle. Read AGENTS.md (rules), docs/ORACLE.md and docs/ARCHITECTURE.md before designing.
+
+rules:
+  proposal:
+    - Name the user-visible outcome and the oracle sources it depends on; state what is out of scope. Under 400 words.
+  specs:
+    - Requirements describe CLI-observable behaviour (arguments, terminal output, --json fields, exit codes), never module or type names.
+    - Each requirement has at least one WHEN/THEN scenario that a test can check with oracle fixtures only.
+    - Every Vercel field a requirement relies on is cited (docs/ORACLE.md row); missing data must be specified as "unavailable", never inferred.
+  design:
+    - Every new dependency gets a row in docs/ARCHITECTURE.md "Dependencies" with the capability we use, verified latest version and release date (npm registry) and current docs (context7) before use; prefer Node built-ins.
+  tasks:
+    - Each task states its verification command (vitest file or name, pnpm contract, pnpm ci:all).
+    - Each task group ends with a refactor check (duplicated helpers, stringly-typed values, missing domain types, knip clean).
+
+operations:
+  apply:
+    guidance:
+      - Delegate and check as .claude/skills/buildbill/maintainer.md says; pnpm ci:all before every merge.
+      - When a task proves a doc wrong or stale, fix the doc in the same PR (rewrite, never append history).
+  archive:
+    guidance:
+      - Archive only when every task's verification passes on CI and docs (AGENTS.md, ORACLE.md, ARCHITECTURE.md, README) match the code.

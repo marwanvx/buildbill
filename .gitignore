@@ -1,0 +1,9 @@
+node_modules/
+dist/
+coverage/
+.DS_Store
+.claude/settings.local.json
+# raw oracle downloads (tools/oracle/manifest.json with sha256 is committed; files are fetched)
+/tools/oracle/cache/
+# agent worktree slot links
+/.slots/
