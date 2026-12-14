@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -22,19 +23,40 @@ jobs:
         os: [ubuntu-latest, macos-latest, windows-latest]
         node: [22, 24, 26]
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      # docs-only PRs skip the steps, not the job: a job-level skip leaves the 9 required matrix checks pending
+      - id: changes
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          code=true
+          # docs/ is never skipped: tests read docs (docs/JSON.md is checked against the JSON output)
+          if [ -n "$PR" ] && ! gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[].filename' \
+              | grep -vE '^(openspec/|\.claude/|\.agents/)|^[^/]+\.md$' | grep -q .; then
+            code=false
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+      - if: steps.changes.outputs.code == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - if: steps.changes.outputs.code == 'true'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - if: steps.changes.outputs.code == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node }}
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm ci:all
+      - if: steps.changes.outputs.code == 'true'
+        run: pnpm install --frozen-lockfile
+      - if: steps.changes.outputs.code == 'true'
+        run: pnpm ci:all
         env:
           # empty (set, not unset) turns off the WASI default in the knip script: oxc-resolver's WASI build cannot see Windows drive paths
           NAPI_RS_FORCE_WASI: ""
       # the published artifact, not the workspace: ci:all just built dist/; bash on Windows too (RUNNER_TEMP is a drive path there)
-      - name: packed tarball smoke test
+      - if: steps.changes.outputs.code == 'true'
+        name: packed tarball smoke test
         shell: bash
         run: |
           set -euo pipefail
