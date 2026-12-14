@@ -3,6 +3,17 @@ import { type CpuMs, type MicroUsd, microUsd, sumCpuMs } from "../model/money.ts
 
 export type WasteSignal = { count: number; cpuMs: CpuMs; microUsd: MicroUsd; uids: string[] };
 
+type Machine = { purchaseType: string; cores: number };
+export type MachineSwitch = {
+  project: string;
+  projectKey: string;
+  at: number;
+  uid: string;
+  from: Machine;
+  to: Machine;
+  elastic: boolean;
+};
+
 type BilledBuild = Build & { charge: { kind: "billed" } };
 
 function isBilled(b: Build): b is BilledBuild {
@@ -62,4 +73,37 @@ export function superseded(builds: readonly Build[]): WasteSignal {
     return (times[lo] ?? Number.POSITIVE_INFINITY) < a.ready;
   });
   return signalOf(hit.sort(byTimeThenUid));
+}
+
+export function machineSwitches(builds: readonly Build[]): MachineSwitch[] {
+  const perProject = new Map<string, Build[]>();
+  for (const b of builds) {
+    const key = projectKey(b);
+    if (key === undefined || b.machine?.purchaseType === undefined || b.machine.cores === undefined)
+      continue;
+    perProject.set(key, [...(perProject.get(key) ?? []), b]);
+  }
+  const switches: MachineSwitch[] = [];
+  for (const key of [...perProject.keys()].sort()) {
+    let prev: Machine | undefined;
+    for (const b of (perProject.get(key) ?? []).sort(byTimeThenUid)) {
+      const purchaseType = b.machine?.purchaseType;
+      const cores = b.machine?.cores;
+      if (purchaseType === undefined || cores === undefined) continue;
+      const to = { purchaseType, cores };
+      if (prev && (prev.purchaseType !== purchaseType || prev.cores !== cores)) {
+        switches.push({
+          project: b.name ?? key,
+          projectKey: key,
+          at: b.createdAt,
+          uid: b.uid,
+          from: prev,
+          to,
+          elastic: b.machine?.machineSelectionType === "elastic",
+        });
+      }
+      prev = to;
+    }
+  }
+  return switches;
 }
