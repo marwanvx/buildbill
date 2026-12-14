@@ -283,6 +283,7 @@ describe("billing window", () => {
   test.each([
     ["--since is not a date", ["--since", "yesterday"]],
     ["--until is not a date", ["--until", "2020-3-1"]],
+    ["--since has an invalid month", ["--since", "2026-13-01"]],
     ["--since is a day that does not exist", ["--since", "2020-02-30"]],
     ["--since is after --until", ["--since", "2020-03-02", "--until", "2020-03-01"]],
     ["--since is after the default until (now)", ["--since", "2999-01-01"]],
