@@ -3,9 +3,7 @@
 ## Who builds (owner's limits; rewrite when the owner changes the plan)
 - Codex builds: `codex exec -m gpt-6.3-astra -c model_reasoning_effort="medium"` (exact id in "Codex" below). Claude
   (Opus) plans, briefs, checks and merges, and saves its own limit: no hands-on work an agent can do. When Codex hits
-  its limit, Claude continues with Sonnet subagents. When the owner says the Claude limit is about to reset, spend it:
-  run several Sonnet subagents in parallel slots.
-- agy is not used.
+  its limit, Claude continues with Sonnet subagents.- agy is not used.
 
 ## Work loop
 - Next work: roadmap.md and `openspec list`. Per task: brief one fresh agent, check, PR with auto-merge
