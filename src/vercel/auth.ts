@@ -3,6 +3,7 @@ import { lstatSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
 import { z } from "zod";
+import { num, str } from "./lenient.ts";
 
 // Precedence: VERCEL_TOKEN, then the token the Vercel CLI stored (auth.json or OS keyring, per its credStorage).
 // Never reads argv: a token on the command line is not accepted (spec safe-access "Token discovery").
@@ -25,8 +26,6 @@ export interface AuthDeps {
   nowMs(): number;
 }
 
-const num = z.number().optional().catch(undefined);
-const str = z.string().optional().catch(undefined);
 const CRED_STORAGE = z.enum(["auto", "file", "keyring"]);
 type CredStorage = z.infer<typeof CRED_STORAGE>;
 
@@ -34,11 +33,13 @@ type CredStorage = z.infer<typeof CRED_STORAGE>;
 const authFile = z.looseObject({ token: str, refreshToken: str, expiresAt: num });
 const globalConfig = z.looseObject({ credStorage: CRED_STORAGE.optional().catch(undefined) });
 
+const pathFor = (d: AuthDeps) => (/^win/i.test(d.platform) ? path.win32 : path.posix);
+
 // Vercel CLI cli-config/src/paths.ts getGlobalPathConfig, with xdg-app-paths@5.1.0 + xdg-portable@7.3.0 dataDirs().
 function dataDirs(d: AuthDeps, name: string): string[] {
   const { env } = d;
   const win = /^win/i.test(d.platform);
-  const p = win ? path.win32 : path.posix;
+  const p = pathFor(d);
   const home = d.homedir;
   let first: string;
   if (win) {
@@ -56,7 +57,7 @@ function dataDirs(d: AuthDeps, name: string): string[] {
 }
 
 export function globalConfigDir(d: AuthDeps): string {
-  const p = /^win/i.test(d.platform) ? path.win32 : path.posix;
+  const p = pathFor(d);
   const current = dataDirs(d, "com.vercel.cli");
   const candidates = [...current, p.join(d.homedir, ".now"), ...dataDirs(d, "now")];
   return candidates.find((c) => d.isDirectory(c)) ?? current[0] ?? "";
@@ -99,7 +100,7 @@ export async function discoverToken(d: AuthDeps = systemDeps()): Promise<TokenDi
   const fromEnv = d.env.VERCEL_TOKEN;
   if (fromEnv) return { kind: "token", token: fromEnv, source: "env", expired: false };
 
-  const p = /^win/i.test(d.platform) ? path.win32 : path.posix;
+  const p = pathFor(d);
   const dir = globalConfigDir(d);
   const authPath = p.join(dir, "auth.json");
   const fromFile = () => ({
