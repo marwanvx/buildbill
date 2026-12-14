@@ -655,10 +655,12 @@ describe("billing fields and coverage", () => {
   test.each([true, false])("detail progress with stderr TTY %s", async (tty) => {
     api.use(
       listOf(
-        Array.from({ length: 205 }, () => "elastic-12-cores"),
+        Array.from({ length: 205 }, (_, i) => `n${i}`),
         now,
       ),
-      detailByUid,
+      http.get(`${API}/v13/deployments/:uid`, () =>
+        HttpResponse.json(fixtureBody("inspect/elastic-12-cores")),
+      ),
     );
     const r = await run(
       ["--api", API, "--team", "acme", "--json"],

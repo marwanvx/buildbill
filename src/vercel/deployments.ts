@@ -56,6 +56,7 @@ export async function listDeployments(
 ): Promise<DeploymentList> {
   const { client, sinceMs, untilMs, sleep } = opts;
   const deployments: ListedDeployment[] = [];
+  const seen = new Set<string>();
   let unreadable = 0;
   let until = untilMs;
   for (;;) {
@@ -71,7 +72,8 @@ export async function listDeployments(
       else {
         oldest = Math.min(oldest, createdAt);
         // Listed fields are picked by name, so `meta` and other unregistered keys never travel with a build.
-        if (createdAt >= sinceMs && createdAt <= untilMs)
+        if (createdAt >= sinceMs && createdAt <= untilMs && !seen.has(uid)) {
+          seen.add(uid);
           deployments.push({
             uid,
             createdAt,
@@ -83,6 +85,7 @@ export async function listDeployments(
             attribution,
             gitSource,
           });
+        }
       }
     }
     const next = body.data.pagination?.next;

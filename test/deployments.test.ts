@@ -61,6 +61,15 @@ describe("Three pages", () => {
     expect(sleeps).toEqual([100, 100]);
   });
 
+  test("counts overlapping pages once per uid", async () => {
+    const first = fixtureBody("list/page-1");
+    api.use(serve({ [UNTIL]: first, 1584722246178: first }));
+    expect((await list()).deployments.map((d) => d.uid)).toEqual([
+      "dpl_elastic-12-cores",
+      "dpl_refreshed-4-cores",
+    ]);
+  });
+
   test("an absent pagination object ends the list like a null next", async () => {
     api.use(serve({ [UNTIL]: { deployments: [] } }));
     expect(await list()).toEqual({ deployments: [], unreadable: 0 });
