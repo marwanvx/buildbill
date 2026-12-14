@@ -1,6 +1,6 @@
 # Oracle: where buildbill's truth comes from
 
-The owner has no Vercel Pro account, so nothing is "verified" by a live run. Every fact about Vercel's API and
+buildbill is built and tested without a live paid Vercel account. Every fact about Vercel's API and
 billing comes from one of these pinned sources. `tools/oracle/manifest.json` holds each URL, commit and sha256;
 `pnpm oracle:fetch` downloads and verifies them into `tools/oracle/cache/`.
 

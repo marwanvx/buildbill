@@ -6,7 +6,7 @@ import { z } from "zod";
 import { num, str } from "./lenient.ts";
 
 // Precedence: VERCEL_TOKEN, then the token the Vercel CLI stored (auth.json or OS keyring, per its credStorage).
-// Never reads argv: a token on the command line is not accepted (spec safe-access "Token discovery").
+// Never reads argv: a token on the command line is not accepted (a flag would land in shell history and process lists).
 export const NO_TOKEN_HINT = "Run `vercel login` or set VERCEL_TOKEN.";
 
 type TokenSource = "env" | "auth-file" | "keyring";

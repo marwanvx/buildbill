@@ -1,7 +1,7 @@
 {
   "name": "buildbill",
   "version": "0.1.0",
-  "description": "Read-only CLI that shows where a Vercel team's Build CPU bill went",
+  "description": "See which branches, people, bots and coding agents spent your Vercel build minutes.",
   "author": "marwanvx",
   "license": "MIT",
   "repository": {
@@ -12,9 +12,12 @@
   "bugs": "https://github.com/marwanvx/buildbill/issues",
   "keywords": [
     "vercel",
-    "build",
-    "cost",
+    "build-minutes",
+    "build-cpu",
     "billing",
+    "cost",
+    "finops",
+    "coding-agents",
     "cli"
   ],
   "type": "module",
