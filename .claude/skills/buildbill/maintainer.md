@@ -1,11 +1,10 @@
 # buildbill maintainer workflow (owner's machine and agents)
 
 ## Who builds (owner's limits; rewrite when the owner changes the plan)
-- **Until Mon 2026-12-14 11:00 (Claude weekly reset):** Claude does the building. Opus leads; Sonnet subagents
-  implement fully specified tasks. Use the Claude limit fully before the reset.
-- **From Mon 2026-12-14 11:00:** Codex builds: `codex exec -m gpt-6.3-astra -c model_reasoning_effort="medium"`
-  (GPT-6.3 Astra; exact id in "Codex" below). Claude (Opus) plans, briefs, checks and merges, and saves its own
-  limit: no hands-on work an agent can do. When Codex hits its limit, Claude continues with Sonnet subagents.
+- Codex builds: `codex exec -m gpt-6.3-astra -c model_reasoning_effort="medium"` (exact id in "Codex" below). Claude
+  (Opus) plans, briefs, checks and merges, and saves its own limit: no hands-on work an agent can do. When Codex hits
+  its limit, Claude continues with Sonnet subagents. When the owner says the Claude limit is about to reset, spend it:
+  run several Sonnet subagents in parallel slots.
 - agy is not used.
 
 ## Work loop
@@ -33,8 +32,14 @@
 - Codex reads AGENTS.md and the skills in .agents/skills automatically. Codex worktrees need the main repo's .git
   in `writable_roots` to commit.
 - Check `~/.local/bin/agent-usage` before launching; "out of credits" needs a top-up, not a wait.
+- Codex's workspace-write sandbox blocks localhost (msw-backed tests fail there) and may leave the worktree index read-only, so
+  it commits on a temp worktree branch: the lead runs `pnpm ci:all` outside the sandbox, moves the commits to the slot,
+  removes the temp worktree, then pushes. Brief Codex to commit but not push.
 
 ## Machine rules
+- typescript-language-server (bun global) needs a TypeScript 6 next to it (`bun add -g typescript@6`): the project's
+  TypeScript 7 has no tsserver.js.
+- Slots: `~/buildbill-w1`…`w4`; parallel agents run on one shared taskset, so vitest timing tests need explicit timeouts.
 - Agent slots: `~/buildbill-w1`…`w3` git worktrees, reused per task (`git clean -fd && git switch -c <branch> main`);
   pnpm's shared store keeps node_modules cheap. Never two agents in one slot.
 - Builds and tests on 3 of 4 cores (`taskset -c 0-2,4-6`) so the desktop stays usable.
