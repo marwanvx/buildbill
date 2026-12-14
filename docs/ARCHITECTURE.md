@@ -10,7 +10,7 @@ The report, analysis and model modules are pure. Analysis and the Vercel adapter
 - `src/report/report.ts` assembles the report from analysis and model values. `terminal.ts` renders it with
   optional color, a Fixes section, up to five rows per breakdown plus a combined “N more” row when needed,
   and up to ten machine switches. `fixes.ts` renders fix suggestion text and JSON snippets. `text.ts` formats counts, UTC days, CPU minutes
-  and dollars.
+  and dollars. `json.ts` exports the full report in the format documented in [JSON.md](JSON.md).
 - `src/analysis/actor.ts` classifies actors. `breakdown.ts` groups and reconciles costs. `signals.ts` finds
   waste and machine switches. `fixes.ts` derives fix suggestions from builds and switches. `attributes.ts` handles missing or empty text and `group.ts` groups values by key.
 - `src/model/build.ts` defines builds, state and target schemas, billing coverage and machine identity.

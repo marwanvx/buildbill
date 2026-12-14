@@ -1,0 +1,71 @@
+# JSON report, schema version 1
+
+Run `npx buildbill --json` to write one report to stdout. Report errors go to stderr and leave stdout empty.
+The report includes names and deployment IDs. Review it before sharing.
+
+Paths use `[]` for each array element. Only `scope` and row `key` can be null.
+Each fix includes only the config fields for its kind. CPU is measured in whole milliseconds.
+Costs are estimates before credits or included usage, in millionths of a US dollar.
+Each amount is rounded half up after summing CPU, so rounded rows can differ from the total by a few micro-dollars.
+
+| Path | Type | Meaning |
+|---|---|---|
+| `schemaVersion` | integer | Format version, currently 1 |
+| `version` | string | buildbill package version |
+| `scope` | string or null | Team slug or ID, null for a personal account |
+| `window` | object | UTC days containing the inclusive query bounds |
+| `window.since` | string | First day, YYYY-MM-DD |
+| `window.until` | string | Last day, YYYY-MM-DD |
+| `coverage` | object | Availability of billing data |
+| `coverage.total` | integer | Readable deployments in the window |
+| `coverage.withBilling` | integer | Deployments with usable billed CPU |
+| `coverage.unavailable` | integer | Deployments without usable billed CPU |
+| `coverage.unreadable` | integer | List entries missing a usable ID or creation time, excluded from coverage.total |
+| `price` | object | Rate used for every estimate |
+| `price.microUsdPerCpuMinute` | integer | Micro-dollars per CPU minute |
+| `price.source` | string | Pricing reference URL |
+| `total` | object | Sum over builds with billing data, zero when there are none |
+| `total.builds` | integer | Billed build count |
+| `total.cpuMs` | integer | Total billed CPU |
+| `total.microUsd` | integer | Estimated total cost |
+| `breakdowns` | array of objects | Six independent groupings of billed builds |
+| `breakdowns[].name` | string | branch, author, actor, project, target or machine |
+| `breakdowns[].rows` | array of objects | All groups in descending CPU order |
+| `breakdowns[].rows[].kind` | string | `key` for a known group or `unavailable` for missing data |
+| `breakdowns[].rows[].key` | string or null | Group label, null only for an unavailable group |
+| `breakdowns[].rows[].builds` | integer | Billed builds in the group |
+| `breakdowns[].rows[].cpuMs` | integer | Group CPU |
+| `breakdowns[].rows[].microUsd` | integer | Estimated group cost |
+| `failedOrCanceled` | object | Billed builds in ERROR or CANCELED state |
+| `failedOrCanceled.count` | integer | Matching build count |
+| `failedOrCanceled.cpuMs` | integer | Matching CPU |
+| `failedOrCanceled.microUsd` | integer | Estimated matching cost |
+| `failedOrCanceled.uids` | array of strings | Matching deployment IDs |
+| `superseded` | object | Billed non-production builds with a newer deployment on the same project and branch before readiness |
+| `superseded.count` | integer | Superseded build count |
+| `superseded.cpuMs` | integer | Superseded CPU |
+| `superseded.microUsd` | integer | Estimated superseded cost |
+| `superseded.uids` | array of strings | Superseded deployment IDs |
+| `machineSwitches` | array of objects | All observed changes in machine type or core count per project |
+| `machineSwitches[].project` | string | Project name or ID |
+| `machineSwitches[].projectKey` | string | Project ID or, when absent, name used for grouping |
+| `machineSwitches[].at` | number | Creation time of the first deployment on the new machine, in Unix milliseconds |
+| `machineSwitches[].uid` | string | ID of that deployment |
+| `machineSwitches[].from` | object | Previous machine |
+| `machineSwitches[].from.purchaseType` | string | Previous purchase type |
+| `machineSwitches[].from.cores` | number | Previous vCPU count |
+| `machineSwitches[].to` | object | New machine |
+| `machineSwitches[].to.purchaseType` | string | New purchase type |
+| `machineSwitches[].to.cores` | number | New vCPU count |
+| `machineSwitches[].elastic` | boolean | True when Vercel reports elastic selection for the new machine |
+| `fixes` | array of objects | Suggested changes can overlap. Actual savings may vary. |
+| `fixes[].kind` | string | `ignoreCommand`, `deploymentEnabled` or `buildMachine` |
+| `fixes[].config` | object | Inputs for this suggestion |
+| `fixes[].config.logins` | array of strings | Bot or agent commit logins for `ignoreCommand` |
+| `fixes[].config.branches` | array of strings | Up to five branch names for `deploymentEnabled` |
+| `fixes[].config.project` | string | Project name or ID for `buildMachine` |
+| `fixes[].config.machine` | string | Previous machine type for `buildMachine` |
+| `fixes[].builds` | integer | Billed builds addressed |
+| `fixes[].cpuMs` | integer | CPU addressed |
+| `fixes[].microUsd` | integer | Estimated cost addressed |
+| `fixes[].snippet` | string | Rendered JSON configuration text for vercel.json or project settings |

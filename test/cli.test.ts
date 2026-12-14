@@ -54,6 +54,7 @@ test("--version and --help exit 0 without a token", async () => {
       --until <date>  Last UTC day of the billing window, inclusive, YYYY-MM-DD (default: now)
       --team <value>  Team id (team_...) or slug (default: the team vercel switch saved, else your default team, else your personal account)
       --api <url>     Vercel API base URL, for testing against a mock
+      --json          Print the full report as JSON
       --version       Print the version
       --help          Print this help
 
