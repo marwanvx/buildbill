@@ -34,12 +34,12 @@
 
 ## Codex
 - Model: GPT-6.3 Astra, effort medium. Id: `gpt-6.3-astra` (probe OK on codex-cli 0.177.4, 2026-12-13).
-- Codex reads AGENTS.md and the skills in .agents/skills automatically. Codex worktrees need the main repo's .git
-  in `writable_roots` to commit.
-- Launch: `codex exec -m gpt-6.3-astra -c model_reasoning_effort="medium" -c approval_policy="never" -s workspace-write
-  -c sandbox_workspace_write.network_access=true -o <last.md> - < brief.md`. Without `network_access=true` the sandbox
-  has no DNS and no localhost bind (EPERM: msw tests fail); with it both work (probe 2026-12-14), so Codex runs
-  `pnpm ci:all` itself. The lead commits and pushes, then runs `pnpm ci:all` again before the PR.
+- Codex reads AGENTS.md and the skills in .agents/skills automatically.
+- Launch (owner's rule: no sandbox, full access and internet, its own slot):
+  `codex exec -m gpt-6.3-astra -c model_reasoning_effort="medium" --dangerously-bypass-approvals-and-sandbox -C ~/buildbill-wN -o <last.md> - < brief.md`.
+  Codex installs, runs `pnpm ci:all`, commits and pushes its branch itself (never force-push, never touch another slot
+  or ~/buildbill); the lead reviews the diff and opens the PR with auto-merge. A sandboxed Codex has no DNS and no localhost
+  bind (msw tests fail with EPERM): never run it sandboxed.
 
 ## Machine rules
 - typescript-language-server (bun global) needs a TypeScript 6 next to it (`bun add -g typescript@6`): the project's
