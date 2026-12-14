@@ -85,26 +85,10 @@ change Markdown files in the repository root, other than `README.md`, skip the w
 
 ## Releasing
 
-In a PR, set the version in `package.json` and date the matching release in `CHANGELOG.md` (YYYY-MM-DD).
-Merge the PR and check out the merged commit on `main`.
+Maintainers release from `main`:
 
-### First release only
+1. In a PR, set the version in `package.json` and rename `[Unreleased]` in `CHANGELOG.md` to `[X.Y.Z] - YYYY-MM-DD`.
+2. After it merges, run `git tag vX.Y.Z && git push origin vX.Y.Z` on that commit.
 
-npm can only attach a trusted publisher to a package that already exists. The first version is therefore published
-by the same workflow, authenticated once with a short-lived token. It still gets provenance, which comes from
-GitHub's OIDC identity, not from trusted publishing.
-
-1. On npmjs.com, create a **granular access token**: read and write on all packages, *bypass 2FA* enabled, shortest
-   expiry. Store it with `gh secret set NPM_TOKEN`.
-2. Tag the release (below). The publish job uses the token because no trusted publisher exists yet.
-3. Open **Settings → Trusted Publisher** for `buildbill` on npmjs.com, choose **GitHub Actions**, and enter
-   `marwanvx`, `buildbill` and `release.yml`. Leave the environment blank and allow `npm publish`.
-4. Run `gh secret delete NPM_TOKEN` and revoke the token on npmjs.com. From now on, releases authenticate with OIDC only.
-
-### Tag the release
-
-Run `git tag vX.Y.Z && git push origin vX.Y.Z` with the exact version from `package.json`.
-
-The build job checks the tag against `package.json` before installing dependencies, runs the CI checks and
-packs the CLI. Only the publish job can request a GitHub OIDC token. It publishes the tarball with provenance
-without checking out the repository.
+[release.yml](.github/workflows/release.yml) checks that the tag matches `package.json`, runs the CI checks, packs the
+CLI and publishes it to npm with provenance through trusted publishing (OIDC). No npm token is stored in the repository.
