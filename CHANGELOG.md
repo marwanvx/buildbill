@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.1.0] - Unreleased
+## [0.1.0] - 2026-12-14
 
 ### Added
 
@@ -11,7 +11,15 @@
 - JSON output, optional redaction and a PNG share card without names or deployment IDs.
 - Pacific Time billing windows, a peak CPU day, daily JSON totals and a warning when older deployments may be missing.
 - Project names on branch rows and separate counts for failed detail requests and missing billing data.
-- A pull-request-only preview suggestion before login and branch rules, and an enhanced machine suggestion for projects using fixed Turbo.
-- Early team and date information and listing progress on interactive terminals.
+- A pull-request-only preview suggestion for GitHub and GitLab before login and branch rules.
+- A suggestion to try enhanced when all billed builds in a project used fixed Turbo and no elastic switch was detected.
+- Early team and date information and listing progress on interactive terminals during live scans.
 - An explicit `VERCEL_TOKEN` requirement for `--api` to protect saved logins.
 - An offline `--demo` report from bundled fixtures, with no token required.
+
+### Fixed
+
+- Count duplicate deployment IDs only once and retry interrupted response bodies.
+- Distinguish projects with the same name and keep redacted branch labels consistent across project renames.
+- Reject dates before 2000 and team arguments with leading or trailing whitespace.
+- Skip team name lookups for redacted reports and after rate limiting.
