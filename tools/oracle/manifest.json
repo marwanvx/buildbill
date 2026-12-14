@@ -1,0 +1,183 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "name": "vercel-cli:cli/src/commands/inspect/index.ts",
+      "kind": "file",
+      "url": "https://raw.githubusercontent.com/vercel/vercel/155eacfa16840e68ae54bc50ee72fc8e16733857/packages/cli/src/commands/inspect/index.ts",
+      "pin": "vercel/vercel@155eacfa16840e68ae54bc50ee72fc8e16733857",
+      "cache": "vercel-cli/cli/src/commands/inspect/index.ts",
+      "sha256": "22cd913a6572bb9996be9a333ea7097b2d14825f0db5b2ad38824a1ff4412f32",
+      "defines": "billing fields and the unavailable rule (inspect command)"
+    },
+    {
+      "name": "vercel-cli:cli/test/unit/commands/inspect/index.test.ts",
+      "kind": "file",
+      "url": "https://raw.githubusercontent.com/vercel/vercel/155eacfa16840e68ae54bc50ee72fc8e16733857/packages/cli/test/unit/commands/inspect/index.test.ts",
+      "pin": "vercel/vercel@155eacfa16840e68ae54bc50ee72fc8e16733857",
+      "cache": "vercel-cli/cli/test/unit/commands/inspect/index.test.ts",
+      "sha256": "23643c56abd76457a07e88df90461ed860f52b4099c3a6c8148a7e97f07c4031",
+      "defines": "golden numbers and fixture shapes for inspect"
+    },
+    {
+      "name": "vercel-cli:cli-config/src/paths.ts",
+      "kind": "file",
+      "url": "https://raw.githubusercontent.com/vercel/vercel/155eacfa16840e68ae54bc50ee72fc8e16733857/packages/cli-config/src/paths.ts",
+      "pin": "vercel/vercel@155eacfa16840e68ae54bc50ee72fc8e16733857",
+      "cache": "vercel-cli/cli-config/src/paths.ts",
+      "sha256": "fc94c5d81581666aefa1a201777f167b99b067292e5156e3a7dd483c4f0d1eba",
+      "defines": "global config dir per OS (xdg-app-paths com.vercel.cli, legacy ~/.now) and the auth.json path"
+    },
+    {
+      "name": "vercel-cli:cli-config/src/cred-storage.ts",
+      "kind": "file",
+      "url": "https://raw.githubusercontent.com/vercel/vercel/155eacfa16840e68ae54bc50ee72fc8e16733857/packages/cli-config/src/cred-storage.ts",
+      "pin": "vercel/vercel@155eacfa16840e68ae54bc50ee72fc8e16733857",
+      "cache": "vercel-cli/cli-config/src/cred-storage.ts",
+      "sha256": "2f89a2b734fcfe1e163a5d0006af7fff83cbfd0468808b21a4dac63a9f632fde",
+      "defines": "token storage mode (file or keyring, VERCEL_TOKEN_STORAGE)"
+    },
+    {
+      "name": "vercel-cli:cli-config/src/types.ts",
+      "kind": "file",
+      "url": "https://raw.githubusercontent.com/vercel/vercel/155eacfa16840e68ae54bc50ee72fc8e16733857/packages/cli-config/src/types.ts",
+      "pin": "vercel/vercel@155eacfa16840e68ae54bc50ee72fc8e16733857",
+      "cache": "vercel-cli/cli-config/src/types.ts",
+      "sha256": "6fa212f588f0fa4e77e4f3f1e7b257034ea098824d81735e63e6f3d7ff8f24a6",
+      "defines": "AuthConfig and GlobalConfig shapes"
+    },
+    {
+      "name": "vercel-cli:cli/src/util/config/global-path.ts",
+      "kind": "file",
+      "url": "https://raw.githubusercontent.com/vercel/vercel/155eacfa16840e68ae54bc50ee72fc8e16733857/packages/cli/src/util/config/global-path.ts",
+      "pin": "vercel/vercel@155eacfa16840e68ae54bc50ee72fc8e16733857",
+      "cache": "vercel-cli/cli/src/util/config/global-path.ts",
+      "sha256": "ce9f0a7d06a9d29af215bfaaa3c0eeb46f9c495a516169de1592f37305c07a7d",
+      "defines": "--global-config flag overrides the config dir"
+    },
+    {
+      "name": "vercel-cli:cli/src/util/config/files.ts",
+      "kind": "file",
+      "url": "https://raw.githubusercontent.com/vercel/vercel/155eacfa16840e68ae54bc50ee72fc8e16733857/packages/cli/src/util/config/files.ts",
+      "pin": "vercel/vercel@155eacfa16840e68ae54bc50ee72fc8e16733857",
+      "cache": "vercel-cli/cli/src/util/config/files.ts",
+      "sha256": "fcdabc561fe65e067ca04a950090b3b64235881c8ec4ba6f5986777fc09019d6",
+      "defines": "reading the auth and config files from the config dir"
+    },
+    {
+      "name": "vercel-cli:cli/test/unit/util/config/files.test.ts",
+      "kind": "file",
+      "url": "https://raw.githubusercontent.com/vercel/vercel/155eacfa16840e68ae54bc50ee72fc8e16733857/packages/cli/test/unit/util/config/files.test.ts",
+      "pin": "vercel/vercel@155eacfa16840e68ae54bc50ee72fc8e16733857",
+      "cache": "vercel-cli/cli/test/unit/util/config/files.test.ts",
+      "sha256": "e6c28b91588d0e58445d80c21340dfeacbaf3319659072e4b765fb6d5e6547b3",
+      "defines": "tests for config file reading"
+    },
+    {
+      "name": "vercel-cli:cli-auth/credentials-store.ts",
+      "kind": "file",
+      "url": "https://raw.githubusercontent.com/vercel/vercel/155eacfa16840e68ae54bc50ee72fc8e16733857/packages/cli-auth/credentials-store.ts",
+      "pin": "vercel/vercel@155eacfa16840e68ae54bc50ee72fc8e16733857",
+      "cache": "vercel-cli/cli-auth/credentials-store.ts",
+      "sha256": "b773faca3878e5ac0996d34f6a6dc55cecd887eee851af7d51b62f9d93f38342",
+      "defines": "reading the stored token (file or keyring)"
+    },
+    {
+      "name": "vercel-cli:cli-auth/credentials-store.test.ts",
+      "kind": "file",
+      "url": "https://raw.githubusercontent.com/vercel/vercel/155eacfa16840e68ae54bc50ee72fc8e16733857/packages/cli-auth/credentials-store.test.ts",
+      "pin": "vercel/vercel@155eacfa16840e68ae54bc50ee72fc8e16733857",
+      "cache": "vercel-cli/cli-auth/credentials-store.test.ts",
+      "sha256": "2ca95885a52b361e2280d2660bd0498b74b7e86886f25b6e87b23f89273de9ac",
+      "defines": "tests for token storage"
+    },
+    {
+      "name": "vercel-cli:cli/src/util/get-scope.ts",
+      "kind": "file",
+      "url": "https://raw.githubusercontent.com/vercel/vercel/155eacfa16840e68ae54bc50ee72fc8e16733857/packages/cli/src/util/get-scope.ts",
+      "pin": "vercel/vercel@155eacfa16840e68ae54bc50ee72fc8e16733857",
+      "cache": "vercel-cli/cli/src/util/get-scope.ts",
+      "sha256": "b73baa84643c2fc5fc8204fc04af5f0a9f0e77b411d2d679ef3a2d33f6661e69",
+      "defines": "team scope selection"
+    },
+    {
+      "name": "vercel-cli:cli/src/util/client.ts",
+      "kind": "file",
+      "url": "https://raw.githubusercontent.com/vercel/vercel/155eacfa16840e68ae54bc50ee72fc8e16733857/packages/cli/src/util/client.ts",
+      "pin": "vercel/vercel@155eacfa16840e68ae54bc50ee72fc8e16733857",
+      "cache": "vercel-cli/cli/src/util/client.ts",
+      "sha256": "ea4cc4f35f72b24347f057a117bd91802580975c328dd5ba022063a843534720",
+      "defines": "HTTP client: teamId query, Bearer token, 429 Retry-After retry, fetchPaginated"
+    },
+    {
+      "name": "vercel-cli:cli/test/unit/util/client.test.ts",
+      "kind": "file",
+      "url": "https://raw.githubusercontent.com/vercel/vercel/155eacfa16840e68ae54bc50ee72fc8e16733857/packages/cli/test/unit/util/client.test.ts",
+      "pin": "vercel/vercel@155eacfa16840e68ae54bc50ee72fc8e16733857",
+      "cache": "vercel-cli/cli/test/unit/util/client.test.ts",
+      "sha256": "41e29578e075cab7842f779a22bb22f6377705855514f4490a69deeac5ab4718",
+      "defines": "tests for the HTTP client"
+    },
+    {
+      "name": "vercel-cli:cli/src/commands/list/index.ts",
+      "kind": "file",
+      "url": "https://raw.githubusercontent.com/vercel/vercel/155eacfa16840e68ae54bc50ee72fc8e16733857/packages/cli/src/commands/list/index.ts",
+      "pin": "vercel/vercel@155eacfa16840e68ae54bc50ee72fc8e16733857",
+      "cache": "vercel-cli/cli/src/commands/list/index.ts",
+      "sha256": "4dfa00341f767dc6465da9dae5a28438d4899b996e98aadd582808b597a18524",
+      "defines": "deployment listing: /v6/deployments query and pagination.next"
+    },
+    {
+      "name": "vercel-cli:cli/test/unit/commands/list/index.test.ts",
+      "kind": "file",
+      "url": "https://raw.githubusercontent.com/vercel/vercel/155eacfa16840e68ae54bc50ee72fc8e16733857/packages/cli/test/unit/commands/list/index.test.ts",
+      "pin": "vercel/vercel@155eacfa16840e68ae54bc50ee72fc8e16733857",
+      "cache": "vercel-cli/cli/test/unit/commands/list/index.test.ts",
+      "sha256": "8c5cde4d7d9fecdfe2ede710c556d661a6c61dfffbc5cb9647149de836ab8027",
+      "defines": "tests for deployment listing"
+    },
+    {
+      "name": "vercel-cli:cli/src/util/get-pagination-opts.ts",
+      "kind": "file",
+      "url": "https://raw.githubusercontent.com/vercel/vercel/155eacfa16840e68ae54bc50ee72fc8e16733857/packages/cli/src/util/get-pagination-opts.ts",
+      "pin": "vercel/vercel@155eacfa16840e68ae54bc50ee72fc8e16733857",
+      "cache": "vercel-cli/cli/src/util/get-pagination-opts.ts",
+      "sha256": "c3cc004097676378df72a0373d1a8a6fa5c6dd8026f90466947d28013ecff642",
+      "defines": "--next and --limit parsing"
+    },
+    {
+      "name": "vercel-cli:cli/test/unit/util/get-pagination-opts.test.ts",
+      "kind": "file",
+      "url": "https://raw.githubusercontent.com/vercel/vercel/155eacfa16840e68ae54bc50ee72fc8e16733857/packages/cli/test/unit/util/get-pagination-opts.test.ts",
+      "pin": "vercel/vercel@155eacfa16840e68ae54bc50ee72fc8e16733857",
+      "cache": "vercel-cli/cli/test/unit/util/get-pagination-opts.test.ts",
+      "sha256": "b33077a4c7ca3d5dfb6aaef89bd9105a08d271d73a5adf8b23ebad01de1393c1",
+      "defines": "tests for pagination options"
+    },
+    {
+      "name": "openapi:vercel-spec.json",
+      "kind": "file",
+      "url": "https://raw.githubusercontent.com/vercel/sdk/e24ac49da8debe3cbd2b9f972b9ce53a77ebed4b/vercel-spec.json",
+      "pin": "vercel/sdk@e24ac49da8debe3cbd2b9f972b9ce53a77ebed4b (committed 2026-12-11)",
+      "cache": "openapi/vercel-spec.json",
+      "sha256": "34e7b4255ed19ffea38668390be80a5d8efb2050a3f0366d72f35e6a383292f2",
+      "defines": "the OpenAPI spec from https://openapi.vercel.sh/ plus the SDK title overlay, committed by the Vercel SDK generator (.speakeasy/workflow.yaml); immutable at this commit"
+    },
+    {
+      "name": "reference:changelog-billable-duration",
+      "kind": "reference",
+      "url": "https://vercel.com/changelog/deployments-now-show-billable-duration-and-cpu-minutes",
+      "checked": "2026-12-14",
+      "published": "2026-09-21",
+      "quote": "Billable duration is the build and post-build time combined, rounded up to the next whole minute. CPU minutes are that figure multiplied by the machine's vCPUs."
+    },
+    {
+      "name": "reference:pricing-build-cpu-minute",
+      "kind": "reference",
+      "url": "https://vercel.com/docs/pricing",
+      "checked": "2026-12-14",
+      "published": "page last_updated 2026-09-14",
+      "quote": "For paid teams, build usage starts at $0.0035 per CPU minute."
+    }
+  ]
+}

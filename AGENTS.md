@@ -50,9 +50,8 @@ Plan and requirements: `openspec/` (`openspec list`, `openspec show <change>`).
 - Conventional Commits, one task per commit, no AI attribution.
 
 ## Rules learned (one line each; rewrite, don't append history)
-- The billing fields (duration.timeForBilling, duration.cpuTimeForBilling, resourceConfig.buildMachine.cores and
-  machineSelectionType) are NOT in Vercel's OpenAPI spec (checked 2026-12-13); the Vercel CLI inspect command is
-  their only public definition.
+- The pinned OpenAPI spec (vercel/sdk vercel-spec.json) has `duration.timeForBilling` and `machineSelectionType`
+  but NOT `duration.cpuTimeForBilling`; the Vercel CLI inspect command is its only public definition.
 - @vercel/sdk validates responses against the OpenAPI spec, so it may drop fields the spec lacks: read billing data
   with our own fetch + zod schemas unless a test proves the SDK keeps them.
 - knip's oxc-parser native binary needs AVX2 (SIGILL, exit 132 on the owner's i7-2600), so `pnpm knip` forces its
