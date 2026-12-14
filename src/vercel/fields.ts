@@ -4,6 +4,8 @@ export type Field = { path: string; source: string; get?: string };
 
 const OPENAPI = "openapi:vercel-spec.json";
 const INSPECT = "vercel-cli:cli/src/commands/inspect/index.ts";
+const CLIENT = "vercel-cli:cli/src/util/client.ts";
+const CRED_STORAGE = "vercel-cli:cli-config/src/cred-storage.ts";
 const DEPLOYMENT = "/v13/deployments/{idOrUrl}";
 
 /** @public read by tools/contract through a dynamic import, which knip cannot follow */
@@ -19,4 +21,9 @@ export const FIELDS: readonly Field[] = [
   { path: "resourceConfig.buildMachine.purchaseType", source: OPENAPI, get: DEPLOYMENT },
   { path: "resourceConfig.buildMachine.machineSelectionType", source: OPENAPI, get: DEPLOYMENT },
   { path: "resourceConfig.buildMachine.cores", source: OPENAPI, get: DEPLOYMENT },
+  // fields of the Vercel CLI's own auth.json and config.json (src/vercel/auth.ts), not API responses
+  { path: "token", source: CLIENT },
+  { path: "expiresAt", source: CLIENT },
+  { path: "refreshToken", source: CRED_STORAGE },
+  { path: "credStorage", source: CRED_STORAGE },
 ];
