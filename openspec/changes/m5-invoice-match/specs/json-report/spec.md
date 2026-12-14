@@ -45,7 +45,8 @@ SHALL use `buildMachine` with `config.machine` set to `enhanced` and `config.fro
 
 ### Requirement: Demo provenance
 Only with `--demo --json` the report SHALL include a top-level `demo` string identifying the sample data sources.
+The sample report SHALL omit the deployment retention warning.
 
 #### Scenario: Redacted sample
 - **WHEN** a user runs `buildbill --demo --json --redact`
-- **THEN** the single JSON object identifies the Vercel CLI test fixtures and OpenAPI schema and uses placeholder names
+- **THEN** the single JSON object identifies the Vercel CLI test fixtures and OpenAPI schema, uses placeholder names and has no retention warning

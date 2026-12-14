@@ -270,7 +270,7 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
       version: deps.version,
       scope: team === undefined ? undefined : await teamDisplayName(client, team),
       window,
-      nowMs,
+      nowMs: values.demo ? window.untilMs : nowMs,
       unreadable: list.unreadable,
       builds,
     });

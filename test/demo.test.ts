@@ -23,6 +23,7 @@ test("--demo prints a labeled offline report even on a color terminal", async ()
   expect(result).toMatchObject({ code: 0, stderr: "" });
   expect(result.stdout).toMatch(/^Sample data from the Vercel CLI's test fixtures/);
   expect(result.stdout).toContain("Total: 20.0 CPU minutes, $0.07 (estimate)");
+  expect(result.stdout).not.toContain("New Pro teams keep 30 days");
   expect(result.stdout).not.toContain("\x1b");
   expect(api.seen()).toEqual([]);
 });
@@ -38,6 +39,7 @@ test("--demo supports redacted JSON and a card together", async () => {
     coverage: { total: 4, withBilling: 2, unavailable: 2, failed: 0 },
     total: { cpuMs: 1200000 },
   });
+  expect(result.stdout).not.toContain("New Pro teams keep 30 days");
   expect(result.stdout).not.toContain("acme");
   expect(readFileSync(file).toString("ascii", 12, 16)).toBe("IHDR");
   expect(api.seen()).toEqual([]);

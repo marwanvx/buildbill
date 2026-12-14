@@ -70,7 +70,6 @@ Only two of these four builds had billing data. The total covers those two build
 ```text
 Sample data from the Vercel CLI's test fixtures and Vercel's OpenAPI schema.
 buildbill 0.1.0 (beta): team acme, 2020-03-20 to 2020-03-20 (Pacific Time)
-New Pro teams keep 30 days of deployments by default, so older builds may be missing.
 4 deployments; 2 had billing data, 2 without billing data.
 Total: 20.0 CPU minutes, $0.07 (estimate), 2 of 4 builds had billing data.
 Peak day: 2020-03-20, 20.0 CPU minutes
