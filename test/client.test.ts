@@ -6,7 +6,7 @@ const json = (body: unknown, init?: ResponseInit) => Response.json(body, init);
 
 function setup(
   responses: (Response | Error)[],
-  extra: { timeoutMs?: number; teamId?: string } = {},
+  extra: { timeoutMs?: number; teamId?: string; retries?: number } = {},
 ) {
   const queue = [...responses];
   const fetchSpy = vi.fn<Fetch>(async () => {
@@ -178,15 +178,7 @@ test.each([429, 503])("%i asking for more than 5 minutes fails at once", async (
 });
 
 test.each([429, 503])("%i with retries: 0 does not wait for Retry-After", async (code) => {
-  const queue = [status(code, "60")];
-  const fetchSpy = vi.fn<Fetch>(async () => queue.shift() ?? json({}));
-  const sleeps: number[] = [];
-  const client = createClient({
-    token: CANARY,
-    fetch: fetchSpy,
-    sleep: async (ms) => void sleeps.push(ms),
-    retries: 0,
-  });
+  const { client, fetchSpy, sleeps } = setup([status(code, "60")], { retries: 0 });
   expect((await failure(client.request("GET", "/v1/no-retry"))).status).toBe(code);
   expect(fetchSpy).toHaveBeenCalledTimes(1);
   expect(sleeps).toEqual([]);
@@ -220,7 +212,7 @@ test("no error ever contains the token, whatever the failure echoes", async () =
   ];
   for (const echo of echoes) {
     const { client } = setup([echo]);
-    const err = await failure(client.request("GET", `/v2/user?token=${"x"}`));
+    const err = await failure(client.request("GET", "/v2/user?token=x"));
     const seen = [err.message, err.stack ?? "", JSON.stringify(err), String(err.cause ?? "")].join(
       "\n",
     );

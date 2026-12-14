@@ -21,6 +21,7 @@ const entries: unknown[] = Array.isArray(manifestEntries) ? manifestEntries : []
 const registered = (path: string) =>
   fields.some((f) => f.path === path || f.path.startsWith(`${path}.`));
 const zodObjects = new Set(["object", "looseObject", "strictObject"]);
+const relPath = (file: string) => relative(root, file).replaceAll("\\", "/");
 
 // shortcut: only z.object-style calls with a literal shape are read; .extend() and spreads are not followed.
 function shapeOf(node: Record<string, unknown>): { name: string; args: unknown } | undefined {
@@ -35,7 +36,7 @@ function shapeOf(node: Record<string, unknown>): { name: string; args: unknown }
 function checkSchemas(file: string, text: string) {
   const at = (node: unknown) => {
     const start = child(node, "start");
-    return `${relative(root, file).replaceAll("\\", "/")}:${typeof start === "number" ? text.slice(0, start).split("\n").length : 0}`;
+    return `${relPath(file)}:${typeof start === "number" ? text.slice(0, start).split("\n").length : 0}`;
   };
   const walk = (node: unknown, prefix: string): void => {
     if (Array.isArray(node)) {
@@ -182,7 +183,7 @@ for (const e of fixtureFiles) {
     !(names.has(src.split("#")[0]) || /^https?:\/\//.test(src))
   ) {
     failures.push(
-      `${relative(root, file).replaceAll("\\", "/")}: fixture does not name its oracle source; expected JSON {"source": <manifest entry name, optionally "#anchor", or URL>, "body": ...} (CONTRIBUTING.md "Fixtures")`,
+      `${relPath(file)}: fixture does not name its oracle source; expected JSON {"source": <manifest entry name, optionally "#anchor", or URL>, "body": ...} (CONTRIBUTING.md "Fixtures")`,
     );
   }
 }
