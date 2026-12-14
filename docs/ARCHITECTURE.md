@@ -4,7 +4,7 @@
 ```
 src/cli          main.ts: flags (parseArgs), exit codes, the one-screen output; window.ts: --since/--until as UTC days; index.ts: process wiring
   src/report     planned (m2/m3): terminal table, JSON report, fix suggestions, share card (PNG)
-    src/analysis actor.ts (actor kind, coding-agent login table), text.ts in code (m2): pure functions over Build[]; no I/O
+    src/analysis actor.ts (actor kind, coding-agent login table), breakdown.ts (six breakdowns, reconciliation), text.ts in code (m2): pure functions over Build[]; no I/O
       src/model  money.ts in code (m2): domain types for the concepts below; no I/O
   src/vercel     the only module with network or disk I/O (the files below)
 ```
