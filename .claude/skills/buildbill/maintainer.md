@@ -27,6 +27,8 @@
   the rebased work to a new branch and close the old PR. Briefs say so.
 - Two agents in parallel slots conflict on tasks.md, AGENTS.md, docs/ARCHITECTURE.md and the lockfile: the lead merges
   origin/main into the later PR, resolves, runs `pnpm install --frozen-lockfile` and `pnpm ci:all`, then pushes.
+- A PR that turns conflicting loses its auto-merge and gets no CI run: after pushing the merge, re-run
+  `gh pr merge <n> --auto --squash --delete-branch` (slot detached first); if checks still do not start, push an empty commit.
 - Parallel agents on one OpenSpec change write the same delta spec files, README demo and tasks.md: after the first
   PR lands, one integrator agent merges main into the rest one PR at a time (combine deltas, regenerate the demo, ci:all).
 - Headless sessions (`claude -p`) cannot edit files under `.claude/`: the next interactive session applies any
