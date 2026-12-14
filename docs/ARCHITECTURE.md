@@ -5,7 +5,7 @@
 src/cli          main.ts: flags (parseArgs), exit codes, the one-screen output; window.ts: --since/--until as UTC days; index.ts: process wiring
   src/report     planned (m2/m3): terminal table, JSON report, fix suggestions, share card (PNG)
     src/analysis planned (m2): pure functions for cost per build, groupings, ghost builds, machine switches, reconciliation
-      src/model  planned (m2): domain types for the concepts below that are not yet in code; no I/O
+      src/model  money.ts in code (m2): domain types for the concepts below; no I/O
   src/vercel     the only module with network or disk I/O (the files below)
 ```
 src/vercel files:
@@ -20,8 +20,8 @@ In code now:
 - **Deployment** (`ListedDeployment`, `DeploymentBilling`): a list entry (uid, createdAt) and the billing fields of its detail, parsed at the boundary; every billing field optional.
 - **Coverage** (`Coverage` in deployment.ts): `total` deployments in the window, `withBilling` (detail has `duration.cpuTimeForBilling`) and `unavailable`; the two add up to the total.
 - **TeamScope** (client.ts): `{ teamId }` or `{ slug }`, never both.
+- **CpuMs** and **MicroUsd** (src/model/money.ts): branded non-negative safe integers, billed build CPU milliseconds and money in micro-dollars; `cpuMs()` rejects anything else, `sumCpuMs()` refuses an unsafe total. `PRICE_MICRO_USD_PER_CPU_MINUTE` (3,500, source and date in docs/ORACLE.md) is the one price; `microUsd()` is `floor((ms * 3,500 + 30,000) / 60,000)`, half up, and throws when the product is not a safe integer.
 Planned (m2/m3), not in code:
-- **CpuMs** (branded number): billed build CPU milliseconds. **MicroUsd** (branded integer): money.
 - **BuildCharge**: a deployment's billed CPU and cost, or `unavailable` with a reason.
 - **Actor**: who triggered a build: human, bot, coding agent, or unknown (rules from git metadata only).
 - **GhostBuild**: a billed build that produced nothing anyone used (definition in the m2 spec).
