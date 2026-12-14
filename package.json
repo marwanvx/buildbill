@@ -20,7 +20,7 @@
     "typecheck": "tsc --noEmit -p .",
     "lint": "biome ci .",
     "test": "vitest run",
-    "knip": "NAPI_RS_FORCE_WASI=true knip",
+    "knip": "NAPI_RS_FORCE_WASI=${NAPI_RS_FORCE_WASI-true} knip",
     "outdated": "pnpm outdated",
     "ci:all": "pnpm typecheck && pnpm lint && pnpm test && pnpm knip && pnpm build && pnpm outdated"
   },

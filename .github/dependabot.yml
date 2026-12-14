@@ -1,0 +1,16 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      npm:
+        patterns: ["*"]
+    ignore:
+      # version must equal the oxc-parser knip pulls in; bumped by hand
+      - dependency-name: "@oxc-parser/binding-wasm32-wasi"
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

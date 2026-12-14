@@ -57,6 +57,7 @@ Plan and requirements: `openspec/` (`openspec list`, `openspec show <change>`).
   with our own fetch + zod schemas unless a test proves the SDK keeps them.
 - knip's oxc-parser native binary needs AVX2 (SIGILL, exit 132 on the owner's i7-2600), so `pnpm knip` forces its
   WASI build: devDependency `@oxc-parser/binding-wasm32-wasi` (keep its version equal to the installed oxc-parser),
-  `supportedArchitectures` wasm32 and `shellEmulator` in pnpm-workspace.yaml.
+  `supportedArchitectures` wasm32 and `shellEmulator` in pnpm-workspace.yaml. The WASI default yields to an
+  already-set `NAPI_RS_FORCE_WASI` (CI sets it empty): oxc-resolver's WASI build cannot see Windows drive paths.
 - tsdown `attw` fails a bin-only package with "Package has no types", so it stays off; Biome 2 also formats .md, so
   biome.json excludes `**/*.md`.
