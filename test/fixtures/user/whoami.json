@@ -1,0 +1,14 @@
+{
+  "source": "openapi:vercel-spec.json#GET /v2/user (AuthUserLimited: each required property with its schema example, null for nullable properties without one)",
+  "body": {
+    "user": {
+      "avatar": "22cb30c85ff45ac4c72de8981500006b28114aa1",
+      "defaultTeamId": null,
+      "email": "me@example.com",
+      "id": "AEIIDYVk59zbFF2Sxfyxxmua",
+      "limited": true,
+      "name": "John Doe",
+      "username": "jdoe"
+    }
+  }
+}

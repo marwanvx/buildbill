@@ -39,9 +39,9 @@ is behind; Dependabot opens weekly PRs. Installed rows are the lockfile versions
 | @napi-rs/keyring | 2.1.2 (2026-10-19; optionalDependency) | reads the token the Vercel CLI stored in the OS keyring (service `com.vercel.vercel-cli`), loaded lazily; any load or read failure means "unavailable" and discovery falls back to auth.json. The pinned Vercel CLI uses 1.2.0 (the same `Entry` API); its Linux default is Secret Service, then the kernel keyring | shelling out to `security`/`secret-tool`/PowerShell (three per-OS parsers) |
 | @vercel/sdk | 1.28.75 (devDependency) | only test/sdk-proof.test.ts, which proves the SDK strips `duration.cpuTimeForBilling`; not used at runtime | our own fetch + zod for billing fields |
 | fast-check | 4.11.0 (2026-11-21) | property tests: random field drift (test/drift.test.ts), later money and reconciliation invariants | hand-picked cases only |
-| msw | planned 3.0.10 (2026-12-08) | intercepts global fetch in tests; `onUnhandledRequest: 'error'` proves no real network | a local http server |
+| msw | 3.0.10 (2026-12-08; devDependency) | intercepts global fetch in tests (test/harness.ts); `onUnhandledFrame: 'error'` (msw 3's name for `onUnhandledRequest`) proves no real network | a local http server |
 | satori or @takumi-rs/core | planned 0.65.0 (2026-12-13) / 2.23.2 (2026-12-12) | share card PNG (m3; pick by a render test) | @resvg/resvg-js (no release since 2024-03) |
 
-Node built-ins used instead of packages: `util.parseArgs` (flags; no commander), `util.styleText` (colors; no
+Node built-ins used instead of packages: `util.parseArgs` (flags; no commander), `util.styleText` (colors, once the output has any; no
 picocolors, last release 2024-10), global `fetch` + `AbortSignal.timeout` (no ofetch/undici), a 5-line promise pool (no p-limit).
 Not used: @vercel/sdk for billing fields (its response validation strips `duration.cpuTimeForBilling`; test/sdk-proof.test.ts proves it).

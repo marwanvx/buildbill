@@ -209,6 +209,24 @@
       "defines": "tests for pagination options"
     },
     {
+      "name": "vercel-cli:cli/src/commands/whoami/index.ts",
+      "kind": "file",
+      "url": "https://raw.githubusercontent.com/vercel/vercel/155eacfa16840e68ae54bc50ee72fc8e16733857/packages/cli/src/commands/whoami/index.ts",
+      "pin": "vercel/vercel@155eacfa16840e68ae54bc50ee72fc8e16733857",
+      "cache": "vercel-cli/cli/src/commands/whoami/index.ts",
+      "sha256": "224dee8b1e9fbbb3171c60ca809854e6155867834d2c7c9930141962a30ee8e6",
+      "defines": "whoami prints user.username (plain output); the call this CLI skeleton repeats"
+    },
+    {
+      "name": "vercel-cli:cli/src/util/get-user.ts",
+      "kind": "file",
+      "url": "https://raw.githubusercontent.com/vercel/vercel/155eacfa16840e68ae54bc50ee72fc8e16733857/packages/cli/src/util/get-user.ts",
+      "pin": "vercel/vercel@155eacfa16840e68ae54bc50ee72fc8e16733857",
+      "cache": "vercel-cli/cli/src/util/get-user.ts",
+      "sha256": "84d0c3fd9d0d4e3baebc11787e9ddb6e43390558f4193fd69f39a36dce2c9cda",
+      "defines": "GET /v2/user without the team scope (useCurrentTeam: false); a 403 means an invalid token"
+    },
+    {
       "name": "openapi:vercel-spec.json",
       "kind": "file",
       "url": "https://raw.githubusercontent.com/vercel/sdk/e24ac49da8debe3cbd2b9f972b9ce53a77ebed4b/vercel-spec.json",
