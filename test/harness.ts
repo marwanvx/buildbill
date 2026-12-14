@@ -8,6 +8,10 @@ import { z } from "zod";
 import { type CliDeps, main } from "../src/cli/main.ts";
 import { type AuthDeps, globalConfigDir, systemDeps } from "../src/vercel/auth.ts";
 
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 export const API = "https://mock-vercel.test";
 const VERSION = "1.2.3";
 

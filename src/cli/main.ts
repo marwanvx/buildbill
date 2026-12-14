@@ -1,6 +1,6 @@
 import { parseArgs } from "node:util";
 import { type AuthDeps, discoverToken, savedTeamId } from "../vercel/auth.ts";
-import { createClient, type TeamScope, VercelApiError } from "../vercel/client.ts";
+import { createClient, type TeamScope, VercelApiError, wait } from "../vercel/client.ts";
 import { fetchCoverage } from "../vercel/deployment.ts";
 import { DeploymentListError, listDeployments } from "../vercel/deployments.ts";
 import { fetchUser } from "../vercel/user.ts";
@@ -165,7 +165,7 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
       client,
       sinceMs: window.sinceMs,
       untilMs: window.untilMs,
-      sleep: deps.client?.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms))),
+      sleep: deps.client?.sleep ?? wait,
     });
     const { total, withBilling, unavailable } = await fetchCoverage({
       client,
@@ -179,7 +179,7 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
     deps.stdout(
       `buildbill ${deps.version} (beta): ${scope}, ${days}\n` +
         (total === 0
-          ? `No deployments found for ${scope} from ${days}${unreadable}.\n`
+          ? `No deployments found${unreadable}.\n`
           : `${count(total, "deployment", "deployments")}; ${number.format(withBilling)} had billing data, ${number.format(unavailable)} unavailable${unreadable}.\n`),
     );
     return 0;

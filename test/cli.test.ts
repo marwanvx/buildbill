@@ -92,7 +92,7 @@ describe("with a token", () => {
     expect(r).toMatchObject({ code: 0, stderr: "" });
     expect(r.stdout).toMatchInlineSnapshot(`
       "buildbill 1.2.3 (beta): your personal account, 2020-03-02 to 2020-04-01 (UTC)
-      No deployments found for your personal account from 2020-03-02 to 2020-04-01 (UTC).
+      No deployments found.
       "
     `);
     expect(api.seen()).toEqual([
@@ -127,7 +127,7 @@ describe("team scope", () => {
     api.use(listEmpty);
     const r = await run(["--api", API, "--team", "acme"], machine({ VERCEL_TOKEN: "t" }).auth);
     expect(r).toMatchObject({ code: 0, stderr: "" });
-    expect(r.stdout).toContain("No deployments found for team acme from");
+    expect(r.stdout).toContain("No deployments found.");
     expect(api.seen().map((s) => new URL(s.url).pathname)).toEqual(["/v7/deployments"]);
     expect(query(api.seen()[0]?.url ?? "")).toMatchObject({ slug: "acme" });
     expect(api.seen()[0]?.url).not.toContain("teamId");
@@ -138,7 +138,7 @@ describe("team scope", () => {
     const m = machine({ VERCEL_TOKEN: "t" });
     m.writeConfigJson({ currentTeam: "team_saved" });
     const r = await run(["--api", API, "--team", "team_flag"], m.auth);
-    expect(r.stdout).toContain("for team team_flag from");
+    expect(r.stdout).toContain("(beta): team team_flag, ");
     expect(query(api.seen()[0]?.url ?? "")).toMatchObject({ teamId: "team_flag" });
     expect(api.seen()[0]?.url).not.toContain("slug");
   });
@@ -148,7 +148,7 @@ describe("team scope", () => {
     const m = machine({ VERCEL_TOKEN: "t" });
     m.writeConfigJson({ currentTeam: "team_saved" });
     const r = await run(["--api", API], m.auth);
-    expect(r.stdout).toContain("for team team_saved from");
+    expect(r.stdout).toContain("(beta): team team_saved, ");
     expect(list(api.seen()).map((s) => query(s.url).teamId)).toEqual(["team_saved"]);
   });
 
@@ -160,7 +160,7 @@ describe("team scope", () => {
       listEmpty,
     );
     const r = await run(["--api", API], machine({ VERCEL_TOKEN: "t" }).auth);
-    expect(r.stdout).toContain("for team team_default from");
+    expect(r.stdout).toContain("(beta): team team_default, ");
     const [user, ...rest] = api.seen();
     expect(user?.url).toBe(`${API}/v2/user`);
     expect(rest.map((s) => query(s.url).teamId)).toEqual(["team_default"]);
@@ -169,7 +169,7 @@ describe("team scope", () => {
   test("a null defaultTeamId and no saved team is the personal account: no team parameter", async () => {
     api.use(whoamiOk, listEmpty);
     const r = await run(["--api", API], machine({ VERCEL_TOKEN: "t" }).auth);
-    expect(r.stdout).toContain("for your personal account from");
+    expect(r.stdout).toContain("(beta): your personal account, ");
     for (const s of api.seen()) expect(new URL(s.url).search).not.toMatch(/teamId|slug/);
   });
 
@@ -337,12 +337,12 @@ describe("billing fields and coverage", () => {
     );
   });
 
-  test("Empty window: says so for the scope and the window, and exits 0", async () => {
+  test("Empty window: says so without repeating the scope and window of the header, and exits 0", async () => {
     api.use(listEmpty);
     const r = await go();
     expect(r).toMatchObject({ code: 0, stderr: "" });
     expect(r.stdout).toBe(
-      "buildbill 1.2.3 (beta): team acme, 2020-03-02 to 2020-04-01 (UTC)\nNo deployments found for team acme from 2020-03-02 to 2020-04-01 (UTC).\n",
+      "buildbill 1.2.3 (beta): team acme, 2020-03-02 to 2020-04-01 (UTC)\nNo deployments found.\n",
     );
   });
 
@@ -360,15 +360,18 @@ describe("billing fields and coverage", () => {
     );
   });
 
-  test("a uid is URL-encoded in the detail path", async () => {
+  test("a uid that could change the detail path is an unreadable entry, with no detail request", async () => {
     api.use(
       http.get(`${API}/v7/deployments`, () =>
-        HttpResponse.json({ deployments: [{ uid: "a/b c?d", createdAt: now }] }),
+        HttpResponse.json({
+          deployments: ["..", ".", "a/b", "a?b", "a b", ""].map((uid) => ({ uid, createdAt: now })),
+        }),
       ),
-      http.get(`${API}/v13/deployments/*`, () => HttpResponse.json({})),
     );
-    await go();
-    expect(api.seen().at(-1)?.url).toBe(`${API}/v13/deployments/a%2Fb%20c%3Fd?slug=acme`);
+    const r = await go();
+    expect(r).toMatchObject({ code: 0, stderr: "" });
+    expect(coverage(r.stdout)).toBe("No deployments found, 6 list entries unreadable.");
+    expect(api.seen().map((s) => new URL(s.url).pathname)).toEqual(["/v7/deployments"]);
   });
 
   // Fixture-derived: each listed deployment is the page-1 fixture with only uid and createdAt changed.
