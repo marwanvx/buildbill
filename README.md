@@ -35,6 +35,7 @@ Options:
   --help          Print this help
 ```
 
+The earliest date you can pass to `--since` or `--until` is 2000-01-01.
 Dates include both endpoints in Pacific Time (America/Los_Angeles), like [Vercel Usage](https://vercel.com/docs/pricing/manage-and-optimize-usage).
 By default, buildbill covers the previous 29 calendar days and today through now. It groups deployments by creation
 time, shows the peak day by billed CPU and includes every day in [JSON](docs/JSON.md), even days without builds.

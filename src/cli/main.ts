@@ -184,7 +184,7 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
   const window = resolveWindow({ since: values.since, until: values.until }, nowMs);
   if (window === undefined) {
     deps.stderr(
-      `buildbill: --since and --until need a YYYY-MM-DD date, and --since must not be after --until\n\n${USAGE}`,
+      `buildbill: --since and --until need a YYYY-MM-DD date on or after 2000-01-01, and --since must not be after --until\n\n${USAGE}`,
     );
     return 2;
   }
