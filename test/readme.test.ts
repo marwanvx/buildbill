@@ -1,0 +1,12 @@
+import { readFileSync } from "node:fs";
+import { expect, test } from "vitest";
+import { runDemo } from "../tools/demo/run.ts";
+
+test("README.md shows the exact output of pnpm demo", async () => {
+  const { code, stdout, stderr } = await runDemo();
+  expect(code, stderr).toBe(0);
+
+  const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+  const block = readme.match(/<!-- demo:start -->\n```text\n(.*?)```\n<!-- demo:end -->/s);
+  expect(block?.[1], "Update the demo in README.md with the output of pnpm demo").toBe(stdout);
+});
