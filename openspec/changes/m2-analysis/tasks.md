@@ -13,7 +13,7 @@
 - [ ] 2.5 Refactor check; verify `pnpm ci:all`.
 
 ## 3. Output and docs
-- [ ] 3.1 Terminal output after the coverage line: total, six breakdowns with totals, waste signals, machine switches, the estimate label and price; "no billing data" case; inline snapshots in test/cli.test.ts; extend test/canary.test.ts to the new output; 1,000-deployment run under fake timers stays under the m1 budget; verify the build-cost Window total scenarios and `pnpm vitest run test/cli.test.ts test/canary.test.ts`.
+- [x] 3.1 Terminal output after the coverage line: total, six breakdowns with totals, waste signals, machine switches, the estimate label and price; "no billing data" case; inline snapshots in test/cli.test.ts; extend test/canary.test.ts to the new output; 1,000-deployment run under fake timers stays under the m1 budget; verify the build-cost Window total scenarios and `pnpm vitest run test/cli.test.ts test/canary.test.ts`.
 - [ ] 3.2 docs/ARCHITECTURE.md (modules src/model and src/analysis now in code, domain concepts moved from planned), docs/ORACLE.md rows for the new fields, `--help` text, CONTRIBUTING/AGENTS rows; refactor check; verify `pnpm ci:all`.
 
 ## Workflow follow-up

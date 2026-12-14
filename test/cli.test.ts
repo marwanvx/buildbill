@@ -450,43 +450,44 @@ describe("billing fields and coverage", () => {
   });
 
   test("Elastic move: a machine switch selected by Vercel is printed with its date", async () => {
-    api.use(listOf(["machine-turbo-30-cores", "refreshed-4-cores"], now), detailByUid);
+    api.use(listOf(["elastic-12-cores", "refreshed-4-cores"], now), detailByUid);
     const r = await go();
     expect(r.stdout).toMatchInlineSnapshot(`
       "buildbill 1.2.3 (beta): team acme, 2020-03-02 to 2020-04-01 (UTC)
-      2 deployments; 1 had billing data, 1 unavailable.
-      Total: 4.0 CPU minutes, $0.01 (estimate), 1 of 2 builds had billing data.
+      2 deployments; 2 had billing data, 0 unavailable.
+      Total: 16.0 CPU minutes, $0.06 (estimate), 2 of 2 builds had billing data.
 
       By branch:
-        unavailable  4.0 CPU minutes, $0.01, 1 build
-        Total        4.0 CPU minutes, $0.01, 1 build
+        unavailable  16.0 CPU minutes, $0.06, 2 builds
+        Total        16.0 CPU minutes, $0.06, 2 builds
 
       By author:
-        acme   4.0 CPU minutes, $0.01, 1 build
-        Total  4.0 CPU minutes, $0.01, 1 build
+        acme   16.0 CPU minutes, $0.06, 2 builds
+        Total  16.0 CPU minutes, $0.06, 2 builds
 
       By actor:
-        unknown  4.0 CPU minutes, $0.01, 1 build
-        Total    4.0 CPU minutes, $0.01, 1 build
+        unknown  16.0 CPU minutes, $0.06, 2 builds
+        Total    16.0 CPU minutes, $0.06, 2 builds
 
       By project:
-        acme-web  4.0 CPU minutes, $0.01, 1 build
-        Total     4.0 CPU minutes, $0.01, 1 build
+        acme-web  16.0 CPU minutes, $0.06, 2 builds
+        Total     16.0 CPU minutes, $0.06, 2 builds
 
       By target:
-        production  4.0 CPU minutes, $0.01, 1 build
-        Total       4.0 CPU minutes, $0.01, 1 build
+        production  16.0 CPU minutes, $0.06, 2 builds
+        Total       16.0 CPU minutes, $0.06, 2 builds
 
       By machine:
-        standard, 4 vCPU  4.0 CPU minutes, $0.01, 1 build
-        Total             4.0 CPU minutes, $0.01, 1 build
+        enhanced, 12 vCPU  12.0 CPU minutes, $0.04, 1 build
+        standard, 4 vCPU   4.0 CPU minutes, $0.01, 1 build
+        Total              16.0 CPU minutes, $0.06, 2 builds
 
       Waste signals:
         Failed or canceled builds: 0 builds, 0.0 CPU minutes, $0.00
         Superseded preview builds: 0 builds, 0.0 CPU minutes, $0.00
 
       Machine switches:
-        acme-web, 2020-04-01: standard, 4 vCPU to turbo, 30 vCPU
+        acme-web, 2020-04-01: standard, 4 vCPU to enhanced, 12 vCPU (selected by Vercel)
 
       Costs are estimates at $0.0035 per CPU minute, before included usage or credits.
       "
