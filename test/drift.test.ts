@@ -157,6 +157,7 @@ describe.each(
           const same = matches.some((r) =>
             LIST_LEAVES.every((p) => {
               const x = at(r, p.split("."));
+              if (p === "target" && x != null && typeof x !== "string") return d.target === "";
               const want = typeof x === "string" || (p === "target" && x === null) ? x : undefined;
               return at(d, p.split(".")) === want;
             }),

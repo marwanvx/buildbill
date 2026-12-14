@@ -15,7 +15,7 @@ const page = z.looseObject({
         createdAt: num,
         name: str,
         projectId: str,
-        target: targetSchema.optional().catch(undefined),
+        target: targetSchema.optional().catch(""),
         source: str,
         creator: z
           .looseObject({ type: str, username: str, githubLogin: str })

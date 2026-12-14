@@ -6,7 +6,7 @@ type Charge = { kind: "billed"; cpuMs: CpuMs } | { kind: "unavailable" };
 
 // Keep future API strings intact without allowing arbitrary strings in code constructing builds.
 export const targetSchema = z
-  .enum(["production", "staging"])
+  .enum(["production", "staging", ""])
   .or(z.string().brand<"OtherTarget">())
   .nullable();
 export const readyStateSchema = z
@@ -19,7 +19,7 @@ export function machineLabel(machine: Machine): string {
   return `${machine.purchaseType}, ${machine.cores} vCPU`;
 }
 
-/** Every field optional: a missing or wrong-typed value is "unavailable". `target` null is a preview deployment. */
+/** Every field optional: a missing or wrong-typed value is "unavailable". Null or absent target means preview, empty means unreadable. */
 export type Attribution = {
   name?: string | undefined;
   projectId?: string | undefined;

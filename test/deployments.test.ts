@@ -3,7 +3,10 @@ import fc from "fast-check";
 import { HttpResponse, http, type JsonBodyType } from "msw";
 import { describe, expect, test } from "vitest";
 import { z } from "zod";
-import { coverageOf } from "../src/model/build.ts";
+import { breakdowns } from "../src/analysis/breakdown.ts";
+import { fixes } from "../src/analysis/fixes.ts";
+import { superseded } from "../src/analysis/signals.ts";
+import { chargeOf, coverageOf } from "../src/model/build.ts";
 import { createClient } from "../src/vercel/client.ts";
 import { fetchBuilds } from "../src/vercel/deployment.ts";
 import { DeploymentListError, listDeployments } from "../src/vercel/deployments.ts";
@@ -193,6 +196,7 @@ describe("attribution fields of a list item", () => {
     expect(deployments).toEqual([
       {
         uid: "dpl_drift",
+        target: "",
         createdAt: SINCE + 1,
         attribution: { gitUser: { type: "Bot" } },
         gitSource: { type: "github" },
@@ -262,4 +266,26 @@ describe("Coverage: billing + unavailable === total", () => {
       { numRuns: 25 },
     );
   });
+});
+
+test("unreadable targets protect branches and never count as superseded previews", async () => {
+  const project = { name: "web", gitSource: { ref: "main" } };
+  api.use(
+    serve({
+      [UNTIL]: {
+        deployments: [
+          { ...project, uid: "a", createdAt: SINCE + 1, target: 5 },
+          { ...project, uid: "b", createdAt: SINCE + 2, target: null },
+        ],
+        pagination: { next: null },
+      },
+    }),
+  );
+  const { deployments } = await list();
+  const builds = deployments.map((d) => ({ ...d, charge: chargeOf(1), ready: UNTIL }));
+  expect.soft(fixes(builds)).toEqual([]);
+  expect.soft(superseded(builds).count).toBe(0);
+  expect(breakdowns(builds).breakdowns.find((b) => b.name === "target")?.rows).toContainEqual(
+    expect.objectContaining({ kind: "unavailable", builds: 1 }),
+  );
 });

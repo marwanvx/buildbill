@@ -43,16 +43,16 @@ export function fixes(builds: readonly Build[], switches = machineSwitches(build
   }
 
   // A name shared by multiple IDs protects all matches but cannot identify a preview safely.
-  const production = new Map<string, Set<string>>();
+  const protectedBranches = new Map<string, Set<string>>();
   for (const b of builds) {
     const ref = attributeText(b.gitSource?.ref);
-    if (b.target !== "production" || !ref) continue;
-    const projects = production.get(ref) ?? new Set<string>();
+    if ((b.target !== "production" && b.target !== "") || !ref) continue;
+    const projects = protectedBranches.get(ref) ?? new Set<string>();
     for (const project of projectsFor(b)) projects.add(project);
-    production.set(ref, projects);
+    protectedBranches.set(ref, projects);
   }
   for (const b of builds) {
-    if (!isBilled(b) || b.target === "production") continue;
+    if (!isBilled(b) || b.target === "production" || b.target === "") continue;
     const kind = actorKind({ attribution: b.attribution });
     const login = attributeText(b.attribution?.gitUser?.login);
     if (
@@ -67,7 +67,13 @@ export function fixes(builds: readonly Build[], switches = machineSwitches(build
     }
     const key = attributeText(b.gitSource?.ref);
     const [project, ambiguous] = projectsFor(b);
-    if (!project || ambiguous || !key || key === "unavailable" || production.get(key)?.has(project))
+    if (
+      !project ||
+      ambiguous ||
+      !key ||
+      key === "unavailable" ||
+      protectedBranches.get(key)?.has(project)
+    )
       continue;
     addToGroup(previews, project, { key, ms: b.charge.cpuMs });
   }

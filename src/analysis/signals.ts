@@ -55,7 +55,8 @@ export function superseded(builds: readonly Build[]): WasteSignal {
 
   const hit = builds.filter(isBilled).filter((a) => {
     const key = branchKey(a);
-    if (key === undefined || a.target === "production" || a.ready === undefined) return false;
+    if (key === undefined || a.target === "production" || a.target === "" || a.ready === undefined)
+      return false;
     const times = created.get(key) ?? [];
     // first createdAt strictly after A's: binary search
     let lo = 0;

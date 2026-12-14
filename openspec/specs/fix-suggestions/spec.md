@@ -25,7 +25,7 @@ For the remaining usable logins the CLI SHALL suggest one vercel.json
 ### Requirement: Costly preview branches
 The CLI SHALL name each project and suggest a vercel.json `git.deploymentEnabled` map setting up to 5 branches
 to `false` per project, ranked by billed non-production CPU remaining after the bot fix. Exclude "unavailable"
-and branches with a production build in that project during the window, even without billing. Show only the
+and branches with a production build or an unreadable target in that project during the window, even without billing. Show only the
 3 projects with the most CPU addressed and give each suggestion's billed build count, CPU minutes and cost.
 
 #### Scenario: Two feature branches
