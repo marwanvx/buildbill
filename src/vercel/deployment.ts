@@ -39,6 +39,7 @@ const MAX_IN_FLIGHT = 4;
 // Keep list order and attribution even when a detail is unavailable after retries.
 export async function fetchBuilds(opts: {
   client: Client;
+  onRateLimit?: () => void;
   onProgress?: (completed: number) => void;
   deployments: readonly ListedDeployment[];
 }): Promise<Build[]> {
@@ -47,18 +48,25 @@ export async function fetchBuilds(opts: {
   let completed = 0;
   const queue = deployments.entries();
   let stopped = false;
+  let consecutive429s = 0;
+  let rateLimited = false;
   const worker = async () => {
     try {
       for (const [i, listed] of queue) {
         if (stopped) return;
         let detail: DeploymentBilling | undefined;
-        try {
-          detail = parseDeploymentBilling(
-            await client.request("GET", `/v13/deployments/${encodeURIComponent(listed.uid)}`),
-          );
-        } catch (err) {
-          if (!(err instanceof VercelApiError) || (err.kind === "http" && err.status === 401))
-            throw err;
+        if (!rateLimited) {
+          try {
+            detail = parseDeploymentBilling(
+              await client.request("GET", `/v13/deployments/${encodeURIComponent(listed.uid)}`),
+            );
+            consecutive429s = 0;
+          } catch (err) {
+            if (!(err instanceof VercelApiError) || (err.kind === "http" && err.status === 401))
+              throw err;
+            consecutive429s = err.status === 429 ? consecutive429s + 1 : 0;
+            if (consecutive429s >= 3) rateLimited = true;
+          }
         }
         const machine = detail?.resourceConfig?.buildMachine;
         builds[i] = {
@@ -68,7 +76,7 @@ export async function fetchBuilds(opts: {
           machine,
           charge: chargeOf(detail?.duration?.cpuTimeForBilling),
         };
-        if (!stopped) opts.onProgress?.(++completed);
+        if (!stopped && !rateLimited) opts.onProgress?.(++completed);
       }
     } catch (err) {
       stopped = true;
@@ -76,5 +84,6 @@ export async function fetchBuilds(opts: {
     }
   };
   await Promise.all(Array.from({ length: MAX_IN_FLIGHT }, worker));
+  if (rateLimited) opts.onRateLimit?.();
   return builds;
 }

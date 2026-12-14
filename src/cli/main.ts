@@ -212,6 +212,11 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
     const builds = await fetchBuilds({
       client,
       deployments: list.deployments,
+      onRateLimit() {
+        if (showingProgress) deps.stderr("\n");
+        showingProgress = false;
+        deps.stderr("buildbill: Vercel rate-limited this run. Coverage is partial.\n");
+      },
       onProgress(completed) {
         if (!deps.stderrIsTTY || total < 100 || (completed % 100 !== 0 && completed !== total))
           return;

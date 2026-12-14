@@ -423,6 +423,26 @@ describe("billing fields and coverage", () => {
     expect(api.seen().filter((s) => s.url.includes("dpl_refreshed-4-cores"))).toHaveLength(4);
   });
 
+  test("repeated exhausted 429s stop detail requests and warn once about partial coverage", async () => {
+    let attempts = 0;
+    api.use(
+      listOf(
+        Array.from({ length: 20 }, (_, i) => `limited-${i}`),
+        now,
+      ),
+      http.get(`${API}/v13/deployments/:uid`, () => {
+        attempts++;
+        return new HttpResponse(null, { status: 429, headers: { "Retry-After": "60" } });
+      }),
+    );
+    const r = await go();
+    expect(attempts).toBeLessThanOrEqual(6 * 4);
+    expect(attempts).toBeGreaterThanOrEqual(3 * 4);
+    expect(r.code).toBe(0);
+    expect(coverage(r.stdout)).toBe("20 deployments; 0 had billing data, 20 unavailable.");
+    expect(r.stderr).toBe("buildbill: Vercel rate-limited this run. Coverage is partial.\n");
+  });
+
   test("a detail that is not an object or not JSON is unavailable", async () => {
     api.use(
       listOf(["elastic-12-cores", "refreshed-4-cores"], now),
