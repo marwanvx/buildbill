@@ -9,7 +9,7 @@ with every breakdown reconciling to the window total.
 
 ### Requirement: Breakdowns
 The CLI SHALL group billed CPU and cost by branch, author, actor kind, project, target and machine.
-Per docs/ORACLE.md (OpenAPI), use `<project>/<gitSource.ref>` for branches, `name` then `projectId` then
+Per docs/ORACLE.md (OpenAPI), use `<project>/<gitSource.ref>` for branches, `name` unless shared by multiple project IDs in the window, then `projectId` then
 "unavailable" for projects, and `attribution.gitUser.login` then `creator.githubLogin` then `creator.username`
 for authors. Use `target` (null or absent means "preview") and `resourceConfig.buildMachine` fields
 `purchaseType` and `cores` for machines.

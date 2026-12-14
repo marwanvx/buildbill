@@ -1,3 +1,4 @@
+import { projectLabels } from "../analysis/attributes.ts";
 import { breakdowns, totalOf } from "../analysis/breakdown.ts";
 import { fixes } from "../analysis/fixes.ts";
 import { addToGroup } from "../analysis/group.ts";
@@ -43,7 +44,8 @@ export function reportOf({
   unreadable,
   builds,
 }: ReportInput) {
-  const switches = machineSwitches(builds);
+  const labels = projectLabels(builds);
+  const switches = machineSwitches(builds, labels);
   return {
     version,
     scope,
@@ -52,10 +54,11 @@ export function reportOf({
     days: dailyTotals(window, builds),
     coverage: { ...coverageOf(builds), unreadable },
     price: { microUsdPerCpuMinute: PRICE_MICRO_USD_PER_CPU_MINUTE, source: PRICE_SOURCE },
-    ...breakdowns(builds),
+    projectAliases: labels.aliases,
+    ...breakdowns(builds, labels),
     failedOrCanceled: failedOrCanceled(builds),
     superseded: superseded(builds),
     machineSwitches: switches,
-    fixes: fixes(builds, switches),
+    fixes: fixes(builds, switches, labels),
   };
 }

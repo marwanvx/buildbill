@@ -131,7 +131,7 @@ test("shared refs get distinct placeholders and reuse the project CPU ranking", 
     uid: `dpl_${i}`,
     name: i === 0 ? "web" : "docs",
     projectId: i === 0 ? "prj_web" : "prj_docs",
-    gitSource: { ref: i === 2 ? "topic/sub" : "main" },
+    gitSource: { type: "github", ref: i === 2 ? "topic/sub" : "main" },
     target: null,
   }));
   const safe = redact(reportOf({ ...context, builds }));
@@ -207,4 +207,55 @@ test("arbitrary names disappear from both renderers while every CPU and money fi
       },
     ),
   );
+});
+
+test("shared project names keep separate costs and matching redacted fixes", () => {
+  const builds = ["prj_a", "prj_b"].map((projectId) => ({
+    ...standard,
+    uid: projectId,
+    name: "web",
+    projectId,
+    target: null,
+    gitSource: { type: "github", ref: "main" },
+  }));
+  const report = reportOf({ ...context, builds });
+  expect(report.breakdowns.find((b) => b.name === "branch")?.rows).toMatchObject([
+    { label: "prj_a/main", builds: 1 },
+    { label: "prj_b/main", builds: 1 },
+  ]);
+  expect(report.breakdowns.find((b) => b.name === "project")?.rows.map((r) => r.label)).toEqual([
+    "prj_a",
+    "prj_b",
+  ]);
+  const safe = redact(report);
+  expect(safe.breakdowns.find((b) => b.name === "branch")?.rows.map((r) => r.label)).toEqual([
+    "project-1/branch-1",
+    "project-2/branch-2",
+  ]);
+  expect(safe.fixes.filter((f) => f.kind === "deploymentEnabled")).toMatchObject([
+    { config: { project: "project-1", branches: ["branch-1"] } },
+    { config: { project: "project-2", branches: ["branch-2"] } },
+  ]);
+});
+
+test("renamed projects reuse redacted branch rows in every fix", () => {
+  const builds = ["old", "new", "web"].map(
+    (name, i): Build => ({
+      ...standard,
+      uid: String(i),
+      createdAt: now + i,
+      name,
+      projectId: "prj_a",
+      target: i === 2 ? "production" : null,
+      gitSource: { type: "github", ref: i === 2 ? "release" : "main" },
+    }),
+  );
+  const safe = redact(reportOf({ ...context, builds }));
+  const rows = safe.breakdowns.find((b) => b.name === "branch")?.rows.map((r) => r.label);
+  const fixes = safe.fixes.filter((f) => f.kind === "deploymentEnabled");
+  expect(fixes).toHaveLength(1);
+  for (const { config } of fixes) {
+    for (const ref of config.branches) expect(rows).toContain(`${config.project}/${ref}`);
+  }
+  expect(rows).toEqual(["project-1/branch-1", "project-1/branch-1", "project-1/branch-2"]);
 });

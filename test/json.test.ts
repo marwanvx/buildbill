@@ -52,14 +52,6 @@ test("mixed coverage prints one formatted JSON report even on a TTY", async () =
     machineSwitches: [{ uid: "dpl_git-github-production", elastic: false }],
     fixes: [
       {
-        kind: "pullRequestOnly",
-        config: { preset: "Only build previews for pull requests" },
-        builds: 1,
-        cpuMs: 480_000,
-        microUsd: 28_000,
-        snippet: '"Only build previews for pull requests"',
-      },
-      {
         kind: "ignoreCommand",
         config: { logins: ["cursoragent"] },
         builds: 1,

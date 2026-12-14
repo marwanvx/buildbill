@@ -6,7 +6,7 @@ import {
   UNREADABLE_TARGET,
 } from "../model/build.ts";
 import { type CpuMs, type MicroUsd, microUsd, sumCpuMs } from "../model/money.ts";
-import { attributeText, projectLabel } from "./attributes.ts";
+import { attributeText, projectLabels } from "./attributes.ts";
 import { addToGroup } from "./group.ts";
 
 export type WasteSignal = { count: number; cpuMs: CpuMs; microUsd: MicroUsd; uids: string[] };
@@ -83,7 +83,10 @@ export function superseded(builds: readonly Build[]): WasteSignal {
   return signalOf(hit.sort(byTimeThenUid));
 }
 
-export function machineSwitches(builds: readonly Build[]): MachineSwitch[] {
+export function machineSwitches(
+  builds: readonly Build[],
+  { projectLabel } = projectLabels(builds),
+): MachineSwitch[] {
   const perProject = new Map<string, Build[]>();
   for (const b of builds) {
     const key = projectKey(b);
