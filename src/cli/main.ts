@@ -85,8 +85,7 @@ function describe(err: VercelApiError, customApi: boolean): string {
           return `The server rejected the token (HTTP ${status}). Check VERCEL_TOKEN for that server.`;
         return `Vercel rejected the token (HTTP ${status}). Run \`vercel login\` again or check VERCEL_TOKEN.`;
       }
-      if (status === 429)
-        return "Vercel is rate limiting requests (HTTP 429) and kept doing so after retries; try again later.";
+      if (status === 429) return "Vercel rate-limited the request (HTTP 429). Try again later.";
       if (status !== undefined && status >= 500)
         return `Vercel had a server error (HTTP ${status}); try again later.`;
       return `Vercel answered HTTP ${status}.`;

@@ -444,6 +444,22 @@ describe("billing fields and coverage", () => {
     expect(api.seen().at(-1)?.url).toBe(`${API}/v13/deployments/dpl_elastic-12-cores?slug=acme`);
   });
 
+  test.each(["1", "600"])("HTTP 429 with Retry-After %s", async (delay) => {
+    api.use(
+      http.get(
+        `${API}/v7/deployments`,
+        () => new HttpResponse(null, { status: 429, headers: { "Retry-After": delay } }),
+      ),
+    );
+    const r = await run(["--api", API, "--team", "acme"], machine({ VERCEL_TOKEN: "t" }).auth, {
+      sleep: async () => {},
+    });
+    expect(r.code).toBe(1);
+    expect(r.stderr).toBe(
+      "buildbill: Vercel rate-limited the request (HTTP 429). Try again later.\n",
+    );
+  });
+
   test("a revoked token during detail fetching fails the run", async () => {
     api.use(
       listOf(["elastic-12-cores"], now),
