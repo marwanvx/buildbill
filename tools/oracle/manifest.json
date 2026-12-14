@@ -20,6 +20,24 @@
       "defines": "golden numbers and fixture shapes for inspect"
     },
     {
+      "name": "vercel-cli:cli/test/mocks/deployment.ts",
+      "kind": "file",
+      "url": "https://raw.githubusercontent.com/vercel/vercel/155eacfa16840e68ae54bc50ee72fc8e16733857/packages/cli/test/mocks/deployment.ts",
+      "pin": "vercel/vercel@155eacfa16840e68ae54bc50ee72fc8e16733857",
+      "cache": "vercel-cli/cli/test/mocks/deployment.ts",
+      "sha256": "434f2ed9f3052c26ed4f89389b4586fbc500ade31d5b86f48502edcd1e16b3ce",
+      "defines": "useDeployment mock: the default deployment fields the inspect tests start from"
+    },
+    {
+      "name": "vercel-cli:cli/src/util/deploy/get-build-machine-resource-config.ts",
+      "kind": "file",
+      "url": "https://raw.githubusercontent.com/vercel/vercel/155eacfa16840e68ae54bc50ee72fc8e16733857/packages/cli/src/util/deploy/get-build-machine-resource-config.ts",
+      "pin": "vercel/vercel@155eacfa16840e68ae54bc50ee72fc8e16733857",
+      "cache": "vercel-cli/cli/src/util/deploy/get-build-machine-resource-config.ts",
+      "sha256": "412a18df069176f730107148dabc9fdaf29c690eb52920fd524a2834ec855ba7",
+      "defines": "maps resourceConfig.buildMachine to the inspect buildMachine output (cores, memory, machine, selectionType)"
+    },
+    {
       "name": "vercel-cli:cli-config/src/paths.ts",
       "kind": "file",
       "url": "https://raw.githubusercontent.com/vercel/vercel/155eacfa16840e68ae54bc50ee72fc8e16733857/packages/cli-config/src/paths.ts",

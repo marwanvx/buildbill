@@ -58,5 +58,6 @@ Plan and requirements: `openspec/` (`openspec list`, `openspec show <change>`).
   WASI build: devDependency `@oxc-parser/binding-wasm32-wasi` (keep its version equal to the installed oxc-parser),
   `supportedArchitectures` wasm32 and `shellEmulator` in pnpm-workspace.yaml. The WASI default yields to an
   already-set `NAPI_RS_FORCE_WASI` (CI sets it empty): oxc-resolver's WASI build cannot see Windows drive paths.
+- vitest needs `vitest.config.ts` excluding `tools/oracle/cache`, which holds the fetched Vercel CLI tests (they fail to import).
 - tsdown `attw` fails a bin-only package with "Package has no types", so it stays off; Biome 2 also formats .md, so
   biome.json excludes `**/*.md`.
