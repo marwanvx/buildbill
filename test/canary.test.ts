@@ -116,12 +116,6 @@ const cases: Case[] = [
     code: 1,
   },
   {
-    name: "--team carrying the token with a 403 on the list",
-    argv: ["--api", API, "--team", CANARY],
-    handler: http.get(`${API}/v7/deployments`, () => new HttpResponse(null, { status: 403 })),
-    code: 1,
-  },
-  {
     name: "success with a detail fetch per deployment",
     argv: ["--api", API, "--team", "acme"],
     handler: listOf(["elastic-12-cores", "seconds-no-billing"], now),
@@ -165,17 +159,12 @@ describe.each([
     client?: CliDeps["client"],
   ) {
     const result = await run([...flags, ...argv], auth, client, () => now);
-    expect(result.code).toBe(code);
     for (const [where, text] of Object.entries(result)) {
       if (typeof text === "string") expect(text, where).not.toContain(CANARY);
     }
     if (code !== 0 && flags.includes("--json")) expect(result.stdout).toBe("");
-    // A --team value is intentionally sent as the slug, even in the misplaced-token case.
-    for (const s of api.seen()) {
-      const url = new URL(s.url);
-      url.searchParams.delete("slug");
-      expect(url.href).not.toContain(CANARY);
-    }
+    expect(result.code).toBe(code);
+    for (const s of api.seen()) expect(s.url).not.toContain(CANARY);
     return result;
   }
 
@@ -184,6 +173,13 @@ describe.each([
       api.use(listEmpty, detailByUid);
       if (c.handler) api.use(...[c.handler].flat());
       await check(c.code, c.argv, machine().auth, c.client);
+    });
+
+    test("rejects the token as --team before a 200 list request", async () => {
+      api.use(listEmpty);
+      const result = await check(2, ["--api", API, "--team", CANARY], machine().auth);
+      expect(result.stderr).toMatch(/--team.*token/i);
+      expect(api.seen()).toEqual([]);
     });
 
     test("success with the full report: breakdowns, waste signals, machine switches", async () => {
