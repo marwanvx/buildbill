@@ -1,9 +1,11 @@
 # buildbill maintainer workflow (owner's machine and agents)
 
 ## Who builds (owner's limits; rewrite when the owner changes the plan)
-- Codex builds: `codex exec -m gpt-6.3-astra -c model_reasoning_effort="medium"` (exact id in "Codex" below). Claude
-  (Opus) plans, briefs, checks and merges, and saves its own limit: no hands-on work an agent can do. When Codex hits
-  its limit, Claude continues with Sonnet subagents.
+- Codex builds every task, including installs, benchmarks and CI watching. Claude (Opus) plans, briefs, checks and
+  merges, and saves its own limit: no hands-on work an agent can do.
+- Which agent: run `~/.local/bin/agent-usage` before each launch and obey it, never assume. `codex: AVAILABLE` means
+  Codex builds. Sonnet subagents only when it reports Codex at its 5-hour or weekly limit. `has_credits:false` is
+  normal (no paid top-up), not a limit.
 
 ## Work loop
 - Next work: roadmap.md and `openspec list`. Per task: brief one fresh agent, check, PR with auto-merge
@@ -13,7 +15,10 @@
   run in the required Ubuntu Node 24 job. Preparation failures fail the matrix, so no extra context is needed.
   Coordinate any context changes with the lead and preserve the other protection settings.
 - main requires branches up to date: parallel PRs turn BEHIND after each merge; `gh pr update-branch <n>` (a merge
-  commit, no force-push) and the auto-merge proceeds. Two PRs ticking adjacent tasks.md lines conflict: merge and tick both.
+  commit, no force-push) and the auto-merge proceeds. Update one BEHIND PR at a time (each update restarts its macOS
+  queue); macOS jobs GitHub cancels in the queue need `gh run rerun <run> --failed`.
+- Pass PR bodies with `--body-file`: backticks in an inline body run as shell commands. gh prints a "hint:" block on
+  stdout after some commands; read state with `gh api repos/marwanvx/buildbill/pulls/<n> -q ...`. Two PRs ticking adjacent tasks.md lines conflict: merge and tick both.
 - Stacked PRs: auto-merge only on a PR whose base is already on main, else the top PR merges first and swallows its
   bases. After a squash merge, merge origin/main into a branch whose base predates it with a plain merge (`-X ours`
   reverts main's newer hunks), then check `git diff origin/main --stat` shows only the task's files.
@@ -32,11 +37,12 @@
 
 ## Codex
 - Model: GPT-6.3 Astra, effort medium. Id: `gpt-6.3-astra` (probe OK on codex-cli 0.177.4, 2026-12-13).
-- Codex reads AGENTS.md and the skills in .agents/skills automatically. Codex worktrees need the main repo's .git
-  in `writable_roots` to commit.
-- Check `~/.local/bin/agent-usage` before launching; "out of credits" needs a top-up, not a wait.
-- Codex's workspace-write sandbox blocks localhost (msw-backed tests fail there) and cannot write a slot's git index even
-  with writable_roots: brief Codex to neither commit nor push; the lead commits, runs `pnpm ci:all` outside the sandbox, pushes.
+- Codex reads AGENTS.md and the skills in .agents/skills automatically.
+- Launch (owner's rule: no sandbox, full access and internet, its own slot):
+  `codex exec -m gpt-6.3-astra -c model_reasoning_effort="medium" --dangerously-bypass-approvals-and-sandbox -C ~/buildbill-wN -o <last.md> - < brief.md`.
+  Codex installs, runs `pnpm ci:all`, commits and pushes its branch itself (never force-push, never touch another slot
+  or ~/buildbill); the lead reviews the diff and opens the PR with auto-merge. A sandboxed Codex has no DNS and no localhost
+  bind (msw tests fail with EPERM): never run it sandboxed.
 
 ## Machine rules
 - typescript-language-server (bun global) needs a TypeScript 6 next to it (`bun add -g typescript@6`): the project's
