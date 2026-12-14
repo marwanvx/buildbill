@@ -1,7 +1,7 @@
 import type { BreakdownName } from "../analysis/breakdown.ts";
 import type { Report } from "./report.ts";
 
-function placeholders(prefix: string) {
+function placeholders(prefix: "project" | "branch" | "login") {
   const names = new Map<string, string>();
   return (name: string) => {
     const existing = names.get(name);
@@ -16,10 +16,13 @@ export function redact(report: Report): Report {
   const project = placeholders("project");
   const branch = placeholders("branch");
   const author = placeholders("login");
-  const labels: Partial<Record<BreakdownName, (name: string) => string>> = {
+  const labels: Record<BreakdownName, typeof project | undefined> = {
     project,
     branch,
     author,
+    actor: undefined,
+    target: undefined,
+    machine: undefined,
   };
 
   // Allocate in descending CPU order before visiting switches and fixes.
