@@ -1,9 +1,11 @@
 #!/usr/bin/env node
-import { parseArgs } from "node:util";
 import pkg from "../../package.json" with { type: "json" };
+import { systemDeps } from "../vercel/auth.ts";
+import { main } from "./main.ts";
 
-const { values } = parseArgs({ options: { version: { type: "boolean" } } });
-
-if (values.version) {
-  console.log(pkg.version);
-}
+process.exitCode = await main(process.argv.slice(2), {
+  version: pkg.version,
+  stdout: (text) => process.stdout.write(text),
+  stderr: (text) => process.stderr.write(text),
+  auth: systemDeps(),
+});

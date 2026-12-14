@@ -1,0 +1,141 @@
+import { randomUUID } from "node:crypto";
+import { delay, HttpResponse, http } from "msw";
+import { afterEach, describe, expect, test } from "vitest";
+import { API, run, tempMachine, useMockApi, whoamiOk } from "./harness.ts";
+
+// Spec safe-access "Canary token": every command and error path, no output contains the token.
+const CANARY = `bb_canary_${randomUUID()}`;
+const api = useMockApi();
+const get = (resolver: Parameters<typeof http.get>[1]) => http.get(`${API}/v2/user`, resolver);
+
+const cleanups: (() => void)[] = [];
+afterEach(() => {
+  for (const c of cleanups.splice(0)) c();
+});
+
+const sources = {
+  VERCEL_TOKEN: () => {
+    const m = tempMachine({ VERCEL_TOKEN: CANARY });
+    cleanups.push(m.cleanup);
+    return m;
+  },
+  "the Vercel CLI auth.json": () => {
+    const m = tempMachine();
+    cleanups.push(m.cleanup);
+    m.writeAuthJson({ token: CANARY });
+    return m;
+  },
+};
+
+type Case = {
+  name: string;
+  argv: string[];
+  handler?: ReturnType<typeof get>;
+  code: number;
+  client?: { sleep: () => Promise<void>; timeoutMs?: number };
+};
+const noSleep = async () => {};
+const cases: Case[] = [
+  { name: "--help", argv: ["--help"], code: 0 },
+  { name: "--version", argv: ["--version"], code: 0 },
+  { name: "success", argv: ["--api", API], handler: whoamiOk, code: 0 },
+  {
+    name: "HTTP 401",
+    argv: ["--api", API],
+    handler: get(() => new HttpResponse(null, { status: 401 })),
+    code: 1,
+  },
+  {
+    name: "HTTP 403",
+    argv: ["--api", API],
+    handler: get(() => new HttpResponse(null, { status: 403 })),
+    code: 1,
+  },
+  {
+    name: "HTTP 429 until the retries run out",
+    argv: ["--api", API],
+    handler: get(() => new HttpResponse(null, { status: 429, headers: { "retry-after": "1" } })),
+    code: 1,
+  },
+  {
+    name: "HTTP 503",
+    argv: ["--api", API],
+    handler: get(() => new HttpResponse(null, { status: 503 })),
+    code: 1,
+  },
+  {
+    name: "timeout",
+    argv: ["--api", API],
+    handler: get(async () => {
+      await delay(300);
+      return HttpResponse.json({});
+    }),
+    code: 1,
+    client: { sleep: noSleep, timeoutMs: 20 },
+  },
+  {
+    name: "network error",
+    argv: ["--api", API],
+    handler: get(() => HttpResponse.error()),
+    code: 1,
+  },
+  {
+    name: "response that is not JSON",
+    argv: ["--api", API],
+    handler: get(() => new HttpResponse("<html>")),
+    code: 1,
+  },
+  {
+    name: "JSON of the wrong shape",
+    argv: ["--api", API],
+    handler: get(() => HttpResponse.json({ user: 5 })),
+    code: 0,
+  },
+  { name: "unknown flag", argv: ["--bogus"], code: 2 },
+  { name: "unknown flag carrying the token", argv: [`--bogus=${CANARY}`], code: 2 },
+  { name: "positional argument carrying the token", argv: [CANARY], code: 2 },
+  { name: "--token flag carrying the token", argv: ["--token", CANARY], code: 2 },
+  { name: "--token=value carrying the token", argv: [`--token=${CANARY}`], code: 2 },
+  { name: "--api carrying the token in its value", argv: ["--api", CANARY], code: 2 },
+];
+
+describe.each(Object.entries(sources))("token from %s", (_source, machine) => {
+  test.each(cases)("$name: exit code, and the canary appears nowhere", async (c) => {
+    if (c.handler) api.use(c.handler);
+    const r = await run(c.argv, machine().auth, c.client);
+    expect(r.code).toBe(c.code);
+    for (const [where, text] of Object.entries(r)) {
+      if (typeof text === "string") expect(text, where).not.toContain(CANARY);
+    }
+    // the HTTP client sends the token only as the Authorization header, which msw records outside these outputs
+    for (const s of api.seen()) expect(s.url).not.toContain(CANARY);
+  });
+
+  test("success: the mock saw the token as a Bearer header", async () => {
+    api.use(whoamiOk);
+    await run(["--api", API], machine().auth);
+    expect(api.seen().map((s) => s.authorization)).toEqual([`Bearer ${CANARY}`]);
+  });
+});
+
+test("an expired auth.json token is never printed", async () => {
+  const m = tempMachine();
+  cleanups.push(m.cleanup);
+  m.writeAuthJson({ token: CANARY, expiresAt: 1 });
+  const r = await run(["--api", API], m.auth);
+  expect(r.code).toBe(2);
+  expect(JSON.stringify(r)).not.toContain(CANARY);
+});
+
+test("an error thrown by the client is reported by name only", async () => {
+  const m = sources.VERCEL_TOKEN();
+  api.use(get(() => new HttpResponse(null, { status: 429, headers: { "retry-after": "1" } })));
+  const r = await run(["--api", API], m.auth, {
+    sleep: async () => {
+      throw new Error(`leaks ${CANARY}`);
+    },
+  });
+  expect(r.code).toBe(1);
+  expect(r.stderr).toContain("unexpected error (Error)");
+  expect(JSON.stringify(r)).not.toContain(CANARY);
+});

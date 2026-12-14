@@ -15,7 +15,7 @@
    and the exported parsed type drops the index signature, so `tsc` rejects reads of unregistered fields elsewhere.
    Each registry entry must exist in its cached source (OpenAPI: resolved through `$ref`/`allOf`/`oneOf`/`anyOf` to the
    property of a GET response schema; Vercel CLI file: a textual property-access check). Each test fixture names its source.
-6. **Mock API**: msw with `onUnhandledRequest: 'error'`, so a test can never reach the real Vercel.
+6. **Mock API**: msw with `onUnhandledFrame: 'error'` (msw 3's name for `onUnhandledRequest`), so a test can never reach the real Vercel.
 7. **Package manager**: pnpm (lockfile, `pnpm outdated` gate); users run with npx.
 
 ## Risks
