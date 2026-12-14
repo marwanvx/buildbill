@@ -1,34 +1,87 @@
-# Contributing
+# Contributing to buildbill
 
-1. Read [AGENTS.md](AGENTS.md) (rules) and [docs/ORACLE.md](docs/ORACLE.md) (where truth comes from).
-2. Work is planned as OpenSpec changes in `openspec/changes/`. Pick a task, keep one task per commit.
-3. Before a pull request: `pnpm ci:all` passes. A PR names the change and task it completes.
-4. Fixtures: every file under `test/fixtures/` is JSON `{"source": "<manifest entry name>[#anchor]", "body": <response>}`, where
-   `source` is the `name` of an entry in `tools/oracle/manifest.json`, optionally followed by `#` and the name of the test
-   or section it was ported from, or else a URL; `pnpm contract` fails on any other fixture.
-5. [Tell us whether buildbill matches your invoice](https://github.com/marwanvx/buildbill/issues/new?template=invoice-match.yml).
+buildbill reports money, and most people who run it can't check the result against anything else. So the project has
+one priority above features: every number must trace back to something Vercel publishes. The rules below exist for
+that reason.
 
-See [Report flags](README.md#report-flags) for JSON output, redaction and share cards.
+## Setup
+
+```sh
+git clone https://github.com/marwanvx/buildbill.git && cd buildbill
+pnpm install
+pnpm oracle:fetch   # downloads the pinned Vercel sources the tests and contract check read
+pnpm ci:all         # everything CI runs: typecheck, lint, tests, contract, knip, build
+```
+
+Node.js 22 or later, and pnpm (the version is pinned in `package.json`).
+
+| Task | Command |
+|---|---|
+| Run from source against the bundled sample | `pnpm dev --demo` |
+| Run from source against a local server | `VERCEL_TOKEN=test pnpm dev --api http://127.0.0.1:<port> --since 2026-12-01 --until 2026-12-14` |
+| Tests, or one file | `pnpm test`, `pnpm vitest run test/<file>` |
+| Check that every Vercel field read is registered and exists in a pinned source | `pnpm contract` |
+| Compare pinned sources with upstream heads (runs weekly in CI) | `pnpm oracle:drift` |
+| Regenerate the README demo block and `docs/demo-card.png` | `pnpm demo` |
+
+## How correctness is kept
+
+buildbill is developed without a live paid Vercel account. Truth comes from pinned upstream sources listed in
+[docs/ORACLE.md](docs/ORACLE.md): the Vercel CLI at a fixed commit, Vercel's OpenAPI schema at a fixed commit, and dated
+quotes from Vercel's docs and changelog. Each pinned file is verified by its sha256.
+
+- **Every field has a citation.** Each Vercel API field the code reads is declared once in
+  [`src/vercel/fields.ts`](src/vercel/fields.ts) with its source. `pnpm contract` fails when code reads a field
+  outside the registry or the field is missing from that source.
+- **Fixtures aren't invented.** Files in `test/fixtures/` are ported from the Vercel CLI's test mocks or OpenAPI
+  examples, or generated from the schema. Each is `{"source": "<manifest entry>[#test or section]", "body": <response>}`,
+  or uses a URL as the source. Never edit a fixture to make a test pass.
+- **Missing means unavailable.** If a field is absent or has the wrong type, the report counts it as unavailable and
+  shows coverage. Don't guess or derive a value Vercel didn't send. This follows the Vercel CLI, which prints "unavailable".
+- **Parse at the boundary.** API responses are `unknown` until a zod schema parses them, and unknown keys are kept.
+  A change in response shape must degrade the report, never crash it. Property tests feed missing, null, extra and
+  wrong-typed fields.
+- **Money is integers.** CPU time is whole milliseconds and cost is whole micro-dollars. The price per CPU minute is one
+  constant in `src/model/money.ts`, with its source and the date it was checked.
+- **Totals reconcile.** Every breakdown sums to the report total. The code checks this at runtime and the tests do too.
+- **Read-only and secret-safe.** The HTTP client refuses any method except GET. A canary-token test checks that the
+  token never reaches stdout, stderr, JSON, errors or the card.
+- **Port, don't guess.** Behaviour the Vercel CLI already has (credential location, team scope, pagination, retries)
+  is translated from its source at the pinned commit, along with its tests. The port names its source file.
+- **0.x stays beta** until real invoices confirm the totals. Don't claim invoice accuracy in code, docs or output.
+
+To change a pin, use its own commit: re-fetch, review the registry diff, update fixtures and note it in the changelog.
+
+## Code
+
+- TypeScript in strict mode (`noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`), ESM. Prefer discriminated
+  unions, branded IDs and exhaustive `switch`es. Avoid `any` and `as` casts.
+- Test behaviour at public seams: CLI output, the JSON report and the analysis functions. The test server
+  (msw) serves only oracle fixtures and fails on any unhandled request.
+- A guard ships with a test that shows it rejecting bad input.
+- New runtime dependencies need a strong reason. Prefer Node built-ins. Add a row to the dependency table in
+  [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) with the version, why it's needed and what it replaced.
+- Comments explain only what the code can't show.
+- Use [Conventional Commits](https://www.conventionalcommits.org/). Keep one logical change per pull request and run
+  `pnpm ci:all` before you open it. If user-visible behaviour changes, update README.md, docs/JSON.md and the
+  "Unreleased" section of CHANGELOG.md in the same PR.
+
+Architecture, module boundaries and domain types are described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+The JSON format is documented in [docs/JSON.md](docs/JSON.md). Tests check both files against the code.
+
+### Troubleshooting
+
+- `pnpm knip` and `pnpm contract` use oxc-parser's WASI build so they also run on CPUs without AVX2. On Windows,
+  set `NAPI_RS_FORCE_WASI=` (empty), as CI does: the WASI resolver can't see drive-letter paths.
+- The tests under `tools/oracle/cache` are fetched Vercel CLI files. `vitest.config.ts` excludes them.
 
 ## CI
 
-PRs require four checks. Branches can merge without being up to date with main.
-
-- `ci (ubuntu-latest, node 22)`
-- `ci (ubuntu-latest, node 24)`
-- `ci (ubuntu-latest, node 26)`
-- `ci (windows-latest, node 24)`
-
-Hosted macOS runners can take 15 minutes to start, and personal accounts have five concurrent macOS
-slots. To keep that queue from blocking merges, pushes to main, weekly runs and manual runs test
-Ubuntu and Windows on Node 22, 24 and 26 plus macOS on Node 24. Fix macOS failures on main in a follow-up PR.
-
-Each combination verifies the pinned oracle files even on cache hits, runs tests, builds with publint,
-and installs and smoke-tests the packed CLI. Ubuntu Node 24 seeds the oracle cache and runs typecheck,
-lint, contract and knip once. Keep these steps in sync with `pnpm ci:all`.
-
-PRs changing only root `*.md` files (except `README.md`) or files under `openspec/`, `.claude/` or `.agents/` report all four
-required checks on Linux and skip the work inside them. Changes to `README.md` or files under `docs/` run the PR matrix because tests read those files.
+Pull requests require four checks: Ubuntu on Node 22, 24 and 26, and Windows on Node 24. Each job verifies the pinned
+sources, runs the tests, builds, then installs the packed tarball and smoke-tests it. Ubuntu Node 24 also runs
+typecheck, lint, the contract check and knip. Pushes to `main` and the weekly run add Windows on Node 22 and 26 and macOS
+on Node 24. macOS is left off pull requests because hosted macOS runners queue for a long time. Pull requests that only
+change Markdown outside `README.md` and `docs/` skip the work but still report the required checks.
 
 ## Releasing
 

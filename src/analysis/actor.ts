@@ -53,7 +53,7 @@ export const CODING_AGENT_LOGINS: readonly CodingAgentLogin[] = [
 const AGENT_LOGINS = new Set(CODING_AGENT_LOGINS.map((a) => a.login.toLowerCase()));
 const BOT_CREATOR_TYPES = new Set(["app", "integration", "system"]);
 
-/** Spec order, first match wins (specs/cost-breakdown "Actor kind"); logins compare case-insensitively. */
+/** First match wins: coding agent, bot, human, unknown; logins compare case-insensitively. */
 export function actorKind(build: Attribution): ActorKind {
   const gitUser = build.attribution?.gitUser;
   const login = attributeText(gitUser?.login)?.toLowerCase();

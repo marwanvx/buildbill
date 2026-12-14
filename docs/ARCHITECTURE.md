@@ -37,8 +37,7 @@ Report assembly, analysis and model modules are pure. Analysis and the Vercel ad
 - [CI](../.github/workflows/ci.yml) tests and packages the CLI on the [supported matrix](../CONTRIBUTING.md#ci).
 - On a `v*` tag, [release.yml](../.github/workflows/release.yml) runs `tools/release/check-tag.ts` before installation to require `v` followed by the exact package version. The read-only build job runs checks and packs the CLI. A separate job without a checkout publishes that tarball to npm with OIDC and provenance.
 
-## Domain concepts (add a concept here before using it in two places)
-### In code now
+## Domain concepts
 - **BillingWindow** (model/window.ts) gives the deployment list and report the same inclusive bounds in epoch milliseconds, `sinceMs` and `untilMs`.
 - **Deployment** (vercel/deployments.ts and deployment.ts). `ListedDeployment` holds the uid, creation time and optional attribution. `DeploymentBilling` holds parsed detail fields.
 - **Build** (model/build.ts) combines one counted deployment with its charge and optional state, ready time and machine. Unknown target and state strings survive parsing.
@@ -61,21 +60,21 @@ Rule: latest stable only, each for a capability we use, Node built-ins first. De
 
 | Package | Version (released) | Capability we use | Instead of |
 |---|---|---|---|
-| typescript | 7.0.2 (2026-07-08) | native compiler: `tsc --noEmit` fast enough for the per-edit hook | TS 5.x (slow typecheck) |
+| typescript | 7.0.2 (2026-07-08) | native compiler: fast `tsc --noEmit` | TS 5.x (slow typecheck) |
 | tsdown | 0.23.10 (2026-12-10) | one-file ESM CLI bundle with shebang; runs publint itself (`publint` option; attw is off: bin-only package fails it with "Package has no types") | tsup + separate publint/attw; create-ts-fast (its author now points to create-tsdown) |
 | publint | 0.3.25 (2026-10-01) | package.json vs build output check, run by tsdown | manual `npm pack` inspection |
 | vitest | 5.1.2 (2026-11-25) | tests, inline snapshots of CLI output, `expectTypeOf` type tests (@vitest/coverage-v8 only once coverage is configured) | Jest |
-| @biomejs/biome | 2.6.11 (2026-12-12) | lint + format in one binary, fast enough for the per-edit hook | ESLint + Prettier |
-| knip | 6.56.0 (2026-12-13) | finds unused files, exports and dependencies (keeps agent leftovers out) | manual review |
-| @oxc-parser/binding-wasm32-wasi | 0.162.0 (2026-12-07; equals knip's oxc-parser, not npm latest) | lets knip run on CPUs without AVX2 (AGENTS.md "Rules learned") | per-machine NODE_PATH hacks |
+| @biomejs/biome | 2.6.11 (2026-12-12) | lint + format in one binary | ESLint + Prettier |
+| knip | 6.56.0 (2026-12-13) | finds unused files, exports and dependencies | manual review |
+| @oxc-parser/binding-wasm32-wasi | 0.162.0 (2026-12-07; equals knip's oxc-parser, not npm latest) | lets knip and the contract check run on CPUs without AVX2, where the native binary crashes with SIGILL | per-machine NODE_PATH hacks |
 | @types/node | 26.6.12 (2026-12-10) | types for node: built-ins (newer than Node 22; the CI matrix catches 22-missing APIs) | none |
 | zod | 4.6.7 (2026-10-12) | boundary schemas that keep unknown keys (`z.looseObject`) and infer types: no hand-written guards | valibot (smaller, but zod 4 `zod/mini` closes the gap) |
-| oxc-parser | 0.162.0 (2026-12-07; equals knip's, not npm latest) | parses src/vercel/*.ts for `pnpm contract` (run on its WASI build, AGENTS.md "Rules learned"); TypeScript 7 has no JS compiler API | acorn (no TypeScript), a regex over code, zod runtime introspection (no file:line) |
+| oxc-parser | 0.162.0 (2026-12-07; equals knip's, not npm latest) | parses src/vercel/*.ts for `pnpm contract` (run on its WASI build); TypeScript 7 has no JS compiler API | acorn (no TypeScript), a regex over code, zod runtime introspection (no file:line) |
 | @napi-rs/keyring | 2.1.2 (2026-10-19; optionalDependency) | reads the token the Vercel CLI stored in the OS keyring (service `com.vercel.vercel-cli`), loaded lazily; any load or read failure means "unavailable" and discovery falls back to auth.json. The pinned Vercel CLI uses 1.2.0 (the same `Entry` API); its Linux default is Secret Service, then the kernel keyring | shelling out to `security`/`secret-tool`/PowerShell (three per-OS parsers) |
 | @vercel/sdk | 1.28.75 (devDependency) | only test/sdk-proof.test.ts, which proves the SDK strips `duration.cpuTimeForBilling`; not used at runtime | our own fetch + zod for billing fields |
 | fast-check | 4.11.0 (2026-11-21) | property tests: random field drift (test/drift.test.ts), money and reconciliation invariants, fix snippet quoting | hand-picked cases only |
 | msw | 3.0.10 (2026-12-08; devDependency) | intercepts global fetch in tests (test/harness.ts); `onUnhandledFrame: 'error'` (msw 3's name for `onUnhandledRequest`) proves no real network | a local http server |
-| @takumi-rs/core | 2.23.2 (2026-12-12; optionalDependency, pinned) | share card PNG from an HTML string, loaded lazily (like @napi-rs/keyring); a load failure fails only `--card`. Measured 2026-12-14 on the i7-2600 (no AVX2, no SIGILL) and all 9 CI jobs: 9.6 MiB install, 52 KB PNG, 13 ms median render (34 ms cold); MIT OR Apache-2.0 | satori 0.65.0 + @resvg/resvg-js 2.6.2: same layout, but 35.2 MiB install, 73 ms median, MPL-2.0; resvg-js 2.6.2 is from 2024-03-26 (only an alpha since). Maintenance: takumi released 2026-12-12 |
+| @takumi-rs/core | 2.23.2 (2026-12-12; optionalDependency, pinned) | share card PNG from an HTML string, loaded lazily (like @napi-rs/keyring); a load failure fails only `--card`. Measured 2026-12-14 on a CPU without AVX2 and on every CI job: 9.6 MiB install, 52 KB PNG, 13 ms median render (34 ms cold); MIT OR Apache-2.0 | satori 0.65.0 + @resvg/resvg-js 2.6.2: same layout, but 35.2 MiB install, 73 ms median, MPL-2.0; resvg-js 2.6.2 is from 2024-03-26 (only an alpha since). Maintenance: takumi released 2026-12-12 |
 | Inter SemiBold subset (font file, bundled) | wght 600, 33 KB, cut from Inter's variable TTF with fonttools (Basic Latin, Latin-1, common punctuation); SIL OFL 1.1, licence text next to it in src/report/fonts/OFL.txt (shipped in dist/fonts) | the card text; the one font file, no system fonts | takumi's built-in Geist (not our choice of look), a bigger full font |
 
 The package ships Inter and its OFL licence in `dist/fonts` and the sample list and four detail fixtures in `dist/fixtures`.

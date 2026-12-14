@@ -1,72 +1,28 @@
 # buildbill
 
-buildbill shows which projects, branches, authors, bots and coding agents account for your Vercel team's Build CPU costs.
+**See which branches, people, bots and coding agents spent your team's Vercel build minutes.**
 
-**Beta.** Estimates use each build's billed CPU time. We haven't checked them against an invoice yet.
-[Please report whether your totals match](https://github.com/marwanvx/buildbill/issues/new?template=invoice-match.yml).
-
-## Quick start
-
-Use Node.js 22 or later. Try without a token: `npx buildbill --demo`.
-
-For your own builds, run `vercel login` or set `VERCEL_TOKEN`, then run the CLI.
+Vercel bills builds in CPU minutes: billable build time multiplied by the vCPUs of the build machine. The Usage page
+gives you one total. buildbill breaks that total down. It shows which projects, branches and commit authors triggered
+billed builds. It shows how much came from bots and coding agents such as Cursor, Copilot, Codex, Claude, Devin and v0.
+It also flags when a project changed build machines and suggests the Vercel setting that would skip builds you don't need.
 
 ```sh
-npx buildbill
+npx buildbill --demo   # sample report: no token, no network
+npx buildbill          # your team, the last 30 days
 ```
 
-To check a specific invoice, use your team slug and billing dates.
+Node.js 22 or later. buildbill only sends GET requests, never changes your settings and has no telemetry.
 
-```sh
-npx buildbill --team acme --since 2026-11-01 --until 2026-11-30
-```
+> [!IMPORTANT]
+> **Beta.** Numbers are estimates from the billed CPU time Vercel records on each deployment. They haven't been
+> checked against a real invoice yet. If you compare a month, please
+> [report whether the totals match](https://github.com/marwanvx/buildbill/issues/new?template=invoice-match.yml), even if they don't.
+> Right now that report helps the project more than any other contribution.
 
-```text
-Options:
-  --demo          Show fixed sample data offline without a token
-  --since <date>  First day in Pacific Time, YYYY-MM-DD (default: 29 days before the last day)
-  --until <date>  Last day in Pacific Time, inclusive, YYYY-MM-DD (default: now)
-  --team <value>  Team id (team_...) or slug (default: the team vercel switch saved, else your default team, else your personal account)
-  --api <url>     Custom API URL (requires nonempty VERCEL_TOKEN for that server, never uses your saved Vercel login)
-  --json          Print the full report as JSON
-  --card <file>   Write a 1200x630 PNG without names or deployment IDs
-  --redact        Hide team, project, branch and login names and deployment IDs
-  --version       Print the version
-  --help          Print this help
-```
+## What the report shows
 
-The earliest date you can pass to `--since` or `--until` is 2000-01-01.
-Dates include both endpoints in Pacific Time (America/Los_Angeles), like [Vercel Usage](https://vercel.com/docs/pricing/manage-and-optimize-usage).
-By default, buildbill covers the previous 29 calendar days and today through now. It groups deployments by creation
-time, shows the peak day by billed CPU and includes every day in [JSON](https://github.com/marwanvx/buildbill/blob/main/docs/JSON.md), even days without builds.
-For live reports starting more than 30 days ago, the terminal warns about retention. [New Pro teams keep deployments for 30 days by default](https://vercel.com/changelog/new-pro-teams-now-default-to-30-day-deployment-retention),
-so older builds may be missing even when every returned build has billing data.
-
-## Token
-
-With `--api`, set a nonempty `VERCEL_TOKEN` for that server. buildbill never uses your saved Vercel login
-with `--api`. If the variable is missing or blank, buildbill exits 2 before making any request.
-
-Without `--api`, buildbill uses `VERCEL_TOKEN` first if it is nonempty. Otherwise it looks for the token saved by `vercel login`.
-buildbill checks `VERCEL_TOKEN_STORAGE` first, then `credStorage` in the Vercel CLI's `config.json`.
-If neither setting is valid, it uses `file`.
-
-| Storage setting | First choice | Fallback |
-|---|---|---|
-| `file` | Vercel CLI's `auth.json` | OS keyring |
-| `keyring` or `auto` | OS keyring | Vercel CLI's `auth.json` |
-
-The search stops at the first nonempty token. If the saved token has expired, run `vercel login` again.
-buildbill never accepts a token as a flag.
-
-## Demo
-
-`--demo` reads bundled fixtures without looking up credentials or making network requests.
-The sample dates are fixed and never trigger a retention warning.
-It works with `--json`, `--redact` and `--card`. `--api`, `--team`, `--since` and `--until` are unavailable.
-
-`pnpm demo` prints the same report and generates the share card below.
-Only two of these four builds had billing data. The total covers those two builds.
+This is `npx buildbill --demo`, built from fixtures taken from the Vercel CLI's own tests and Vercel's OpenAPI schema:
 
 <!-- demo:start -->
 ```text
@@ -120,46 +76,111 @@ Costs are estimates at $0.0035 per CPU minute, before included usage or credits.
 ```
 <!-- demo:end -->
 
-![share card](https://raw.githubusercontent.com/marwanvx/buildbill/main/docs/demo-card.png)
+![Share card generated with --card](https://raw.githubusercontent.com/marwanvx/buildbill/main/docs/demo-card.png)
 
-On GitHub and GitLab, the [PR-only preset](https://vercel.com/changelog/pull-request-only-preset-now-available-for-preview-builds)
-keeps production and open-PR previews building. The estimate is an upper bound because buildbill doesn't check PR state.
+- **Coverage first.** Each report says how many deployments had billing data. Deployments without it count as
+  *without billing data* or *failed to load*. buildbill never fills in a number Vercel didn't report.
+- **Breakdowns reconcile.** Every grouping (branch, author, actor, project, target, machine) adds up to the same
+  total, down to the millisecond. Branches are qualified by project, so `web/main` and `docs/main` stay separate.
+- **Actors.** A build counts as *coding agent* when its commit login belongs to a
+  [known agent](https://github.com/marwanvx/buildbill/blob/main/src/analysis/actor.ts) or Vercel marks it as created by Cursor or v0. It counts as
+  *bot* for other `[bot]` logins and app or integration creators. It counts as *human* for other Git authors and
+  user creators. Everything else is *unknown*.
+- **Waste signals.** Billed builds that failed or were canceled. Billed non-production builds that a newer push to the
+  same branch replaced before they finished.
+- **Machine switches.** The first build after a project's machine type or vCPU count changed, and whether
+  Vercel's elastic selection made the change.
+
+## Fixes it suggests
+
+buildbill doesn't apply any fix. Each suggestion shows the builds, CPU minutes and cost it would have covered in the
+window. Suggestions can overlap, so don't add their savings together.
+
+| Suggestion | When | What it does |
+|---|---|---|
+| **Only build previews for pull requests** | GitHub or GitLab previews by bots or agents, or on branches that never deployed to production | Dashboard preset under *Deployments > Configuration > Ignored Build Step*. Production and open-PR previews still build. buildbill can't see PR state, so the figure is an upper bound. |
+| `ignoreCommand` | Previews by bot or agent logins that never appear on human builds | A `vercel.json` rule that skips preview builds from those commit authors. |
+| `git.deploymentEnabled` | The most expensive remaining preview branches (up to 5 per project, 3 projects) | Turns off automatic deployments for those branches. It is withheld when production ran on the branch, or when any list entry couldn't be read. |
+| Build machine | A project that elastic selection moved to a larger machine, or that ran entirely on fixed Turbo (30 vCPU) | Pin the machine used before the first increase, or try enhanced (8 vCPU). Builds may take longer. |
+
 The `ignoreCommand` login rule and the `deploymentEnabled` branch rule skip matching builds even when a PR is open.
-Their costs can overlap.
+Prefer the pull-request preset where it fits.
 
-When every billed build in a project ran on fixed Turbo and there was no elastic switch, buildbill suggests trying
-enhanced (8 vCPU). The cost shown is what ran on Turbo (30 vCPU). Builds may take longer on enhanced.
+## Checking an invoice
 
-## Report flags
+```sh
+npx buildbill --team acme --since 2026-11-01 --until 2026-11-30
+```
 
-For live scans, when stderr is a terminal, buildbill shows the selected scope, why it was chosen and the billing window
-before listing deployments. It updates the count after each page. `--redact` hides the team name and ID
-in progress messages. Redirect stderr to suppress progress.
+- Dates are whole days in Pacific Time (America/Los_Angeles), both ends included, the same as
+  [custom ranges in Vercel Usage](https://vercel.com/docs/pricing/manage-and-optimize-usage). Deployments are
+  assigned to days by creation time.
+- Costs use the [list rate for paid teams](https://vercel.com/docs/pricing), $0.0035 per CPU minute (checked
+  2026-12-14). They don't subtract included usage, credits or negotiated rates.
+- [New Pro teams keep deployments for 30 days](https://vercel.com/changelog/new-pro-teams-now-default-to-30-day-deployment-retention).
+  Builds older than that may be missing from the deployment list, and buildbill warns when a window reaches back that far.
+- Use `--json` for per-day totals and every row. The format is documented in
+  [docs/JSON.md](https://github.com/marwanvx/buildbill/blob/main/docs/JSON.md).
 
-You can combine all three flags with `npx buildbill --json --redact --card out.png`. Review the output before sharing it.
+## Options
 
-| Flag | Effect |
+```text
+Options:
+  --demo          Show fixed sample data offline without a token
+  --since <date>  First day in Pacific Time, YYYY-MM-DD (default: 29 days before the last day)
+  --until <date>  Last day in Pacific Time, inclusive, YYYY-MM-DD (default: now)
+  --team <value>  Team id (team_...) or slug (default: the team vercel switch saved, else your default team, else your personal account)
+  --api <url>     Custom API URL (requires nonempty VERCEL_TOKEN for that server, never uses your saved Vercel login)
+  --json          Print the full report as JSON
+  --card <file>   Write a 1200x630 PNG without names or deployment IDs
+  --redact        Hide team, project, branch and login names and deployment IDs
+  --version       Print the version
+  --help          Print this help
+```
+
+Dates can't be earlier than 2000-01-01. `--demo` can't be combined with `--api`, `--team`, `--since` or `--until`.
+When stderr is a terminal, live scans print the scope, the window and progress there. Redirect stderr to hide them.
+
+## Authentication
+
+buildbill reads the same token as the Vercel CLI and never accepts one as a flag.
+
+1. A nonempty `VERCEL_TOKEN`.
+2. Otherwise, the token saved by `vercel login`. Storage follows `VERCEL_TOKEN_STORAGE`, then `credStorage` in the
+   Vercel CLI's `config.json`, and defaults to `file`.
+
+| Storage | Tried first | Then |
+|---|---|---|
+| `file` | the Vercel CLI's `auth.json` | OS keyring |
+| `keyring`, `auto` | OS keyring | `auth.json` |
+
+With `--api`, buildbill uses only `VERCEL_TOKEN` and sends it to that server, never your saved login. Use it only
+with a server you trust.
+
+## Sharing results
+
+| Flag | Output |
 |---|---|
-| `--json` | Print the full [JSON report](https://github.com/marwanvx/buildbill/blob/main/docs/JSON.md) to stdout. Errors go to stderr. |
-| `--redact` | Replace team, project, branch and login names with placeholders and remove deployment IDs in terminal and JSON reports. |
-| `--card <file>` | Write a 1200×630 PNG without names or deployment IDs, even without `--redact`. The terminal or JSON report still prints. If rendering or writing fails, the CLI reports the cause on stderr and exits 1. |
+| `--json` | The full report on stdout. Errors go to stderr. |
+| `--redact` | Replaces team, project, branch and login names with stable placeholders such as `project-1`. Removes deployment IDs. Counts and costs stay unchanged. Replace the placeholders before using a fix snippet. |
+| `--card <file>` | A 1200×630 PNG with totals and no names or deployment IDs, even without `--redact`. The report still prints. |
 
-## What it reads and what it never does
+The flags combine, for example `npx buildbill --json --redact --card out.png`. Read the output before you post it.
 
-buildbill makes read-only GET requests for account and team details, the deployment list and individual builds.
-It reads build status, Git metadata, machine settings and billed CPU time. The branch breakdown groups builds by project and branch, so `web/main` and `docs/main` have separate totals.
-Coverage distinguishes deployments **without billing data** (the detail loaded but lacked usable CPU time)
-from those that **failed to load** (including requests skipped after rate limiting). Only builds with billing data contribute to costs.
+## Limitations
 
-buildbill never changes your Vercel settings, applies suggested fixes or prints your token. It sends no telemetry.
-Use `--api` only with a server you trust. It receives the value of `VERCEL_TOKEN`.
+- Only Build CPU is covered. Functions, bandwidth and other usage aren't.
+- Teams with many deployments take longer: buildbill requests the details for each deployment, four at a time,
+  and honours Vercel's rate limits.
+- A deployment without `duration.cpuTimeForBilling` is never estimated. That field is what `vercel inspect` shows,
+  and older builds may lack it.
 
-## Pricing source
+## Contributing
 
-[The price constant](https://github.com/marwanvx/buildbill/blob/main/src/model/money.ts) uses
-[Vercel's starting rate for paid teams](https://vercel.com/docs/pricing) of $0.0035 per CPU minute,
-checked on 2026-12-14. Estimates show costs before included usage or credits.
+Bug reports, invoice comparisons and pull requests are welcome. See [CONTRIBUTING.md](https://github.com/marwanvx/buildbill/blob/main/CONTRIBUTING.md)
+to learn how buildbill stays accurate without a live Vercel account, and [SECURITY.md](https://github.com/marwanvx/buildbill/blob/main/SECURITY.md)
+for reporting vulnerabilities.
 
-## Licence
+## License
 
 [MIT](https://github.com/marwanvx/buildbill/blob/main/LICENSE)
