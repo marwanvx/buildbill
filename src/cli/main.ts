@@ -186,7 +186,7 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
       unreadable: list.unreadable,
       builds,
     });
-    deps.stdout(renderReport(report));
+    deps.stdout(renderReport(report, deps.color));
     return 0;
   } catch (err) {
     if (err instanceof ReconciliationError) {

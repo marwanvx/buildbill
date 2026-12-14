@@ -14,7 +14,7 @@ const clean = (s: string) => s.replace(/\p{Cc}/gu, "?");
 const money = (r: Pick<Row, "cpuMs" | "microUsd">) =>
   `${formatCpuMinutes(r.cpuMs)} CPU minutes, ${formatDollars(r.microUsd)}`;
 
-function table(title: BreakdownName, rows: readonly Row[], total: Breakdowns["total"]): string[] {
+function table(rows: readonly Row[], total: Breakdowns["total"]): string[] {
   const lines: { label: string; r: Breakdowns["total"] }[] = rows
     .slice(0, TOP_ROWS)
     .map((r) => ({ label: clean(r.label), r }));
@@ -38,9 +38,10 @@ function switchLine(s: MachineSwitch): string {
   return `  ${clean(s.project)}, ${day}: ${clean(machineLabel(s.from))} to ${clean(machineLabel(s.to))}${s.elastic ? " (selected by Vercel)" : ""}`;
 }
 
-export function renderReport(report: Report): string {
+export function renderReport(report: Report, color = false): string {
   const { total, breakdowns, coverage, window, price } = report;
-  const scope = report.scope === undefined ? "your personal account" : `team ${report.scope}`;
+  const scope =
+    report.scope === undefined ? "your personal account" : `team ${clean(report.scope)}`;
   const days = `${utcDay(window.sinceMs)} to ${utcDay(window.untilMs)} (UTC)`;
   const header = `buildbill ${report.version} (beta): ${scope}, ${days}\n`;
   const unreadable =
@@ -54,9 +55,12 @@ export function renderReport(report: Report): string {
   const rate = `$0.${String(price.microUsdPerCpuMinute).padStart(6, "0").replace(/0+$/, "")}`;
   const shown = report.machineSwitches.slice(0, MAX_SWITCHES);
   const hidden = report.machineSwitches.length - shown.length;
+  const heading = (text: string) =>
+    color ? styleText("cyan", text, { validateStream: false }) : text;
   return `${prefix}${[
-    `Total: ${money(total)} (estimate), ${formatInteger(total.builds)} of ${builds(coverage.total)} had billing data.`,
-    ...breakdowns.flatMap((b) => table(b.name, b.rows, total)),
+    heading(
+      `Total: ${money(total)} (estimate), ${formatInteger(total.builds)} of ${builds(coverage.total)} had billing data.`,
+    ),
     "",
     heading("Fixes:"),
     "  none",
