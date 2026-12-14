@@ -13,7 +13,7 @@
 - [x] 2.4 Refactor check; docs/ARCHITECTURE.md domain concept **Fix**; verify `pnpm ci:all`.
 
 ## 3. JSON and redaction
-- [ ] 3.1 `--json`: `schemaVersion` 1, integers only, all rows, `null` for unavailable, errors only on stderr; docs/JSON.md lists every field and a test checks the doc against the output keys; `--help` row; verify the json-report scenarios in test/json.test.ts.
+- [x] 3.1 `--json`: `schemaVersion` 1, integers only, all rows, `null` for unavailable, errors only on stderr; docs/JSON.md lists every field and a test checks the doc against the output keys; `--help` row; verify the json-report scenarios in test/json.test.ts.
 - [ ] 3.2 `--redact` as Report → Report before every renderer, placeholders by CPU order, deployment ids dropped, fix text from redacted names; fast-check: no input name survives in terminal or JSON output and CPU figures are unchanged; verify the redaction scenarios in test/redact.test.ts.
 - [ ] 3.3 Extend test/canary.test.ts to `--json` and `--redact`; refactor check; README/CONTRIBUTING rows for the new flags; verify `pnpm ci:all`.
 
