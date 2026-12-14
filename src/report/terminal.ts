@@ -3,6 +3,7 @@ import type { Breakdowns, Row } from "../analysis/breakdown.ts";
 import type { MachineSwitch, WasteSignal } from "../analysis/signals.ts";
 import { machineLabel } from "../model/build.ts";
 import { microUsd, sumCpuMs } from "../model/money.ts";
+import { renderFixes } from "./fixes.ts";
 import type { Report } from "./report.ts";
 import { count, formatCpuMinutes, formatDollars, formatInteger, utcDay } from "./text.ts";
 
@@ -63,7 +64,7 @@ export function renderReport(report: Report, color = false): string {
     ),
     "",
     heading("Fixes:"),
-    "  none",
+    ...renderFixes(report.fixes),
     ...breakdowns.flatMap((b) => ["", heading(`By ${b.name}:`), ...table(b.rows, total)]),
     "",
     heading("Waste signals:"),

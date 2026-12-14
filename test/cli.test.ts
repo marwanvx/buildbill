@@ -340,6 +340,13 @@ describe("billing fields and coverage", () => {
     const { stdout } = await go();
     expect(stdout).toContain("dependabot[bot]");
     expect(stdout).toMatch(/Total: [^\n]+\n\nFixes:\n[\s\S]*\n\nBy branch:/);
+    expect(
+      stdout.slice(stdout.indexOf("Fixes:"), stdout.indexOf("\n\nBy branch:")),
+    ).toMatchInlineSnapshot(`
+      "Fixes:
+        Add to vercel.json, or combine with your existing ignoreCommand: {"ignoreCommand":"[ \\"$VERCEL_ENV\\" != \\"production\\" ] && { [ \\"$VERCEL_GIT_COMMIT_AUTHOR_LOGIN\\" = 'dependabot[bot]' ]; }"} — addresses 1 build, 8.0 CPU minutes, $0.03
+        Fixes may overlap. buildbill changes nothing."
+    `);
   });
 
   test("piped output strips escape characters from the team scope", async () => {
@@ -501,7 +508,8 @@ describe("billing fields and coverage", () => {
       Total: 20.0 CPU minutes, $0.07 (estimate), 2 of 4 builds had billing data.
 
       Fixes:
-        none
+        Add to vercel.json, or combine with your existing ignoreCommand: {"ignoreCommand":"[ \\"$VERCEL_ENV\\" != \\"production\\" ] && { [ \\"$VERCEL_GIT_COMMIT_AUTHOR_LOGIN\\" = 'cursoragent' ]; }"} — addresses 1 build, 8.0 CPU minutes, $0.03
+        Fixes may overlap. buildbill changes nothing.
 
       By branch:
         main                    12.0 CPU minutes, $0.04, 1 build
@@ -553,7 +561,8 @@ describe("billing fields and coverage", () => {
       Total: 16.0 CPU minutes, $0.06 (estimate), 2 of 2 builds had billing data.
 
       Fixes:
-        none
+        Project "acme-web" (project settings): {"resourceConfig":{"buildMachineSelection":"fixed","buildMachineType":"standard"}} — addresses 1 build, 12.0 CPU minutes, $0.04
+        Fixes may overlap. buildbill changes nothing.
 
       By branch:
         unavailable  16.0 CPU minutes, $0.06, 2 builds
