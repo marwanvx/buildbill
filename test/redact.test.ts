@@ -83,7 +83,7 @@ test("fix configs and rendered snippets reuse the breakdown placeholders", async
         config: { project: "project-1", branches: ["branch-1"] },
         snippet,
       },
-      { kind: "buildMachine", config: { project: "project-1", machine: "enhanced" } },
+      { kind: "buildMachine", config: { project: "project-1", machine: "standard" } },
     ],
   });
 });

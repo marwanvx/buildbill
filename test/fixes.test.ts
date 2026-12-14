@@ -178,7 +178,7 @@ test("Elastic move to enhanced", () => {
   expect(suggestions).toEqual([
     {
       kind: "buildMachine",
-      config: { project: "web", machine: "enhanced" },
+      config: { project: "web", machine: "standard" },
       builds: 2,
       cpuMs: 1_440_000,
       microUsd: 84_000,
@@ -186,7 +186,7 @@ test("Elastic move to enhanced", () => {
   ]);
   const [line] = renderFixes(suggestions);
   expect(line).toContain('Project "web"');
-  expect(line).toContain('"buildMachineSelection":"fixed","buildMachineType":"enhanced"');
+  expect(line).toContain('"buildMachineSelection":"fixed","buildMachineType":"standard"');
   expect(line).toContain("addresses 2 builds, 24.0 CPU minutes");
 });
 
@@ -199,11 +199,11 @@ test("Move chosen by the team", () => {
   ).toEqual([]);
 });
 
-test("an unsupported elastic destination cannot become a fixed machine", () => {
+test("an unsupported previous machine cannot become a fixed machine", () => {
   expect(
     fixes([
-      build(1, { machine: standard }),
-      build(2, { machine: { ...enhanced, purchaseType: "future" } }),
+      build(1, { machine: { ...standard, purchaseType: "future" } }),
+      build(2, { machine: enhanced }),
     ]),
   ).toEqual([]);
 });
@@ -227,7 +227,7 @@ test("report keeps the three fixes in order for rendering as JSON", () => {
       ignoreCommand: `[ "$VERCEL_ENV" != "production" ] && { [ "$VERCEL_GIT_COMMIT_AUTHOR_LOGIN" = 'Copilot' ] || [ "$VERCEL_GIT_COMMIT_AUTHOR_LOGIN" = 'dependabot[bot]' ]; }`,
     },
     { git: { deploymentEnabled: { "feat-a": false, "feat-b": false } } },
-    { resourceConfig: { buildMachineSelection: "fixed", buildMachineType: "enhanced" } },
+    { resourceConfig: { buildMachineSelection: "fixed", buildMachineType: "standard" } },
   ]);
 });
 
@@ -353,20 +353,20 @@ test("app redeploys, agent sources and shared human logins stay eligible for bra
   ]);
 });
 
-test("one machine fix per project prices all elastic increases at once", () => {
+test("one fix pins the machine before the first elastic increase and prices all increases", () => {
   const turbo = { ...enhanced, purchaseType: "turbo", cores: 24 };
   expect(
     fixes([
       build(1, { machine: standard }),
-      build(2, { machine: enhanced, charge: chargeOf(5) }),
       build(3, { machine: turbo, charge: chargeOf(4) }),
+      build(2, { machine: enhanced, charge: chargeOf(5) }),
       build(4, { machine: standard }),
       build(5, { machine: enhanced, charge: chargeOf(1) }),
     ]),
   ).toEqual([
     {
       kind: "buildMachine",
-      config: { project: "web", machine: "turbo" },
+      config: { project: "web", machine: "standard" },
       builds: 3,
       cpuMs: 10,
       microUsd: 1,

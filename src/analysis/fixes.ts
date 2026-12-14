@@ -105,11 +105,10 @@ function machineFixes(builds: readonly Build[], switches: readonly MachineSwitch
   const starts = new Map(switches.map((s) => [s.uid, s]));
   const active = new Map<string, MachineSwitch>();
   const charges = new Map<string, CpuMs[]>();
-  const largest = new Map<string, MachineSwitch>();
+  const firstIncrease = new Map<string, MachineSwitch>();
   for (const move of switches) {
     if (!move.elastic || move.to.cores <= move.from.cores) continue;
-    const current = largest.get(move.projectKey);
-    if (!current || move.to.cores > current.to.cores) largest.set(move.projectKey, move);
+    if (!firstIncrease.has(move.projectKey)) firstIncrease.set(move.projectKey, move);
   }
   for (const b of [...builds].sort(byTimeThenUid)) {
     const start = starts.get(b.uid);
@@ -126,8 +125,8 @@ function machineFixes(builds: readonly Build[], switches: readonly MachineSwitch
       addToGroup(charges, key, b.charge.cpuMs);
   }
   const result: Fix[] = [];
-  for (const [key, move] of largest) {
-    const target = machineType.safeParse(move.to.purchaseType);
+  for (const [key, move] of firstIncrease) {
+    const target = machineType.safeParse(move.from.purchaseType);
     if (!target.success) continue;
     result.push({
       kind: "buildMachine",
