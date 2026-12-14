@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { type Attribution, type Build, targetSchema } from "../model/build.ts";
+import type { BillingWindow } from "../model/window.ts";
 import type { Client } from "./client.ts";
 import { num, str } from "./lenient.ts";
 
@@ -50,12 +51,9 @@ export class DeploymentListError extends Error {
 // falsy next), against /v7 because the pinned OpenAPI spec no longer documents the CLI's /v6. `since` and the first `until`
 // bound the window server side; the createdAt filter is ours, as `since` is not in the CLI's tests. Two guards the CLI lacks
 // keep a misbehaving server from walking the whole history: a cursor that did not move, and a page already older than the window.
-export async function listDeployments(opts: {
-  client: Client;
-  sinceMs: number;
-  untilMs: number;
-  sleep: (ms: number) => Promise<void>;
-}): Promise<DeploymentList> {
+export async function listDeployments(
+  opts: BillingWindow & { client: Client; sleep: (ms: number) => Promise<void> },
+): Promise<DeploymentList> {
   const { client, sinceMs, untilMs, sleep } = opts;
   const deployments: ListedDeployment[] = [];
   let unreadable = 0;

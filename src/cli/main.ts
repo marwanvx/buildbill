@@ -1,5 +1,6 @@
 import { parseArgs } from "node:util";
 import { ReconciliationError } from "../analysis/breakdown.ts";
+import { resolveWindow } from "../model/window.ts";
 import { reportOf } from "../report/report.ts";
 import { renderReport } from "../report/terminal.ts";
 import { type AuthDeps, discoverToken, savedTeamId } from "../vercel/auth.ts";
@@ -14,7 +15,6 @@ import { fetchBuilds } from "../vercel/deployment.ts";
 import { DeploymentListError, listDeployments } from "../vercel/deployments.ts";
 import { teamDisplayName } from "../vercel/team.ts";
 import { fetchUser } from "../vercel/user.ts";
-import { resolveWindow } from "./window.ts";
 
 export function useColor(isTTY: boolean | undefined, noColor: string | undefined): boolean {
   return isTTY === true && noColor === undefined;
@@ -174,8 +174,7 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
     const client = createClient({ ...base, ...team });
     const list = await listDeployments({
       client,
-      sinceMs: window.sinceMs,
-      untilMs: window.untilMs,
+      ...window,
       sleep: deps.client?.sleep ?? wait,
     });
     const builds = await fetchBuilds({ client, deployments: list.deployments });
