@@ -232,7 +232,8 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
       if (defaultTeamId !== undefined) team = { teamId: defaultTeamId };
     }
     const client = createClient({ ...base, ...team });
-    if (deps.stderrIsTTY) {
+    const showProgress = deps.stderrIsTTY && !values.demo;
+    if (showProgress) {
       const scope =
         team === undefined ? "unscoped" : values.redact ? "team" : `team ${clean(teamName(team))}`;
       deps.stderr(`buildbill: ${scope} (${reason}), ${formatWindow(window)}\n`);
@@ -247,7 +248,7 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
       ...window,
       sleep: deps.client?.sleep ?? wait,
       onProgress(listed) {
-        if (!deps.stderrIsTTY) return;
+        if (!showProgress) return;
         showingProgress = true;
         deps.stderr(`\rlisted ${formatInteger(listed)} deployments`);
       },
@@ -263,8 +264,7 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
         deps.stderr("buildbill: Vercel rate-limited this run. Coverage is partial.\n");
       },
       onProgress(completed) {
-        if (!deps.stderrIsTTY || total < 100 || (completed % 100 !== 0 && completed !== total))
-          return;
+        if (!showProgress || total < 100 || (completed % 100 !== 0 && completed !== total)) return;
         showingProgress = true;
         deps.stderr(`\rfetched ${formatInteger(completed)} of ${formatInteger(total)} deployments`);
       },

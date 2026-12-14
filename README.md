@@ -131,7 +131,7 @@ enhanced (8 vCPU). The cost shown is what ran on Turbo (30 vCPU). Builds may tak
 
 ## Report flags
 
-When stderr is a terminal, buildbill shows the selected scope, why it was chosen and the billing window
+For live scans, when stderr is a terminal, buildbill shows the selected scope, why it was chosen and the billing window
 before listing deployments. It updates the count after each page. `--redact` hides the team name and ID
 in progress messages. Redirect stderr to suppress progress.
 

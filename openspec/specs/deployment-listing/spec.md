@@ -103,7 +103,8 @@ and continue.
 - **THEN** the scope line names team team_123 and the run exits 0
 
 ### Requirement: Interactive listing progress
-Only when stderr is a TTY, the CLI SHALL write `buildbill: <scope> (<reason>), <window>` to stderr before
+The CLI SHALL suppress scope and progress messages in `--demo` mode.
+For live scans with a TTY on stderr, the CLI SHALL write `buildbill: <scope> (<reason>), <window>` to stderr before
 the first list request. The reason SHALL be `--team`, `saved team`, `default team` or `personal account`.
 The CLI SHALL update `listed N deployments` in place with a carriage return after each page, counting unique
 in-window deployments, and end that line with a newline before detail progress or errors.
