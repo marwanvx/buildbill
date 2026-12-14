@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { HttpResponse, http, type RequestHandler } from "msw";
@@ -7,34 +7,15 @@ import { afterAll, afterEach, beforeAll, vi } from "vitest";
 import { z } from "zod";
 import { type CliDeps, main, useColor } from "../src/cli/main.ts";
 import { type AuthDeps, globalConfigDir, systemDeps } from "../src/vercel/auth.ts";
+import { API, fixtureBody } from "./fixture-api.ts";
+
+export { API, detailByUid, fixtureBody, listEmpty, listPage, whoamiOk } from "./fixture-api.ts";
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-export const API = "https://mock-vercel.test";
 const VERSION = "1.2.3";
-
-const fixtureFile = z.looseObject({ source: z.string(), body: z.json() });
-export function fixtureBody(name: string) {
-  const raw: unknown = JSON.parse(
-    readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), "utf8"),
-  );
-  return fixtureFile.parse(raw).body;
-}
-
-export const whoamiOk = http.get(`${API}/v2/user`, () =>
-  HttpResponse.json(fixtureBody("user/whoami")),
-);
-
-export const listPage = (name: string) =>
-  http.get(`${API}/v7/deployments`, () => HttpResponse.json(fixtureBody(name)));
-export const listEmpty = listPage("list/empty");
-
-// uid dpl_<name> is the detail body test/fixtures/inspect/<name>.json (as the list fixtures say).
-export const detailByUid = http.get(`${API}/v13/deployments/:uid`, ({ params }) =>
-  HttpResponse.json(fixtureBody(`inspect/${String(params.uid).replace(/^dpl_/, "")}`)),
-);
 
 // Fixture-derived: the first deployment of list/page-1 with only uid and createdAt changed, newest first from newestMs.
 export function fixtureDeployment(uid: string, createdAt: number) {
