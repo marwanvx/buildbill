@@ -16,7 +16,12 @@ import { teamDisplayName } from "../vercel/team.ts";
 import { fetchUser } from "../vercel/user.ts";
 import { resolveWindow } from "./window.ts";
 
+export function useColor(isTTY: boolean | undefined, noColor: string | undefined): boolean {
+  return isTTY === true && noColor === undefined;
+}
+
 export interface CliDeps {
+  color: boolean;
   version: string;
   stdout(text: string): void;
   stderr(text: string): void;
@@ -181,7 +186,7 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
       unreadable: list.unreadable,
       builds,
     });
-    deps.stdout(renderReport(report));
+    deps.stdout(renderReport(report, deps.color));
     return 0;
   } catch (err) {
     if (err instanceof ReconciliationError) {

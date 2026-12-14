@@ -5,7 +5,7 @@ import { HttpResponse, http, type RequestHandler } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, vi } from "vitest";
 import { z } from "zod";
-import { type CliDeps, main } from "../src/cli/main.ts";
+import { type CliDeps, main, useColor } from "../src/cli/main.ts";
 import { type AuthDeps, globalConfigDir, systemDeps } from "../src/vercel/auth.ts";
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
@@ -127,6 +127,7 @@ export async function run(
   auth: AuthDeps,
   client: CliDeps["client"] = { sleep: async () => {} },
   now?: () => number,
+  isTTY = false,
 ): Promise<Run> {
   let stdout = "";
   let stderr = "";
@@ -136,6 +137,7 @@ export async function run(
   try {
     const code = await main(argv, {
       version: VERSION,
+      color: useColor(isTTY, auth.env.NO_COLOR),
       stdout: (t) => {
         stdout += t;
       },
