@@ -1,6 +1,6 @@
 const DAY_MS = 86_400_000;
 
-type Window = { sinceMs: number; untilMs: number };
+export type BillingWindow = { sinceMs: number; untilMs: number };
 
 function parseDay(text: string): number | undefined {
   const ms = Date.parse(`${text}T00:00:00Z`);
@@ -14,7 +14,7 @@ function parseDay(text: string): number | undefined {
 export function resolveWindow(
   flags: { since: string | undefined; until: string | undefined },
   nowMs: number,
-): Window | undefined {
+): BillingWindow | undefined {
   const untilDay = flags.until === undefined ? undefined : parseDay(flags.until);
   const sinceDay = flags.since === undefined ? undefined : parseDay(flags.since);
   if (
