@@ -2,12 +2,13 @@ import { breakdowns } from "../analysis/breakdown.ts";
 import { failedOrCanceled, machineSwitches, superseded } from "../analysis/signals.ts";
 import { type Build, coverageOf } from "../model/build.ts";
 import { PRICE_MICRO_USD_PER_CPU_MINUTE, PRICE_SOURCE } from "../model/money.ts";
+import type { BillingWindow } from "../model/window.ts";
 
 type ReportInput = {
   version: string;
   /** Team slug or id, undefined for a personal account. */
   scope: string | undefined;
-  window: { sinceMs: number; untilMs: number };
+  window: BillingWindow;
   unreadable: number;
   builds: readonly Build[];
 };

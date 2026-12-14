@@ -4,7 +4,7 @@
 - [x] 1.1 `Report` value built once in main.ts (scope, window, coverage, price, total, all breakdown rows, signals, switches); terminal renderer moves top-5 collapsing into itself; existing inline snapshots stay byte-identical; verify `pnpm vitest run test/cli.test.ts test/canary.test.ts`.
 - [x] 1.2 Pin `packages/cli/src/util/teams/get-team-by-id-or-slug.ts` and its test in tools/oracle/manifest.json and docs/ORACLE.md; register `slug` (OpenAPI `GET /v2/teams/{teamId}`); port the lookup and its test; scope line shows the slug, falls back to the id; verify the "Team shown by slug" scenarios, `pnpm contract`, `pnpm oracle:fetch`.
 - [x] 1.3 Terminal layout: section order with a Fixes placeholder ("none"), colors via `util.styleText` only on a TTY without `NO_COLOR`; verify the terminal-report scenarios in test/cli.test.ts (no ESC when piped or NO_COLOR).
-- [ ] 1.4 Refactor check (duplicated helpers, stringly-typed values, missing domain types, knip clean); docs/ARCHITECTURE.md modules; verify `pnpm ci:all`.
+- [x] 1.4 Refactor check (duplicated helpers, stringly-typed values, missing domain types, knip clean); docs/ARCHITECTURE.md modules; verify `pnpm ci:all`.
 
 ## 2. Fix suggestions
 - [x] 2.1 Pin `packages/config/src/types.ts` (`GitConfig.deploymentEnabled`, `GitDeploymentConfig`, `ignoreCommand`) at the same commit; add reference rows with quotes for `VERCEL_GIT_COMMIT_AUTHOR_LOGIN` (system environment variables page) and the ignored build step exit codes; cite `PATCH /v9/projects/{idOrName}` `resourceConfig.buildMachineSelection`/`buildMachineType`; verify `pnpm oracle:fetch` and docs/ORACLE.md rows.
