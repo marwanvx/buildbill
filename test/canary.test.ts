@@ -197,6 +197,14 @@ describe.each([
     return result;
   }
 
+  test("rejects --team matching a trimmed token", async () => {
+    api.use(listEmpty);
+    const m = tempMachine({ VERCEL_TOKEN: ` ${CANARY} ` });
+    cleanups.push(m.cleanup);
+    await check(2, ["--team", CANARY], m.auth);
+    expect(api.seen()).toEqual([]);
+  });
+
   describe.each(Object.entries(sources))("token from %s", (_source, machine) => {
     test.each(cases)("$name: exit code, and the canary appears nowhere", async (c) => {
       api.use(listEmpty, detailByUid);
@@ -209,6 +217,15 @@ describe.each([
       const result = await check(2, ["--team", CANARY], machine().auth);
       expect(result.stderr).toMatch(/--team.*token/i);
       expect(api.seen()).toEqual([]);
+    });
+
+    test("rejects a padded --team before progress or requests", async () => {
+      api.use(listEmpty);
+      for (const team of [`${CANARY} `, " acme"]) {
+        const result = await check(2, ["--team", team], machine().auth);
+        expect(result.stderr).toContain("Usage: buildbill");
+        expect(api.seen()).toEqual([]);
+      }
     });
 
     test("success with the full report: breakdowns, waste signals, machine switches", async () => {
