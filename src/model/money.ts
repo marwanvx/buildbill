@@ -16,7 +16,7 @@ function isNonNegativeSafeInteger(n: number): boolean {
   return Number.isSafeInteger(n) && n >= 0;
 }
 
-function isCpuMs(n: number): n is CpuMs {
+export function isCpuMs(n: number): n is CpuMs {
   return isNonNegativeSafeInteger(n);
 }
 
