@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { hash } from "node:crypto";
 import { lstatSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
@@ -94,7 +94,7 @@ export function savedTeamId(d: AuthDeps = systemDeps()): string | undefined {
 
 // Vercel CLI cli-auth/credentials-store.ts getKeyringAccount: "cli:" + 16 hex chars of sha256(auth.json path).
 function keyringAccount(authPath: string): string {
-  return `cli:${createHash("sha256").update(authPath).digest("hex").slice(0, 16)}`;
+  return `cli:${hash("sha256", authPath).slice(0, 16)}`;
 }
 
 function usableToken(raw: unknown): { token: string; expiresAt: number | undefined } | undefined {
