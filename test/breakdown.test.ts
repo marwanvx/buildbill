@@ -37,7 +37,14 @@ describe("breakdowns", () => {
       billed(10_000),
     ]);
     expect(named(r, "branch")).toEqual([
-      { kind: "key", label: "unavailable/main", builds: 2, cpuMs: 90_000, microUsd: 5_250 },
+      {
+        kind: "key",
+        label: "unavailable/main",
+        missingProject: true,
+        builds: 2,
+        cpuMs: 90_000,
+        microUsd: 5_250,
+      },
       { kind: "unavailable", label: "unavailable", builds: 1, cpuMs: 10_000, microUsd: 583 },
     ]);
     expect(r.total).toEqual({ builds: 3, cpuMs: 100_000, microUsd: 5_833 });
