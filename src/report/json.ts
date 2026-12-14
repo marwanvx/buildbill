@@ -1,13 +1,19 @@
+import { pacificDay } from "../model/window.ts";
 import { renderFixSnippet } from "./fixes.ts";
 import type { Report } from "./report.ts";
-import { utcDay } from "./text.ts";
 
 export function toJson(report: Report) {
   return {
     schemaVersion: 1,
     version: report.version,
     scope: report.scope ?? null,
-    window: { since: utcDay(report.window.sinceMs), until: utcDay(report.window.untilMs) },
+    window: {
+      since: pacificDay(report.window.sinceMs),
+      until: pacificDay(report.window.untilMs),
+      timeZone: "Pacific Time",
+      ...report.window,
+    },
+    days: report.days,
     coverage: report.coverage,
     price: report.price,
     total: report.total,

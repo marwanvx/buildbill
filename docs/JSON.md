@@ -28,9 +28,18 @@ Each amount is rounded half up after summing CPU, so rounded rows can differ fro
 | `schemaVersion` | integer | Format version, currently 1 |
 | `version` | string | buildbill package version |
 | `scope` | string or null | Team slug or ID, null for a personal account |
-| `window` | object | UTC days containing the inclusive query bounds |
+| `window` | object | Inclusive Pacific Time window, defaulting to the previous 29 dates and today through now |
 | `window.since` | string | First day, YYYY-MM-DD |
 | `window.until` | string | Last day, YYYY-MM-DD |
+| `window.timeZone` | string | Pacific Time (America/Los_Angeles) |
+| `window.sinceMs` | integer | Inclusive start in Unix milliseconds |
+| `window.untilMs` | integer | Inclusive end in Unix milliseconds |
+| `days` | array | One entry per Pacific calendar day in order, including empty days |
+| `days[].date` | string | Deployment creation date, YYYY-MM-DD |
+| `days[].builds` | integer | All readable deployments that day |
+| `days[].withBilling` | integer | Deployments with billing data that day |
+| `days[].cpuMs` | integer | Billed CPU milliseconds, summing across days to `total.cpuMs` |
+| `days[].microUsd` | integer | Estimate rounded per day, so the sum can differ from the window estimate |
 | `coverage` | object | Availability of billing data |
 | `coverage.total` | integer | Readable deployments in the window |
 | `coverage.withBilling` | integer | Deployments with usable billed CPU |

@@ -36,7 +36,13 @@ test("mixed coverage prints one formatted JSON report even on a TTY", async () =
     schemaVersion: 1,
     version: "1.2.3",
     scope: "acme",
-    window: { since: "2020-03-02", until: "2020-04-01" },
+    window: {
+      since: "2020-03-03",
+      until: "2020-04-01",
+      sinceMs: Date.UTC(2020, 2, 3, 8),
+      untilMs: now,
+      timeZone: "Pacific Time",
+    },
     coverage: { total: 4, withBilling: 2, unavailable: 2, failed: 0, unreadable: 0 },
     price: { microUsdPerCpuMinute: 3500, source: "https://vercel.com/docs/pricing" },
     total: { builds: 2, cpuMs: 1_200_000, microUsd: 70_000 },
@@ -161,4 +167,25 @@ test("docs/JSON.md lists exactly the emitted paths across mixed coverage and all
   const doc = readFileSync(new URL("../docs/JSON.md", import.meta.url), "utf8");
   const documented = Array.from(doc.matchAll(/^\| `([^`]+)` \|/gm), (match) => match[1]);
   expect(documented.sort()).toEqual([...new Set(emitted)].sort());
+});
+
+test("Pacific days reconcile across midnight, including empty dates and unavailable builds", () => {
+  const midnight = Date.parse("2026-03-09T07:00Z");
+  const value = toJson(
+    reportOf({
+      ...context,
+      window: { sinceMs: Date.parse("2026-03-07T08:00Z"), untilMs: midnight + 1 },
+      builds: [
+        { ...golden, createdAt: midnight - 1 },
+        { ...golden, createdAt: midnight, uid: "second" },
+        { ...golden, createdAt: midnight + 1, uid: "third", charge: chargeOf(undefined) },
+      ],
+    }),
+  );
+  expect(value.days).toEqual([
+    { date: "2026-03-07", builds: 0, withBilling: 0, cpuMs: 0, microUsd: 0 },
+    { date: "2026-03-08", builds: 1, withBilling: 1, cpuMs: 720000, microUsd: 42000 },
+    { date: "2026-03-09", builds: 2, withBilling: 1, cpuMs: 720000, microUsd: 42000 },
+  ]);
+  expect(value.days.reduce((sum, day) => sum + day.cpuMs, 0)).toBe(value.total.cpuMs);
 });

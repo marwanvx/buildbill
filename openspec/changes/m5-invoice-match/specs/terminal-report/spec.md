@@ -4,7 +4,34 @@
 Defines how the terminal output is laid out and colored, so the fix and the total come first and the output stays
 readable when piped.
 
+## MODIFIED Requirements
+
+### Requirement: Section order
+The CLI SHALL print, in this order: the scope line with dates labelled "(Pacific Time)", an optional retention warning,
+the coverage line, the total, the peak day, Fixes, the six breakdowns, waste
+signals, machine switches and the estimate note. Fixes SHALL print "none" when no fix applies.
+
+#### Scenario: Fixes before breakdowns
+- **WHEN** a window holds a billed preview build by `dependabot[bot]`
+- **THEN** the Fixes section appears after the total line and before "By branch:"
+
+#### Scenario: No fix applies
+- **WHEN** every billed build is a production build on a fixed machine
+- **THEN** the Fixes section prints "none"
+
+#### Scenario: Peak CPU
+- **WHEN** any build has billing data
+- **THEN** one "Peak day: <date>, X CPU minutes" line identifies the earliest Pacific date with the largest billed CPU sum
+
 ## ADDED Requirements
+
+### Requirement: Retention warning
+The terminal SHALL warn once that new Pro teams keep deployments for 30 days by default and older builds may be
+missing if and only if the start is more than 30 elapsed days before now.
+
+#### Scenario: Historical report
+- **WHEN** a window starts 31 days ago and has no deployments
+- **THEN** the warning still appears
 
 ### Requirement: Coverage counts
 For a nonempty window the CLI SHALL print the deployment count followed by the counts that had billing data,

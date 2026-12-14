@@ -9,14 +9,14 @@ Report assembly, analysis and model modules are pure. Analysis and the Vercel ad
 
 - `src/report/report.ts` assembles the report from analysis and model values. `terminal.ts` renders it with
   optional color, a Fixes section, up to five rows per breakdown plus a combined “N more” row when needed,
-  and up to ten machine switches. `fixes.ts` renders fix suggestion text and JSON snippets. `text.ts` formats counts, UTC days, CPU minutes
+  and up to ten machine switches. `fixes.ts` renders fix suggestion text and JSON snippets. `text.ts` formats counts, windows, CPU minutes
   and dollars. `json.ts` exports the full report in the format documented in [JSON.md](JSON.md).
   `card.ts` selects name-free card text and lazily loads Takumi and bundled Inter to render a 1200x630 PNG.
   `redact.ts` replaces names with stable placeholders and clears deployment IDs before rendering.
 - `src/analysis/actor.ts` classifies actors. `breakdown.ts` groups and reconciles costs. `signals.ts` finds
   waste and machine switches. `fixes.ts` derives fix suggestions from builds and switches. `attributes.ts` handles missing or empty text and `group.ts` groups values by key.
 - `src/model/build.ts` defines builds, state and target schemas, billing coverage and machine identity.
-  `money.ts` prices CPU time. `window.ts` resolves UTC dates and default bounds.
+  `money.ts` prices CPU time. `window.ts` resolves Pacific dates and default bounds.
 
 `src/vercel` handles network and credential I/O and parses deployments into builds.
 
@@ -48,7 +48,7 @@ Report assembly, analysis and model modules are pure. Analysis and the Vercel ad
 - **WasteSignal** (analysis/signals.ts) counts billed builds and reports their IDs, CPU and cost separately for failures or cancellations and for superseded non-production builds.
 - **MachineSwitch** (analysis/signals.ts) records the first deployment after a project changes purchase type or core count, both machines and whether Vercel selected the new one.
 - **Fix** (analysis/fixes.ts) pairs a config suggestion with the billed build count, CPU and cost it addresses; kinds `ignoreCommand` (bot and agent previews with usable commit logins, taking priority over branches), `deploymentEnabled` (top 5 remaining preview branches per project, excluding branches with production or unreadable targets during the window, for the 3 projects with the most CPU addressed) and `buildMachine` (one per project for elastic increases, pinning the machine before the first increase and combining all increased runs). `report/fixes.ts` renders them.
-- **Report** (report/report.ts) carries the version, scope, window, coverage including unreadable list entries, price and source, total, all six breakdowns with every row, waste signals, machine switches and fixes.
+- **Report** (report/report.ts) carries the version, scope, window, coverage including unreadable list entries, price and source, total, daily totals by Pacific creation date, all six breakdowns with every row, waste signals, machine switches and fixes.
 - **TeamScope** (vercel/client.ts) identifies a team by id or slug.
 
 ## Dependencies
