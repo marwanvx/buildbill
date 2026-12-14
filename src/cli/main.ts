@@ -8,7 +8,7 @@ import { toJson } from "../report/json.ts";
 import { redact } from "../report/redact.ts";
 import { reportOf } from "../report/report.ts";
 import { clean, renderReport } from "../report/terminal.ts";
-import { formatInteger } from "../report/text.ts";
+import { formatInteger, formatWindow } from "../report/text.ts";
 import { type AuthDeps, discoverToken, savedTeamId } from "../vercel/auth.ts";
 import {
   type ClientOptions,
@@ -44,17 +44,17 @@ const USAGE = `Usage: buildbill [options]
 Shows where a Vercel team's Build CPU bill went (beta: estimates from each build's billed CPU time, not yet checked against an invoice).
 
 Options:
-  --since <date>  First UTC day of the billing window, YYYY-MM-DD (default: 30 days before now)
-  --until <date>  Last UTC day of the billing window, inclusive, YYYY-MM-DD (default: now)
+  --since <date>  First day in Pacific Time, YYYY-MM-DD (default: 29 days before the last day)
+  --until <date>  Last day in Pacific Time, inclusive, YYYY-MM-DD (default: now)
   --team <value>  Team id (team_...) or slug (default: the team vercel switch saved, else your default team, else your personal account)
-  --api <url>     Vercel API base URL, for testing against a mock
+  --api <url>     Custom API URL (requires nonempty VERCEL_TOKEN for that server, never uses your saved Vercel login)
   --json          Print the full report as JSON
   --card <file>   Write a 1200x630 PNG without names or deployment IDs
   --redact        Hide team, project, branch and login names and deployment IDs
   --version       Print the version
   --help          Print this help
 
-The token comes from VERCEL_TOKEN or from \`vercel login\`. It is never accepted as a flag.
+Without --api the token comes from VERCEL_TOKEN or from \`vercel login\`. It is never accepted as a flag.
 `;
 
 // Only emit known codes, never a renderer-supplied message, path or arbitrary code.
@@ -166,10 +166,8 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
     return 2;
   }
 
-  const window = resolveWindow(
-    { since: values.since, until: values.until },
-    (deps.now ?? Date.now)(),
-  );
+  const nowMs = (deps.now ?? Date.now)();
+  const window = resolveWindow({ since: values.since, until: values.until }, nowMs);
   if (window === undefined) {
     deps.stderr(
       `buildbill: --since and --until need a YYYY-MM-DD date, and --since must not be after --until\n\n${USAGE}`,
@@ -177,6 +175,12 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
     return 2;
   }
 
+  if (values.api !== undefined && !deps.auth.env.VERCEL_TOKEN?.trim()) {
+    deps.stderr(
+      "buildbill: --api needs VERCEL_TOKEN set for that server; your saved Vercel login is never sent to a custom API\n",
+    );
+    return 2;
+  }
   const found = await discoverToken(deps.auth);
   if (found.kind === "none") {
     deps.stderr(`buildbill: no Vercel token found. ${found.hint}\n`);
@@ -199,26 +203,41 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
   // Vercel CLI get-scope.ts order: the flag, the saved team, the northstar default team, else the personal account.
   let team: TeamScope | undefined =
     values.team === undefined ? savedScope(savedTeamId(deps.auth)) : flagScope(values.team);
+  let reason = values.team === undefined ? "saved team" : "--team";
   try {
     // /v2/user is sent without a team, as in the CLI.
     if (team === undefined) {
       const { defaultTeamId } = await fetchUser(createClient(base));
+      reason = defaultTeamId === undefined ? "personal account" : "default team";
       if (defaultTeamId !== undefined) team = { teamId: defaultTeamId };
     }
     const client = createClient({ ...base, ...team });
+    if (deps.stderrIsTTY) {
+      const scope =
+        team === undefined ? "unscoped" : values.redact ? "team" : `team ${clean(teamName(team))}`;
+      deps.stderr(`buildbill: ${scope} (${reason}), ${formatWindow(window)}\n`);
+    }
+    let showingProgress = false;
+    function endProgress() {
+      if (showingProgress) deps.stderr("\n");
+      showingProgress = false;
+    }
     const list = await listDeployments({
       client,
       ...window,
       sleep: deps.client?.sleep ?? wait,
-    });
+      onProgress(listed) {
+        if (!deps.stderrIsTTY) return;
+        showingProgress = true;
+        deps.stderr(`\rlisted ${formatInteger(listed)} deployments`);
+      },
+    }).finally(endProgress);
     const total = list.deployments.length;
-    let showingProgress = false;
     const builds = await fetchBuilds({
       client,
       deployments: list.deployments,
       onRateLimit() {
-        if (showingProgress) deps.stderr("\n");
-        showingProgress = false;
+        endProgress();
         deps.stderr("buildbill: Vercel rate-limited this run. Coverage is partial.\n");
       },
       onProgress(completed) {
@@ -227,13 +246,12 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
         showingProgress = true;
         deps.stderr(`\rfetched ${formatInteger(completed)} of ${formatInteger(total)} deployments`);
       },
-    }).finally(() => {
-      if (showingProgress) deps.stderr("\n");
-    });
+    }).finally(endProgress);
     const fullReport = reportOf({
       version: deps.version,
       scope: team === undefined ? undefined : await teamDisplayName(client, team),
       window,
+      nowMs,
       unreadable: list.unreadable,
       builds,
     });

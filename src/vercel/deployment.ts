@@ -74,7 +74,10 @@ export async function fetchBuilds(opts: {
           readyState: detail?.readyState,
           ready: detail?.ready,
           machine,
-          charge: chargeOf(detail?.duration?.cpuTimeForBilling),
+          charge:
+            detail === undefined
+              ? { kind: "failed" }
+              : chargeOf(detail.duration?.cpuTimeForBilling),
         };
         if (!stopped && !rateLimited) opts.onProgress?.(++completed);
       }

@@ -2,23 +2,24 @@ import { randomUUID } from "node:crypto";
 import { delay, HttpResponse, http, type RequestHandler } from "msw";
 import { afterEach, describe, expect, test } from "vitest";
 import type { CliDeps } from "../src/cli/main.ts";
+import { DEFAULT_API, fixtureHandlers } from "./fixture-api.ts";
 import {
   API,
-  detailByUid,
-  listEmpty,
+  listEmpty as customEmpty,
+  whoamiOk as customUser,
   listOf,
-  listPage,
   run,
   tempMachine,
   useMockApi,
-  whoamiOk,
 } from "./harness.ts";
 
 // Spec safe-access "Canary token": every command and error path, no output contains the token.
 const CANARY = `bb_canary_${randomUUID()}`;
 const api = useMockApi();
 const now = Date.UTC(2020, 3, 1, 12);
-const get = (resolver: Parameters<typeof http.get>[1]) => http.get(`${API}/v2/user`, resolver);
+const { whoamiOk, listEmpty, listPage, detailByUid } = fixtureHandlers(DEFAULT_API);
+const get = (resolver: Parameters<typeof http.get>[1]) =>
+  http.get(`${DEFAULT_API}/v2/user`, resolver);
 
 const cleanups: (() => void)[] = [];
 afterEach(() => {
@@ -39,6 +40,25 @@ const sources = {
   },
 };
 
+test.each([undefined, "", "   "])(
+  "--api refuses a saved canary with VERCEL_TOKEN=%j",
+  async (token) => {
+    const m = sources["the Vercel CLI auth.json"]();
+    api.use(customUser, customEmpty);
+    const result = await run(["--api", API], {
+      ...m.auth,
+      env: { ...m.auth.env, VERCEL_TOKEN: token },
+    });
+    expect(api.seen()).toEqual([]);
+    expect(result).toMatchObject({
+      code: 2,
+      stdout: "",
+      stderr:
+        "buildbill: --api needs VERCEL_TOKEN set for that server; your saved Vercel login is never sent to a custom API\n",
+    });
+  },
+);
+
 type Case = {
   name: string;
   argv: string[];
@@ -50,34 +70,34 @@ const noSleep = async () => {};
 const cases: Case[] = [
   { name: "--help", argv: ["--help"], code: 0 },
   { name: "--version", argv: ["--version"], code: 0 },
-  { name: "success", argv: ["--api", API], handler: whoamiOk, code: 0 },
+  { name: "success", argv: [], handler: whoamiOk, code: 0 },
   {
     name: "HTTP 401",
-    argv: ["--api", API],
+    argv: [],
     handler: get(() => new HttpResponse(null, { status: 401 })),
     code: 1,
   },
   {
     name: "HTTP 403",
-    argv: ["--api", API],
+    argv: [],
     handler: get(() => new HttpResponse(null, { status: 403 })),
     code: 1,
   },
   {
     name: "HTTP 429 until the retries run out",
-    argv: ["--api", API],
+    argv: [],
     handler: get(() => new HttpResponse(null, { status: 429, headers: { "retry-after": "1" } })),
     code: 1,
   },
   {
     name: "HTTP 503",
-    argv: ["--api", API],
+    argv: [],
     handler: get(() => new HttpResponse(null, { status: 503 })),
     code: 1,
   },
   {
     name: "timeout",
-    argv: ["--api", API],
+    argv: [],
     handler: get(async () => {
       await delay(300);
       return HttpResponse.json({});
@@ -87,52 +107,61 @@ const cases: Case[] = [
   },
   {
     name: "network error",
-    argv: ["--api", API],
+    argv: [],
     handler: get(() => HttpResponse.error()),
     code: 1,
   },
   {
     name: "response that is not JSON",
-    argv: ["--api", API],
+    argv: [],
     handler: get(() => new HttpResponse("<html>")),
     code: 1,
   },
   {
     name: "JSON of the wrong shape",
-    argv: ["--api", API],
+    argv: [],
     handler: get(() => HttpResponse.json({ user: 5 })),
     code: 0,
   },
   {
     name: "--team slug with a 403 on the list",
-    argv: ["--api", API, "--team", "acme"],
-    handler: http.get(`${API}/v7/deployments`, () => new HttpResponse(null, { status: 403 })),
+    argv: ["--team", "acme"],
+    handler: http.get(
+      `${DEFAULT_API}/v7/deployments`,
+      () => new HttpResponse(null, { status: 403 }),
+    ),
     code: 1,
   },
   {
     name: "--team id with a 404 on the list",
-    argv: ["--api", API, "--team", "team_x"],
-    handler: http.get(`${API}/v7/deployments`, () => new HttpResponse(null, { status: 404 })),
+    argv: ["--team", "team_x"],
+    handler: http.get(
+      `${DEFAULT_API}/v7/deployments`,
+      () => new HttpResponse(null, { status: 404 }),
+    ),
     code: 1,
   },
   {
     name: "success with a detail fetch per deployment",
-    argv: ["--api", API, "--team", "acme"],
-    handler: listOf(["elastic-12-cores", "seconds-no-billing"], now),
+    argv: ["--team", "acme"],
+    handler: listOf(["elastic-12-cores", "seconds-no-billing"], now, DEFAULT_API),
     code: 0,
   },
   {
     name: "detail requests that keep failing",
-    argv: ["--api", API, "--team", "acme"],
+    argv: ["--team", "acme"],
     handler: [
-      listOf(["elastic-12-cores", "seconds-no-billing"], now),
-      http.get(`${API}/v13/deployments/:uid`, () => new HttpResponse(null, { status: 503 })),
+      listOf(["elastic-12-cores", "seconds-no-billing"], now, DEFAULT_API),
+      http.get(
+        `${DEFAULT_API}/v13/deployments/:uid`,
+        () => new HttpResponse(null, { status: 503 }),
+      ),
     ],
     code: 0,
   },
   {
     name: "unexpected deployment list shape",
-    argv: ["--api", API, "--team", "acme"],
+    argv: ["--team", "acme"],
     handler: listPage("user/whoami"),
     code: 1,
   },
@@ -158,7 +187,7 @@ describe.each([
     auth: CliDeps["auth"],
     client?: CliDeps["client"],
   ) {
-    const result = await run([...flags, ...argv], auth, client, () => now);
+    const result = await run([...flags, ...argv], auth, client, () => now, false, true);
     for (const [where, text] of Object.entries(result)) {
       if (typeof text === "string") expect(text, where).not.toContain(CANARY);
     }
@@ -177,14 +206,14 @@ describe.each([
 
     test("rejects the token as --team before a 200 list request", async () => {
       api.use(listEmpty);
-      const result = await check(2, ["--api", API, "--team", CANARY], machine().auth);
+      const result = await check(2, ["--team", CANARY], machine().auth);
       expect(result.stderr).toMatch(/--team.*token/i);
       expect(api.seen()).toEqual([]);
     });
 
     test("success with the full report: breakdowns, waste signals, machine switches", async () => {
       api.use(listPage("list/attribution"), detailByUid);
-      const result = await check(0, ["--api", API, "--team", "acme"], machine().auth);
+      const result = await check(0, ["--team", "acme"], machine().auth);
       if (flags.includes("--json")) {
         expect(JSON.parse(result.stdout)).toMatchObject({ machineSwitches: [{ elastic: false }] });
       } else {
@@ -194,7 +223,7 @@ describe.each([
 
     test("success: the mock saw the token as a Bearer header", async () => {
       api.use(whoamiOk, listEmpty);
-      await check(0, ["--api", API], machine().auth);
+      await check(0, [], machine().auth);
       expect(api.seen().map((s) => s.authorization)).toEqual([
         `Bearer ${CANARY}`,
         `Bearer ${CANARY}`,
@@ -205,20 +234,20 @@ describe.each([
   test("missing credentials", async () => {
     const m = tempMachine();
     cleanups.push(m.cleanup);
-    await check(2, ["--api", API], m.auth);
+    await check(2, [], m.auth);
   });
 
   test("an expired auth.json token is never printed", async () => {
     const m = tempMachine();
     cleanups.push(m.cleanup);
     m.writeAuthJson({ token: CANARY, expiresAt: 1 });
-    await check(2, ["--api", API], m.auth);
+    await check(2, [], m.auth);
   });
 
   test("an error thrown by the client is reported by name only", async () => {
     const m = sources.VERCEL_TOKEN();
     api.use(get(() => new HttpResponse(null, { status: 429, headers: { "retry-after": "1" } })));
-    const r = await check(1, ["--api", API], m.auth, {
+    const r = await check(1, [], m.auth, {
       sleep: async () => {
         throw new Error(`leaks ${CANARY}`);
       },

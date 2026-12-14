@@ -37,10 +37,26 @@ describe("breakdowns", () => {
       billed(10_000),
     ]);
     expect(named(r, "branch")).toEqual([
-      { kind: "key", label: "main", builds: 2, cpuMs: 90_000, microUsd: 5_250 },
+      { kind: "key", label: "unavailable/main", builds: 2, cpuMs: 90_000, microUsd: 5_250 },
       { kind: "unavailable", label: "unavailable", builds: 1, cpuMs: 10_000, microUsd: 583 },
     ]);
     expect(r.total).toEqual({ builds: 3, cpuMs: 100_000, microUsd: 5_833 });
+  });
+
+  test("shared refs stay separate by project name, falling back to ID then unavailable", () => {
+    const gitSource = { ref: "main" };
+    const r = breakdowns([
+      billed(4, { name: "web", projectId: "prj_1", gitSource }),
+      billed(3, { name: "docs", gitSource }),
+      billed(2, { name: "", projectId: "prj_3", gitSource }),
+      billed(1, { gitSource }),
+    ]);
+    expect(named(r, "branch").map(({ label, cpuMs }) => [label, cpuMs])).toEqual([
+      ["web/main", 4],
+      ["docs/main", 3],
+      ["prj_3/main", 2],
+      ["unavailable/main", 1],
+    ]);
   });
 
   test("Six breakdowns: project web with null target, price from the row's CPU sum", () => {
@@ -120,22 +136,26 @@ describe("report", () => {
     ];
     const r = reportOf({
       ...context,
-      builds: refs.map(([ref, minutes]) => billed(minutes * 60_000, { gitSource: { ref } })),
+      builds: refs.map(([ref, minutes]) =>
+        billed(minutes * 60_000, { name: "web", gitSource: { ref } }),
+      ),
     });
     const output = renderReport(r);
     expect(output).toContain("  3 more  20.0 CPU minutes, $0.07, 3 builds");
     const branch = output.split("By branch:\n")[1]?.split("\n\n")[0];
     expect(branch?.split("\n").map((line) => line.trim().split("  ")[0])).toEqual([
-      "c",
-      "d",
-      "e",
-      "f",
-      "a",
+      "web/c",
+      "web/d",
+      "web/e",
+      "web/f",
+      "web/a",
       "3 more",
       "Total",
     ]);
     const rows = named(r, "branch");
-    expect(rows.map((x) => x.label)).toEqual(["c", "d", "e", "f", "a", "b", "g", "h"]);
+    expect(rows.map((x) => x.label)).toEqual(
+      ["c", "d", "e", "f", "a", "b", "g", "h"].map((ref) => `web/${ref}`),
+    );
     expect(rows.reduce((s, x) => s + x.cpuMs, 0)).toBe(r.total.cpuMs);
   });
 
@@ -144,7 +164,7 @@ describe("report", () => {
       ...context,
       builds: ["a", "b", "c", "d", "e", "f"].map((ref) => billed(1, { gitSource: { ref } })),
     });
-    expect(renderReport(r)).toContain("  1 more  0.0 CPU minutes, $0.00, 1 build");
+    expect(renderReport(r)).toMatch(/ {2}1 more +0\.0 CPU minutes, \$0\.00, 1 build/);
   });
 });
 

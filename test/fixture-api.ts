@@ -12,15 +12,20 @@ export function fixtureBody(name: string) {
   return fixtureFile.parse(raw).body;
 }
 
-export const whoamiOk = http.get(`${API}/v2/user`, () =>
-  HttpResponse.json(fixtureBody("user/whoami")),
-);
+export const DEFAULT_API = "https://api.vercel.com";
 
-export const listPage = (name: string) =>
-  http.get(`${API}/v7/deployments`, () => HttpResponse.json(fixtureBody(name)));
-export const listEmpty = listPage("list/empty");
+export function fixtureHandlers(base: string) {
+  const whoamiOk = http.get(`${base}/v2/user`, () => HttpResponse.json(fixtureBody("user/whoami")));
 
-// uid dpl_<name> is the detail body test/fixtures/inspect/<name>.json (as the list fixtures say).
-export const detailByUid = http.get(`${API}/v13/deployments/:uid`, ({ params }) =>
-  HttpResponse.json(fixtureBody(`inspect/${String(params.uid).replace(/^dpl_/, "")}`)),
-);
+  const listPage = (name: string) =>
+    http.get(`${base}/v7/deployments`, () => HttpResponse.json(fixtureBody(name)));
+  const listEmpty = listPage("list/empty");
+
+  // uid dpl_<name> is the detail body test/fixtures/inspect/<name>.json (as the list fixtures say).
+  const detailByUid = http.get(`${base}/v13/deployments/:uid`, ({ params }) =>
+    HttpResponse.json(fixtureBody(`inspect/${String(params.uid).replace(/^dpl_/, "")}`)),
+  );
+  return { whoamiOk, listPage, listEmpty, detailByUid };
+}
+
+export const { whoamiOk, listPage, listEmpty, detailByUid } = fixtureHandlers(API);

@@ -16,9 +16,16 @@ export function redact(report: Report): Report {
   const project = placeholders("project");
   const branch = placeholders("branch");
   const author = placeholders("login");
+  // Branch rows come first, but project numbers follow the project totals.
+  for (const row of report.breakdowns.find((b) => b.name === "project")?.rows ?? []) {
+    if (row.kind === "key") project(row.label);
+  }
   const labels: Record<BreakdownName, typeof project | undefined> = {
     project,
-    branch,
+    branch: (key) => {
+      const prefix = key.slice(0, key.indexOf("/"));
+      return `${prefix === "unavailable" ? prefix : project(prefix)}/${branch(key)}`;
+    },
     author,
     actor: undefined,
     target: undefined,
@@ -59,7 +66,7 @@ export function redact(report: Report): Report {
             ...fix,
             config: {
               project: project(fix.config.project),
-              branches: fix.config.branches.map(branch),
+              branches: fix.config.branches.map((ref) => branch(`${fix.config.project}/${ref}`)),
             },
           };
         case "buildMachine":
