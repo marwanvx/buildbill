@@ -82,13 +82,3 @@ sources, runs the tests (including the contract check), builds, then installs th
 typecheck, lint and knip. Pushes to `main` and the weekly run add Windows on Node 22 and 26 and macOS
 on Node 24. macOS is left off pull requests because hosted macOS runners queue for a long time. Pull requests that only
 change Markdown files in the repository root, other than `README.md`, skip the work but still report the required checks.
-
-## Releasing
-
-Maintainers release from `main`:
-
-1. In a PR, set the version in `package.json` and rename `[Unreleased]` in `CHANGELOG.md` to `[X.Y.Z] - YYYY-MM-DD`.
-2. After it merges, run `git tag vX.Y.Z && git push origin vX.Y.Z` on that commit.
-
-[release.yml](.github/workflows/release.yml) checks that the tag matches `package.json`, runs the CI checks, packs the
-CLI and publishes it to npm with provenance through trusted publishing (OIDC). No npm token is stored in the repository.
