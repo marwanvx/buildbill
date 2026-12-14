@@ -52,11 +52,14 @@ export function cardText(report: Report, demo = false) {
 }
 
 export async function renderCard(report: Report, demo = false): Promise<Buffer> {
-  const { Renderer } = await import("@takumi-rs/core");
+  const [{ Renderer }, data] = await Promise.all([
+    import("@takumi-rs/core"),
+    readFile(new URL("./fonts/Inter-SemiBold-subset.ttf", import.meta.url)),
+  ]);
   const renderer = new Renderer();
   await renderer.registerFont({
     name: "Inter",
-    data: await readFile(new URL("./fonts/Inter-SemiBold-subset.ttf", import.meta.url)),
+    data,
     weight: 600,
     style: "normal",
   });
