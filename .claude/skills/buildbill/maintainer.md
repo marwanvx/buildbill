@@ -13,6 +13,10 @@
   (`gh pr create` + `gh pr merge --auto --squash --delete-branch`). main is protected: no direct pushes, even for admins.
   Required checks: the 9 `ci (<os>, node <n>)` jobs. Add each new CI job with
   `gh api -X PUT repos/marwanvx/buildbill/branches/main/protection` (keep the existing settings in the payload).
+- Force-push is denied by the permission system: never rebase a pushed branch. Merge origin/main into it, or push
+  the rebased work to a new branch and close the old PR. Briefs say so.
+- Two agents in parallel slots conflict on tasks.md, AGENTS.md, docs/ARCHITECTURE.md and the lockfile: the lead merges
+  origin/main into the later PR, resolves, runs `pnpm install --frozen-lockfile` and `pnpm ci:all`, then pushes.
 - Headless sessions (`claude -p`) cannot edit files under `.claude/`: the next interactive session applies any
   roadmap/maintainer edits they report.
 - Brief: task id and text, spec scenario(s), files to read, the oracle source to port (docs/ORACLE.md row), done
