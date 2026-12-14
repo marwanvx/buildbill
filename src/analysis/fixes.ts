@@ -9,10 +9,13 @@ import { byTimeThenUid, type MachineSwitch, machineSwitches, projectKey } from "
 
 // PATCH /v9/projects/{idOrName} resourceConfig.buildMachineType (docs/ORACLE.md).
 const machineType = z.enum(["standard", "basic", "enhanced", "turbo", "elastic"]);
+const preset = "Only build previews for pull requests";
 export type Fix = BuildTotal &
   (
+    | { kind: "pullRequestOnly"; config: { preset: typeof preset } }
     | { kind: "ignoreCommand"; config: { logins: string[] } }
     | { kind: "deploymentEnabled"; config: { project: string; branches: string[] } }
+    | { kind: "buildMachine"; config: { project: string; machine: "enhanced"; from: "turbo" } }
     | { kind: "buildMachine"; config: { project: string; machine: z.infer<typeof machineType> } }
   );
 
@@ -20,6 +23,7 @@ export function fixes(builds: readonly Build[], switches = machineSwitches(build
   const result: Fix[] = [];
   const logins = new Set<string>();
   const humanLogins = new Set<string>();
+  const candidates: CpuMs[] = [];
   const bots: CpuMs[] = [];
   const previews = new Map<string, { key: string; ms: CpuMs }[]>();
   const names = new Map<string, { name: string; createdAt: number }>();
@@ -53,6 +57,17 @@ export function fixes(builds: readonly Build[], switches = machineSwitches(build
   }
   for (const b of builds) {
     if (!isBilled(b) || b.target === "production" || b.target === UNREADABLE_TARGET) continue;
+    const key = attributeText(b.gitSource?.ref);
+    const [project, ambiguous] = projectsFor(b);
+    const eligibleBranch =
+      project &&
+      !ambiguous &&
+      key &&
+      key !== "unavailable" &&
+      !protectedBranches.get(key)?.has(project);
+    const actor = actorKind(b);
+    if (b.target == null && (eligibleBranch || actor === "bot" || actor === "coding agent"))
+      candidates.push(b.charge.cpuMs);
     const kind = actorKind({ attribution: b.attribution });
     const login = attributeText(b.attribution?.gitUser?.login);
     if (
@@ -65,28 +80,27 @@ export function fixes(builds: readonly Build[], switches = machineSwitches(build
       bots.push(b.charge.cpuMs);
       continue;
     }
-    const key = attributeText(b.gitSource?.ref);
-    const [project, ambiguous] = projectsFor(b);
-    if (
-      !project ||
-      ambiguous ||
-      !key ||
-      key === "unavailable" ||
-      protectedBranches.get(key)?.has(project)
-    )
-      continue;
-    addToGroup(previews, project, { key, ms: b.charge.cpuMs });
+    if (eligibleBranch) addToGroup(previews, project, { key, ms: b.charge.cpuMs });
   }
+  if (candidates.length)
+    result.push({
+      kind: "pullRequestOnly",
+      config: { preset },
+      ...totalOf(candidates),
+    });
   if (bots.length)
     result.push({
       kind: "ignoreCommand",
       config: { logins: [...logins].sort() },
       ...totalOf(bots),
     });
+  function projectLabel(key: string) {
+    const name = names.get(key)?.name;
+    return name && ids.get(name)?.size === 1 ? name : key;
+  }
   const branches = [...previews].map(
     ([key, values]): Extract<Fix, { kind: "deploymentEnabled" }> => {
-      const name = names.get(key)?.name;
-      const project = name && ids.get(name)?.size === 1 ? name : key;
+      const project = projectLabel(key);
       const top = rowsOf(values).slice(0, 5);
       return {
         kind: "deploymentEnabled",
@@ -98,7 +112,35 @@ export function fixes(builds: readonly Build[], switches = machineSwitches(build
   branches.sort((a, b) => b.cpuMs - a.cpuMs || a.config.project.localeCompare(b.config.project));
   result.push(...branches.slice(0, 3));
   if (switches.length) result.push(...machineFixes(builds, switches));
+  for (const [key, charges] of fixedTurboCharges(builds, switches)) {
+    const project = projectLabel(key);
+    result.push({
+      kind: "buildMachine",
+      config: { project, machine: "enhanced", from: "turbo" },
+      ...totalOf(charges),
+    });
+  }
   return result;
+}
+
+function fixedTurboCharges(builds: readonly Build[], switches: readonly MachineSwitch[]) {
+  const excluded = new Set(switches.filter((move) => move.elastic).map((move) => move.projectKey));
+  const turbo = new Map<string, CpuMs[]>();
+  for (const b of builds) {
+    const key = projectKey(b);
+    if (!key || excluded.has(key) || !isBilled(b)) continue;
+    if (
+      b.machine?.machineSelectionType !== "fixed" ||
+      b.machine.purchaseType !== "turbo" ||
+      b.machine.cores !== 30
+    ) {
+      excluded.add(key);
+      turbo.delete(key);
+      continue;
+    }
+    addToGroup(turbo, key, b.charge.cpuMs);
+  }
+  return turbo;
 }
 
 function machineFixes(builds: readonly Build[], switches: readonly MachineSwitch[]): Fix[] {

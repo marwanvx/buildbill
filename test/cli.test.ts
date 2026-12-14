@@ -361,6 +361,7 @@ describe("billing fields and coverage", () => {
       stdout.slice(stdout.indexOf("Fixes:"), stdout.indexOf("\n\nBy branch:")),
     ).toMatchInlineSnapshot(`
       "Fixes:
+        Deployments > Configuration > Ignored Build Step > Behavior (GitHub/GitLab only): "Only build previews for pull requests" — addresses up to 1 build, 8.0 CPU minutes, $0.03 (PR state unknown)
         Add to vercel.json, or combine with your existing ignoreCommand: {"ignoreCommand":"[ \\"$VERCEL_ENV\\" != \\"production\\" ] && { [ \\"$VERCEL_GIT_COMMIT_AUTHOR_LOGIN\\" = 'dependabot[bot]' ]; }"} — addresses 1 build, 8.0 CPU minutes, $0.03
         Fixes may overlap. buildbill changes nothing."
     `);
@@ -555,6 +556,7 @@ describe("billing fields and coverage", () => {
       Total: 20.0 CPU minutes, $0.07 (estimate), 2 of 4 builds had billing data.
 
       Fixes:
+        Deployments > Configuration > Ignored Build Step > Behavior (GitHub/GitLab only): "Only build previews for pull requests" — addresses up to 1 build, 8.0 CPU minutes, $0.03 (PR state unknown)
         Add to vercel.json, or combine with your existing ignoreCommand: {"ignoreCommand":"[ \\"$VERCEL_ENV\\" != \\"production\\" ] && { [ \\"$VERCEL_GIT_COMMIT_AUTHOR_LOGIN\\" = 'cursoragent' ]; }"} — addresses 1 build, 8.0 CPU minutes, $0.03
         Fixes may overlap. buildbill changes nothing.
 

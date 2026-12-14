@@ -73,6 +73,7 @@ test("fix configs and rendered snippets reuse the breakdown placeholders", async
   expect(await output("--redact")).toContain(`Project "project-1" vercel.json: ${snippet}`);
   expect(JSON.parse(await output("--redact", "--json"))).toMatchObject({
     fixes: [
+      { kind: "pullRequestOnly" },
       {
         kind: "ignoreCommand",
         config: { logins: ["login-2"] },
