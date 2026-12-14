@@ -1,0 +1,62 @@
+{
+  "source": "openapi:vercel-spec.json#GET /v7/deployments 200 (every required property with its schema example; Pagination requires count, next, prev). Deployment values ported from vercel-cli:cli/test/unit/commands/list/index.test.ts (linkedDeployment, pagination bodies) and vercel-cli:cli/test/mocks/deployment.ts (useDeployment). uid dpl_<name> is the detail body test/fixtures/inspect/<name>.json",
+  "body": {
+    "deployments": [
+      {
+        "uid": "dpl_elastic-12-cores",
+        "id": "dpl_elastic-12-cores",
+        "name": "acme-web",
+        "url": "acme-web-4f2k9x1-acme.vercel.app",
+        "created": 1584722256178,
+        "createdAt": 1584722256178,
+        "buildingAt": 1584722256178,
+        "ready": 1584722266178,
+        "readyState": "READY",
+        "target": "production",
+        "type": "LAMBDAS",
+        "creator": {
+          "uid": "user_1",
+          "username": "acme"
+        },
+        "inspectorUrl": "https://vercel.com/acme/acme-web/dpl_elastic-12-cores",
+        "ownerId": "team_LLHUOMOoDlqOp8wPE4kFo9pE",
+        "projectId": "with-team",
+        "team": {
+          "id": "team_LLHUOMOoDlqOp8wPE4kFo9pE",
+          "name": "acme",
+          "slug": "acme"
+        }
+      },
+      {
+        "uid": "dpl_refreshed-4-cores",
+        "id": "dpl_refreshed-4-cores",
+        "name": "acme-web",
+        "url": "acme-web-4f2k9x1-acme.vercel.app",
+        "created": 1584722246178,
+        "createdAt": 1584722246178,
+        "buildingAt": 1584722246178,
+        "ready": 1584722256178,
+        "readyState": "READY",
+        "target": "production",
+        "type": "LAMBDAS",
+        "creator": {
+          "uid": "user_1",
+          "username": "acme"
+        },
+        "inspectorUrl": "https://vercel.com/acme/acme-web/dpl_refreshed-4-cores",
+        "ownerId": "team_LLHUOMOoDlqOp8wPE4kFo9pE",
+        "projectId": "with-team",
+        "team": {
+          "id": "team_LLHUOMOoDlqOp8wPE4kFo9pE",
+          "name": "acme",
+          "slug": "acme"
+        }
+      }
+    ],
+    "pagination": {
+      "count": 2,
+      "next": 1584722246178,
+      "prev": null
+    }
+  }
+}
