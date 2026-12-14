@@ -117,10 +117,22 @@ test("Deployment outside the window is not counted", async () => {
 });
 
 describe("guards against a server that ignores the window or the cursor", () => {
-  test("stops when pagination.next is not lower than until", async () => {
-    api.use(serve({ [FIRST_UNTIL]: { deployments: [], pagination: { next: FIRST_UNTIL } } }));
-    await list();
-    expect(api.seen()).toHaveLength(1);
+  const deployments = Array.from({ length: 100 }, (_, i) =>
+    fixtureDeployment(`dpl_${i}`, UNTIL - i),
+  );
+  test.each([{}, { next: FIRST_UNTIL }, { next: FIRST_UNTIL + 1 }])(
+    "rejects a full page with missing or non-advancing cursor %j",
+    async (cursor) => {
+      const pagination = { count: 100, prev: null, ...cursor };
+      api.use(serve({ [FIRST_UNTIL]: { deployments, pagination } }));
+      await expect(list()).rejects.toBeInstanceOf(DeploymentListError);
+      expect(api.seen()).toHaveLength(1);
+    },
+  );
+
+  test("accepts a full final page with null next", async () => {
+    api.use(serve({ [FIRST_UNTIL]: { deployments, pagination: { next: null } } }));
+    expect((await list()).deployments).toHaveLength(100);
   });
 
   test("stops when a page's oldest createdAt is already before the window start", async () => {

@@ -74,7 +74,11 @@ export async function listDeployments(
       ),
     );
     if (!body.success) throw new DeploymentListError();
-    if (body.data.deployments.length >= PAGE_SIZE && !body.data.pagination)
+    const next = body.data.pagination?.next;
+    if (
+      body.data.deployments.length >= PAGE_SIZE &&
+      (next === undefined || (next !== null && next >= until))
+    )
       throw new DeploymentListError();
     let oldest = Number.POSITIVE_INFINITY;
     for (const item of body.data.deployments) {
@@ -101,7 +105,6 @@ export async function listDeployments(
       }
     }
     opts.onProgress?.(deployments.length);
-    const next = body.data.pagination?.next;
     if (!next || next >= until || oldest < sinceMs) return { deployments, unreadable };
     await sleep(100);
     until = next;

@@ -259,3 +259,19 @@ test("renamed projects reuse redacted branch rows in every fix", () => {
   }
   expect(rows).toEqual(["project-1/branch-1", "project-1/branch-1", "project-1/branch-2"]);
 });
+
+test("a project named unavailable stays distinct from a missing project on the same ref", () => {
+  const gitSource = { type: "github", ref: "main" };
+  const builds = [
+    { ...elastic, name: "unavailable", projectId: "prj_a", target: null, gitSource },
+    { ...standard, name: undefined, projectId: undefined, target: null, gitSource },
+  ];
+  const safe = redact(reportOf({ ...context, builds }));
+  expect(safe.breakdowns.find((b) => b.name === "branch")?.rows).toMatchObject([
+    { label: "project-1/branch-1", builds: 1 },
+    { label: "unavailable/branch-2", builds: 1 },
+  ]);
+  expect(safe.fixes.filter((f) => f.kind === "deploymentEnabled")).toMatchObject([
+    { config: { project: "project-1", branches: ["branch-1"] } },
+  ]);
+});

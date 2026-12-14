@@ -212,12 +212,15 @@ describe.each([
       await check(c.code, c.argv, machine().auth, c.client);
     });
 
-    test("rejects the token as --team before a 200 list request", async () => {
-      api.use(listEmpty);
-      const result = await check(2, ["--team", CANARY], machine().auth);
-      expect(result.stderr).toMatch(/--team.*token/i);
-      expect(api.seen()).toEqual([]);
-    });
+    test.each([CANARY, `Bearer ${CANARY}`, `${CANARY}-suffix`])(
+      "rejects --team containing the token before progress or requests",
+      async (team) => {
+        api.use(listEmpty);
+        const result = await check(2, ["--team", team], machine().auth);
+        expect(result.stderr).toMatch(/--team.*token/i);
+        expect(api.seen()).toEqual([]);
+      },
+    );
 
     test("rejects a padded --team before progress or requests", async () => {
       api.use(listEmpty);
@@ -261,12 +264,12 @@ describe.each([
     await check(2, [], m.auth);
   });
 
-  test("an error thrown by the client is reported by name only", async () => {
+  test("unexpected errors hide secrets in both name and message", async () => {
     const m = sources.VERCEL_TOKEN();
     api.use(get(() => new HttpResponse(null, { status: 429, headers: { "retry-after": "1" } })));
     const r = await check(1, [], m.auth, {
       sleep: async () => {
-        throw new Error(`leaks ${CANARY}`);
+        throw Object.assign(new Error(`leaks ${CANARY}`), { name: CANARY });
       },
     });
     expect(r.stderr).toContain("unexpected error (Error)");

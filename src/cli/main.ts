@@ -71,6 +71,11 @@ function cardCause(err: unknown): string {
     )
       return code;
   }
+  return errorName(err);
+}
+
+function errorName(err: unknown): string {
+  if (err instanceof SyntaxError) return "SyntaxError";
   if (err instanceof TypeError) return "TypeError";
   if (err instanceof RangeError) return "RangeError";
   return "Error";
@@ -204,8 +209,9 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
       deps.stderr(`buildbill: no Vercel token found. ${found.hint}\n`);
       return 2;
     }
-    if (values.team === found.token.trim()) {
-      deps.stderr("buildbill: --team matches your Vercel token. Use a team id or slug.\n");
+    const token = found.token.trim();
+    if (token && values.team?.includes(token)) {
+      deps.stderr("buildbill: --team contains your Vercel token. Use a team id or slug.\n");
       return 2;
     }
     if (found.expired) {
@@ -282,6 +288,12 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
       unreadable: list.unreadable,
       builds,
     });
+    if (list.unreadable && fullReport.fixes.some((fix) => fix.kind === "deploymentEnabled")) {
+      fullReport.fixes = fullReport.fixes.filter((fix) => fix.kind !== "deploymentEnabled");
+      deps.stderr(
+        "buildbill: unreadable list entries may hide production branches. Skipping branch-disabling suggestions.\n",
+      );
+    }
     const report = values.redact ? redact(fullReport) : fullReport;
     deps.stdout(
       values.json
@@ -333,7 +345,7 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
     }
     // Only the error class name, as a stack or message of an unknown error is not known to be token-free.
     deps.stderr(
-      `buildbill: ${err instanceof VercelApiError ? describe(err) : `unexpected error (${err instanceof Error ? err.name : "unknown"})`}\n`,
+      `buildbill: ${err instanceof VercelApiError ? describe(err) : `unexpected error (${errorName(err)})`}\n`,
     );
     return 1;
   }

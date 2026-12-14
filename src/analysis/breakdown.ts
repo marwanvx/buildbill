@@ -52,6 +52,7 @@ export type BuildTotal = {
 export type Row = BuildTotal & {
   kind: "key" | "unavailable";
   label: string;
+  missingProject?: true;
 };
 
 type Breakdown = { name: BreakdownName; rows: Row[] };
@@ -89,6 +90,10 @@ export function totalRows(rows: readonly Row[]): BuildTotal {
   );
 }
 
+function byCostThenLabel(a: Row, b: Row) {
+  return b.cpuMs - a.cpuMs || (a.label < b.label ? -1 : a.label > b.label ? 1 : 0);
+}
+
 export function rowsOf(billed: readonly { ms: CpuMs; key: string | undefined }[]): Row[] {
   const groups = new Map<string | undefined, CpuMs[]>();
   for (const { ms, key } of billed) addToGroup(groups, key, ms);
@@ -99,7 +104,7 @@ export function rowsOf(billed: readonly { ms: CpuMs; key: string | undefined }[]
       ...totalOf(values),
     }),
   );
-  rows.sort((a, b) => b.cpuMs - a.cpuMs || (a.label < b.label ? -1 : a.label > b.label ? 1 : 0));
+  rows.sort(byCostThenLabel);
   return rows;
 }
 
@@ -111,7 +116,21 @@ export function breakdowns(
   const billed = builds.filter(isBilled);
   const total = totalOf(billed.map((b) => b.charge.cpuMs));
   const result = DIMENSIONS.map(({ name, key }) => {
-    const rows = rowsOf(billed.map((b) => ({ ms: b.charge.cpuMs, key: key(b, projectLabel(b)) })));
+    const missing: { ms: CpuMs; key: string }[] = [];
+    const values = [];
+    for (const b of billed) {
+      const project = projectLabel(b);
+      const label = key(b, project);
+      const ms = b.charge.cpuMs;
+      if (name === "branch" && project === undefined && label !== undefined)
+        missing.push({ ms, key: label });
+      else values.push({ ms, key: label });
+    }
+    const rows = rowsOf(values);
+    if (missing.length) {
+      for (const row of rowsOf(missing)) rows.push({ ...row, missingProject: true });
+      rows.sort(byCostThenLabel);
+    }
     checkReconciliation(name, rows, total.cpuMs);
     return { name, rows };
   });

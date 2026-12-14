@@ -90,7 +90,7 @@ Each amount is rounded half up after summing CPU, so rounded rows can differ fro
 | `fixes[].config` | object | Inputs for this suggestion |
 | `fixes[].config.preset` | string | Ignored Build Step dashboard label for `pullRequestOnly` (counts only `github` and `gitlab` previews) |
 | `fixes[].config.logins` | array of strings | Bot or agent commit logins for `ignoreCommand` |
-| `fixes[].config.branches` | array of strings | Up to five preview branches per project for `deploymentEnabled`, excluding branches with production builds or unreadable targets in the window. Only the three projects with the most CPU addressed appear. |
+| `fixes[].config.branches` | array of strings | Up to five preview branches per project for `deploymentEnabled`, excluding branches with production builds or unreadable targets in the window. Only the three projects with the most CPU addressed appear. Omitted when any list entry is unreadable. |
 | `fixes[].config.project` | string | Project name or ID for `deploymentEnabled` and `buildMachine` |
 | `fixes[].config.machine` | string | Suggested fixed type, either the previous machine before an elastic increase or `enhanced` for fixed Turbo |
 | `fixes[].config.from` | string | `turbo` only for fixed Turbo suggestions. Totals describe historical use. Builds may take longer on enhanced. |
