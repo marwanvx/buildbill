@@ -83,14 +83,16 @@ Each amount is rounded half up after summing CPU, so rounded rows can differ fro
 | `machineSwitches[].to.purchaseType` | string | New purchase type |
 | `machineSwitches[].to.cores` | number | New vCPU count |
 | `machineSwitches[].elastic` | boolean | True when Vercel reports elastic selection for the new machine |
-| `fixes` | array of objects | Suggested changes can overlap. Actual savings may vary. |
-| `fixes[].kind` | string | `ignoreCommand`, `deploymentEnabled` or `buildMachine` |
+| `fixes` | array of objects | Suggestions can overlap. When present, `pullRequestOnly` comes first. Its totals are upper bounds because PR state is unknown. |
+| `fixes[].kind` | string | `pullRequestOnly`, `ignoreCommand`, `deploymentEnabled` or `buildMachine` |
 | `fixes[].config` | object | Inputs for this suggestion |
+| `fixes[].config.preset` | string | Ignored Build Step dashboard label for `pullRequestOnly` (GitHub/GitLab only) |
 | `fixes[].config.logins` | array of strings | Bot or agent commit logins for `ignoreCommand` |
 | `fixes[].config.branches` | array of strings | Up to five preview branches per project for `deploymentEnabled`, excluding branches with production builds in the window. Only the three projects with the most CPU addressed appear. |
 | `fixes[].config.project` | string | Project name or ID for `deploymentEnabled` and `buildMachine` |
-| `fixes[].config.machine` | string | Previous machine type for `buildMachine` |
+| `fixes[].config.machine` | string | Suggested fixed type, either the previous machine before an elastic increase or `enhanced` for fixed Turbo |
+| `fixes[].config.from` | string | `turbo` only for fixed Turbo suggestions. Totals describe historical use. Builds may take longer on enhanced. |
 | `fixes[].builds` | integer | Billed builds addressed |
 | `fixes[].cpuMs` | integer | CPU addressed |
 | `fixes[].microUsd` | integer | Estimated cost addressed |
-| `fixes[].snippet` | string | Rendered JSON configuration text for vercel.json or project settings |
+| `fixes[].snippet` | string | Rendered JSON configuration text for vercel.json or project settings, or the JSON-quoted dashboard label for `pullRequestOnly` |

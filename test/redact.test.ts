@@ -73,6 +73,7 @@ test("fix configs and rendered snippets reuse the breakdown placeholders", async
   expect(await output("--redact")).toContain(`Project "project-1" vercel.json: ${snippet}`);
   expect(JSON.parse(await output("--redact", "--json"))).toMatchObject({
     fixes: [
+      { kind: "pullRequestOnly" },
       {
         kind: "ignoreCommand",
         config: { logins: ["login-2"] },
@@ -140,6 +141,7 @@ test("shared refs get distinct placeholders and reuse the project CPU ranking", 
     "project-1/branch-3",
   ]);
   expect(safe.fixes).toMatchObject([
+    { kind: "pullRequestOnly", builds: 3 },
     { config: { project: "project-1", branches: ["branch-2", "branch-3"] } },
     { config: { project: "project-2", branches: ["branch-1"] } },
   ]);

@@ -16,7 +16,7 @@ signals, machine switches and the estimate note. Fixes SHALL print "none" when n
 - **THEN** the Fixes section appears after the total line and before "By branch:"
 
 #### Scenario: No fix applies
-- **WHEN** every billed build is a production build on a fixed machine
+- **WHEN** every billed build is a production build on a fixed standard machine
 - **THEN** the Fixes section prints "none"
 
 #### Scenario: Peak CPU

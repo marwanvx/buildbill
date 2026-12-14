@@ -57,6 +57,8 @@ export function redact(report: Report): Report {
     })),
     fixes: report.fixes.map((fix) => {
       switch (fix.kind) {
+        case "pullRequestOnly":
+          return fix;
         case "ignoreCommand":
           return { ...fix, config: { logins: fix.config.logins.map(author) } };
         case "deploymentEnabled":

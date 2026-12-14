@@ -52,6 +52,14 @@ test("mixed coverage prints one formatted JSON report even on a TTY", async () =
     machineSwitches: [{ uid: "dpl_git-github-production", elastic: false }],
     fixes: [
       {
+        kind: "pullRequestOnly",
+        config: { preset: "Only build previews for pull requests" },
+        builds: 1,
+        cpuMs: 480_000,
+        microUsd: 28_000,
+        snippet: '"Only build previews for pull requests"',
+      },
+      {
         kind: "ignoreCommand",
         config: { logins: ["cursoragent"] },
         builds: 1,
@@ -164,6 +172,10 @@ test("docs/JSON.md lists exactly the emitted paths across mixed coverage and all
     }),
   );
   const emitted = [mixed, extra].flatMap(({ stdout }) => paths(JSON.parse(stdout)));
+  const machine = parseDeploymentBilling(fixtureBody("inspect/machine-turbo-30-cores"))
+    ?.resourceConfig?.buildMachine;
+  const fixed = toJson(reportOf({ ...context, builds: [{ ...golden, name: "web", machine }] }));
+  emitted.push(...paths(fixed));
   const doc = readFileSync(new URL("../docs/JSON.md", import.meta.url), "utf8");
   const documented = Array.from(doc.matchAll(/^\| `([^`]+)` \|/gm), (match) => match[1]);
   expect(documented.sort()).toEqual([...new Set(emitted)].sort());

@@ -3,6 +3,8 @@ import { formatBuilds, formatCost } from "./text.ts";
 
 export function renderFixSnippet(fix: Fix): string {
   switch (fix.kind) {
+    case "pullRequestOnly":
+      return jsonText(fix.config.preset);
     case "ignoreCommand": {
       const matches = fix.config.logins
         .map((login) => `[ "$VERCEL_GIT_COMMIT_AUTHOR_LOGIN" = ${shellWord(login)} ]`)
@@ -29,6 +31,8 @@ function shellWord(login: string): string {
 
 function instruction(fix: Fix): string {
   switch (fix.kind) {
+    case "pullRequestOnly":
+      return "Deployments > Configuration > Ignored Build Step > Behavior (GitHub/GitLab only)";
     case "ignoreCommand":
       return "Add to vercel.json, or combine with your existing ignoreCommand";
     case "deploymentEnabled":
@@ -42,7 +46,12 @@ export function renderFixes(fixes: readonly Fix[]): string[] {
   if (!fixes.length) return ["  none"];
   const lines = fixes.map((fix) => {
     const amount = `${formatBuilds(fix.builds)}, ${formatCost(fix)}`;
-    return `  ${instruction(fix)}: ${renderFixSnippet(fix)} — addresses ${amount}`;
+    const setting = `  ${instruction(fix)}: ${renderFixSnippet(fix)}`;
+    if (fix.kind === "pullRequestOnly")
+      return `${setting} — addresses up to ${amount} (PR state unknown)`;
+    if (fix.kind === "buildMachine" && "from" in fix.config)
+      return `${setting} — addresses ${amount} on Turbo (30 vCPU). Try enhanced (8 vCPU) — builds may take longer.`;
+    return `${setting} — addresses ${amount}`;
   });
   return [...lines, "  Fixes may overlap. buildbill changes nothing."];
 }
