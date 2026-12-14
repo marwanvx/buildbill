@@ -3,6 +3,12 @@
 Run `npx buildbill --json` to write one report to stdout. Report errors go to stderr and leave stdout empty.
 The report includes names and deployment IDs. Review it before sharing.
 
+With `--redact`, a team `scope` becomes `"team"` (a personal account stays null). Project names and IDs, branches and author logins become
+`project-N`, `branch-N` and `login-N` throughout the report, including fix snippets. Each kind starts at 1
+in descending CPU order. Names found only in switches or fixes follow in order of appearance.
+Both signal `uids` arrays become empty and each machine switch `uid` becomes an empty string.
+Counts and costs stay unchanged. Replace placeholders before using a snippet.
+
 Paths use `[]` for each array element. Only `scope` and row `key` can be null.
 Each fix includes only the config fields for its kind. CPU is measured in whole milliseconds.
 Costs are estimates before credits or included usage, in millionths of a US dollar.

@@ -2,6 +2,7 @@ import { parseArgs } from "node:util";
 import { ReconciliationError } from "../analysis/breakdown.ts";
 import { resolveWindow } from "../model/window.ts";
 import { toJson } from "../report/json.ts";
+import { redact } from "../report/redact.ts";
 import { reportOf } from "../report/report.ts";
 import { renderReport } from "../report/terminal.ts";
 import { type AuthDeps, discoverToken, savedTeamId } from "../vercel/auth.ts";
@@ -43,6 +44,7 @@ Options:
   --team <value>  Team id (team_...) or slug (default: the team vercel switch saved, else your default team, else your personal account)
   --api <url>     Vercel API base URL, for testing against a mock
   --json          Print the full report as JSON
+  --redact        Hide team, project, branch and login names and deployment IDs
   --version       Print the version
   --help          Print this help
 
@@ -89,6 +91,7 @@ function parseFlags(argv: readonly string[]) {
       args: [...argv],
       options: {
         json: { type: "boolean" },
+        redact: { type: "boolean" },
         help: { type: "boolean" },
         version: { type: "boolean" },
         api: { type: "string" },
@@ -181,13 +184,14 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
       sleep: deps.client?.sleep ?? wait,
     });
     const builds = await fetchBuilds({ client, deployments: list.deployments });
-    const report = reportOf({
+    const fullReport = reportOf({
       version: deps.version,
       scope: team === undefined ? undefined : await teamDisplayName(client, team),
       window,
       unreadable: list.unreadable,
       builds,
     });
+    const report = values.redact ? redact(fullReport) : fullReport;
     deps.stdout(
       values.json
         ? `${JSON.stringify(toJson(report), null, 2)}\n`
@@ -213,8 +217,14 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
       err.kind === "http" &&
       (err.status === 403 || err.status === 404)
     ) {
+      const selected =
+        values.team !== undefined
+          ? "the team given with --team"
+          : values.redact
+            ? "the selected team"
+            : `team ${teamName(team)}`;
       deps.stderr(
-        `buildbill: ${values.team === undefined ? `team ${teamName(team)}` : "the team given with --team"} is not accessible (HTTP ${err.status}). Check the team and that your token can read it.\n`,
+        `buildbill: ${selected} is not accessible (HTTP ${err.status}). Check the team and that your token can read it.\n`,
       );
       return 1;
     }
