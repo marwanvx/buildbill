@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { hash } from "node:crypto";
 import { lstatSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
@@ -82,24 +82,24 @@ function credStorage(d: AuthDeps, dir: string, p: typeof path.posix): CredStorag
   const fromEnv = CRED_STORAGE.safeParse(d.env.VERCEL_TOKEN_STORAGE);
   if (fromEnv.success) return fromEnv.data;
   const cfg = globalConfig.safeParse(parseJson(d.readFile(p.join(dir, "config.json"))));
-  return (cfg.success ? cfg.data.credStorage : undefined) ?? "file";
+  return cfg.data?.credStorage ?? "file";
 }
 
 // Vercel CLI client.ts reads `config.currentTeam` (the team `vercel switch` saved) from the same config.json.
 export function savedTeamId(d: AuthDeps = systemDeps()): string | undefined {
   const file = pathFor(d).join(globalConfigDir(d), "config.json");
   const cfg = globalConfig.safeParse(parseJson(d.readFile(file)));
-  return (cfg.success ? cfg.data.currentTeam : undefined) || undefined;
+  return cfg.data?.currentTeam || undefined;
 }
 
 // Vercel CLI cli-auth/credentials-store.ts getKeyringAccount: "cli:" + 16 hex chars of sha256(auth.json path).
 function keyringAccount(authPath: string): string {
-  return `cli:${createHash("sha256").update(authPath).digest("hex").slice(0, 16)}`;
+  return `cli:${hash("sha256", authPath).slice(0, 16)}`;
 }
 
 function usableToken(raw: unknown): { token: string; expiresAt: number | undefined } | undefined {
   const parsed = authFile.safeParse(raw);
-  if (!parsed.success || !parsed.data.token) return undefined;
+  if (!parsed.data?.token) return undefined;
   return { token: parsed.data.token, expiresAt: parsed.data.expiresAt };
 }
 

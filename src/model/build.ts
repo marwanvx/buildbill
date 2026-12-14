@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { type CpuMs, cpuMs } from "./money.ts";
+import { type CpuMs, isCpuMs } from "./money.ts";
 
 /** What a build cost: its own billed CPU, or no usable figure (never estimated). */
 type Charge = { kind: "billed"; cpuMs: CpuMs } | { kind: "unavailable" } | { kind: "failed" };
@@ -55,13 +55,9 @@ export type Build = Attribution & {
 
 /** A billed CPU figure must be a non-negative safe integer of milliseconds; anything else is unavailable. */
 export function chargeOf(cpuTimeForBilling: number | undefined): Charge {
-  if (cpuTimeForBilling === undefined) return { kind: "unavailable" };
-  try {
-    return { kind: "billed", cpuMs: cpuMs(cpuTimeForBilling) };
-  } catch (err) {
-    if (err instanceof RangeError) return { kind: "unavailable" };
-    throw err;
-  }
+  return cpuTimeForBilling !== undefined && isCpuMs(cpuTimeForBilling)
+    ? { kind: "billed", cpuMs: cpuTimeForBilling }
+    : { kind: "unavailable" };
 }
 
 export type BilledBuild = Build & { charge: { kind: "billed" } };

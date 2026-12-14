@@ -1,14 +1,14 @@
+import { z } from "zod";
+
 const DAY_MS = 86_400_000;
+export const RETENTION_DAYS = 30;
 
 export type BillingWindow = { sinceMs: number; untilMs: number };
 
+const isoDay = z.iso.date();
+
 function parseDay(text: string): number | undefined {
-  const ms = Date.parse(`${text}T00:00:00Z`);
-  if (!Number.isFinite(ms) || ms < Date.UTC(2000, 0, 1)) return undefined;
-  // The round trip rejects what Date.parse repairs, such as 2026-02-30.
-  return /^\d{4}-\d{2}-\d{2}$/.test(text) && new Date(ms).toISOString().startsWith(text)
-    ? ms
-    : undefined;
+  return text >= "2000-01-01" && isoDay.safeParse(text).success ? Date.parse(text) : undefined;
 }
 
 const timeZone = "America/Los_Angeles";
@@ -33,7 +33,7 @@ export function windowDates({ sinceMs, untilMs }: BillingWindow): string[] {
 }
 
 export const retentionRisk = (window: BillingWindow, nowMs: number) =>
-  nowMs - window.sinceMs > 30 * DAY_MS;
+  nowMs - window.sinceMs > RETENTION_DAYS * DAY_MS;
 
 export function resolveWindow(
   flags: { since: string | undefined; until: string | undefined },

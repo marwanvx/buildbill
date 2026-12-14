@@ -1,4 +1,4 @@
-import type { CpuMs, MicroUsd } from "../model/money.ts";
+import { type CpuMs, type MicroUsd, MS_PER_MINUTE } from "../model/money.ts";
 import { type BillingWindow, pacificDay } from "../model/window.ts";
 import type { Report } from "./report.ts";
 export const disclaimer =
@@ -26,7 +26,7 @@ function roundedQuotient(n: number, divisor: number): number {
 
 /** CPU minutes with one decimal, half up to 0.1 minute: 720,000 ms is "12.0". */
 export function formatCpuMinutes(ms: CpuMs): string {
-  const tenths = roundedQuotient(ms, 6_000);
+  const tenths = roundedQuotient(ms, MS_PER_MINUTE / 10);
   return `${number.format(Math.floor(tenths / 10))}.${tenths % 10}`;
 }
 

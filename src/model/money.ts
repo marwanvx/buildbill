@@ -10,13 +10,13 @@ export const PRICE_SOURCE = "https://vercel.com/docs/pricing";
 // "For paid teams, build usage starts at $0.0035 per CPU minute.", checked 2026-12-14.
 export const PRICE_MICRO_USD_PER_CPU_MINUTE = 3_500;
 
-const MS_PER_MINUTE = 60_000;
+export const MS_PER_MINUTE = 60_000;
 
 function isNonNegativeSafeInteger(n: number): boolean {
   return Number.isSafeInteger(n) && n >= 0;
 }
 
-function isCpuMs(n: number): n is CpuMs {
+export function isCpuMs(n: number): n is CpuMs {
   return isNonNegativeSafeInteger(n);
 }
 

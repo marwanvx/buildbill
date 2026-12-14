@@ -105,7 +105,8 @@ export async function listDeployments(
       }
     }
     opts.onProgress?.(deployments.length);
-    if (!next || next >= until || oldest < sinceMs) return { deployments, unreadable };
+    if (!next || next <= sinceMs || next >= until || oldest < sinceMs)
+      return { deployments, unreadable };
     await sleep(100);
     until = next;
   }

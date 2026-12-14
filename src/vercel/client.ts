@@ -1,9 +1,9 @@
+import { setTimeout as wait } from "node:timers/promises";
+
 // GET-only Vercel API client. Retry rules ported from the Vercel CLI (cli/src/util/client.ts, Client.fetch, lines 765-851) and async-retry@1.1.3.
 const DEFAULT_BASE_URL = "https://api.vercel.com";
 
 export type Fetch = typeof fetch;
-
-export const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 // A team is named by its id or by its slug, never both.
 export type TeamScope = { teamId: string } | { slug: string };
@@ -91,7 +91,6 @@ export type Client = ReturnType<typeof createClient>;
 
 export function createClient(opts: ClientOptions) {
   const doFetch = opts.fetch ?? ((...args: Parameters<Fetch>) => globalThis.fetch(...args));
-  const sleep = opts.sleep ?? wait;
   const random = opts.random ?? Math.random;
   const timeoutMs = opts.timeoutMs ?? 30_000;
   // CLI: async-retry with retries = 3, so 4 attempts.
@@ -99,16 +98,23 @@ export function createClient(opts: ClientOptions) {
   const baseUrl = new URL(opts.baseUrl ?? DEFAULT_BASE_URL);
 
   // Throws (no retry) for a timeout, a 4xx without Retry-After and a wait over MAX_WAIT_MS, as client.ts Client.fetch bails.
-  async function attempt(url: URL, method: string, path: string): Promise<Attempt> {
+  async function attempt(
+    url: URL,
+    method: string,
+    path: string,
+    signal?: AbortSignal,
+  ): Promise<Attempt> {
     let res: Response;
     try {
+      const timeout = AbortSignal.timeout(timeoutMs);
       res = await doFetch(url, {
         method: "GET",
         headers: { authorization: `Bearer ${opts.token}` },
-        signal: AbortSignal.timeout(timeoutMs),
+        signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
       });
       if (res.ok) return { kind: "ok", text: await res.text(), status: res.status };
     } catch (err) {
+      signal?.throwIfAborted();
       // A dead timeout signal would only reject again, so it bails; any other network error is retried.
       const timedOut =
         err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
@@ -125,7 +131,7 @@ export function createClient(opts: ClientOptions) {
     return { kind: "retry", error, waitMs };
   }
 
-  async function request(method: string, path: string): Promise<unknown> {
+  async function request(method: string, path: string, signal?: AbortSignal): Promise<unknown> {
     if (method !== "GET") throw new VercelApiError("method", method, path);
     // A path like "https://evil" or "//evil" would send the token to another host.
     if (!/^\/(?!\/)/.test(path)) throw new VercelApiError("path", method, "(invalid)");
@@ -135,9 +141,11 @@ export function createClient(opts: ClientOptions) {
       if (opts.teamId !== undefined) url.searchParams.set("teamId", opts.teamId);
       else if (opts.slug !== undefined) url.searchParams.set("slug", opts.slug);
     }
+    const sleep = opts.sleep ?? ((ms: number) => wait(ms, undefined, { signal }));
     const errors: VercelApiError[] = [];
     for (let n = 0; ; n++) {
-      const out = await attempt(url, method, path);
+      signal?.throwIfAborted();
+      const out = await attempt(url, method, path, signal);
       if (out.kind === "ok") {
         try {
           return JSON.parse(out.text);
