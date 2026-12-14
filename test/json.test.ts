@@ -37,7 +37,7 @@ test("mixed coverage prints one formatted JSON report even on a TTY", async () =
     version: "1.2.3",
     scope: "acme",
     window: { since: "2020-03-02", until: "2020-04-01" },
-    coverage: { total: 4, withBilling: 2, unavailable: 2, unreadable: 0 },
+    coverage: { total: 4, withBilling: 2, unavailable: 2, failed: 0, unreadable: 0 },
     price: { microUsdPerCpuMinute: 3500, source: "https://vercel.com/docs/pricing" },
     total: { builds: 2, cpuMs: 1_200_000, microUsd: 70_000 },
     breakdowns: ["branch", "author", "actor", "project", "target", "machine"].map((name) => ({
@@ -54,6 +54,23 @@ test("mixed coverage prints one formatted JSON report even on a TTY", async () =
         snippet: expect.stringContaining("cursoragent"),
       },
     ],
+  });
+});
+
+test("a forbidden detail is separate from missing CPU and excluded from totals", async () => {
+  api.use(
+    listOf(["elastic-12-cores", "seconds-no-billing", "refreshed-4-cores"], now),
+    http.get(
+      `${API}/v13/deployments/dpl_refreshed-4-cores`,
+      () => new HttpResponse(null, { status: 403 }),
+    ),
+    detailByUid,
+  );
+  const result = await json("--team", "acme");
+  expect(result.code).toBe(0);
+  expect(JSON.parse(result.stdout)).toMatchObject({
+    coverage: { total: 3, withBilling: 1, unavailable: 1, failed: 1, unreadable: 0 },
+    total: { builds: 1, cpuMs: 720_000, microUsd: 42_000 },
   });
 });
 
@@ -112,7 +129,7 @@ test("all eight distinct keys and the unavailable row survive without collapsing
   const named = keys.map((ref) => ({ ...golden, uid: `dpl_${ref}`, gitSource: { ref } }));
   const value = toJson(reportOf({ ...context, builds: [...named, golden] }));
   const rows = value.breakdowns.find((b) => b.name === "branch")?.rows;
-  expect(rows?.map((row) => row.key)).toEqual([...keys, null]);
+  expect(rows?.map((row) => row.key)).toEqual([...keys.map((ref) => `acme-web/${ref}`), null]);
 });
 
 function paths(value: unknown, prefix = ""): string[] {
