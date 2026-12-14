@@ -44,8 +44,8 @@ const USAGE = `Usage: buildbill [options]
 Shows where a Vercel team's Build CPU bill went (beta: estimates from each build's billed CPU time, not yet checked against an invoice).
 
 Options:
-  --since <date>  First UTC day of the billing window, YYYY-MM-DD (default: 30 days before now)
-  --until <date>  Last UTC day of the billing window, inclusive, YYYY-MM-DD (default: now)
+  --since <date>  First day in Pacific Time, YYYY-MM-DD (default: 29 days before the last day)
+  --until <date>  Last day in Pacific Time, inclusive, YYYY-MM-DD (default: now)
   --team <value>  Team id (team_...) or slug (default: the team vercel switch saved, else your default team, else your personal account)
   --api <url>     Vercel API base URL, for testing against a mock
   --json          Print the full report as JSON
@@ -166,10 +166,8 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
     return 2;
   }
 
-  const window = resolveWindow(
-    { since: values.since, until: values.until },
-    (deps.now ?? Date.now)(),
-  );
+  const nowMs = (deps.now ?? Date.now)();
+  const window = resolveWindow({ since: values.since, until: values.until }, nowMs);
   if (window === undefined) {
     deps.stderr(
       `buildbill: --since and --until need a YYYY-MM-DD date, and --since must not be after --until\n\n${USAGE}`,
@@ -234,6 +232,7 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
       version: deps.version,
       scope: team === undefined ? undefined : await teamDisplayName(client, team),
       window,
+      nowMs,
       unreadable: list.unreadable,
       builds,
     });

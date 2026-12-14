@@ -37,7 +37,7 @@ test("mixed coverage prints the report and writes a 1200x630 PNG", async () => {
 
 async function reportInput() {
   const client = createClient({ baseUrl: API, token });
-  const window = { sinceMs: Date.UTC(2020, 2, 2), untilMs: now };
+  const window = { sinceMs: Date.UTC(2020, 2, 3, 8), untilMs: now };
   const { deployments, unreadable } = await listDeployments({
     client,
     ...window,
@@ -65,7 +65,7 @@ test("card text shows only aggregates even with unredacted names and deployment 
     expect(text).not.toContain(name);
   }
   expect(card).toMatchObject({
-    window: "2020-03-02 to 2020-04-01 (UTC)",
+    window: "2020-03-03 to 2020-04-01 (Pacific Time)",
     title: "Build CPU minutes",
     minutes: "20.0",
     cost: "$0.07 (estimate)",

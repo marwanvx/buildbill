@@ -2,6 +2,7 @@ import { styleText } from "node:util";
 import { type BuildTotal, type Row, totalRows } from "../analysis/breakdown.ts";
 import type { MachineSwitch, WasteSignal } from "../analysis/signals.ts";
 import { machineLabel } from "../model/build.ts";
+import { pacificDay } from "../model/window.ts";
 import { renderFixes } from "./fixes.ts";
 import type { Report } from "./report.ts";
 import {
@@ -9,9 +10,9 @@ import {
   formatBuilds,
   formatCost,
   formatCoverage,
+  formatCpuMinutes,
   formatInteger,
   formatWindow,
-  utcDay,
 } from "./text.ts";
 
 const TOP_ROWS = 5;
@@ -38,7 +39,7 @@ const signal = (label: string, s: WasteSignal) =>
   `  ${label}: ${formatBuilds(s.count)}, ${formatCost(s)}`;
 
 function switchLine(s: MachineSwitch): string {
-  const day = utcDay(s.at);
+  const day = pacificDay(s.at);
   return `  ${clean(s.project)}, ${day}: ${clean(machineLabel(s.from))} to ${clean(machineLabel(s.to))}${s.elastic ? " (selected by Vercel)" : ""}`;
 }
 
@@ -50,7 +51,10 @@ export function renderReport(report: Report, color = false, redacted = false): s
       : redacted
         ? "a team"
         : `team ${clean(report.scope)}`;
-  const header = `buildbill ${report.version} (beta): ${scope}, ${formatWindow(window)}\n`;
+  const note = report.retentionRisk
+    ? "New Pro teams keep 30 days of deployments by default, so older builds may be missing.\n"
+    : "";
+  const header = `buildbill ${report.version} (beta): ${scope}, ${formatWindow(window)}\n${note}`;
   const unreadable =
     coverage.unreadable > 0
       ? `, ${count(coverage.unreadable, "list entry", "list entries")} unreadable`
@@ -59,6 +63,7 @@ export function renderReport(report: Report, color = false, redacted = false): s
   const prefix = `${header}${count(coverage.total, "deployment", "deployments")}; ${formatInteger(coverage.withBilling)} had billing data, ${formatInteger(coverage.unavailable)} unavailable${unreadable}.\n`;
   if (total.builds === 0)
     return `${prefix}No billing data was available for these builds, so there is no total or breakdown.\n`;
+  const peak = report.days.reduce((best, day) => (day.cpuMs > best.cpuMs ? day : best));
   const rate = `$0.${String(price.microUsdPerCpuMinute).padStart(6, "0").replace(/0+$/, "")}`;
   const shown = report.machineSwitches.slice(0, MAX_SWITCHES);
   const hidden = report.machineSwitches.length - shown.length;
@@ -66,6 +71,7 @@ export function renderReport(report: Report, color = false, redacted = false): s
     color ? styleText("cyan", text, { validateStream: false }) : text;
   return `${prefix}${[
     heading(`Total: ${formatCost(total)} (estimate), ${formatCoverage(coverage)}.`),
+    `Peak day: ${peak.date}, ${formatCpuMinutes(peak.cpuMs)} CPU minutes`,
     "",
     heading("Fixes:"),
     ...renderFixes(report.fixes),

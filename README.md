@@ -21,8 +21,8 @@ npx buildbill --team acme --since 2026-11-01 --until 2026-11-30
 
 ```text
 Options:
-  --since <date>  First UTC day of the billing window, YYYY-MM-DD (default: 30 days before now)
-  --until <date>  Last UTC day of the billing window, inclusive, YYYY-MM-DD (default: now)
+  --since <date>  First day in Pacific Time, YYYY-MM-DD (default: 29 days before the last day)
+  --until <date>  Last day in Pacific Time, inclusive, YYYY-MM-DD (default: now)
   --team <value>  Team id (team_...) or slug (default: the team vercel switch saved, else your default team, else your personal account)
   --api <url>     Vercel API base URL, for testing against a mock
   --json          Print the full report as JSON
@@ -31,6 +31,12 @@ Options:
   --version       Print the version
   --help          Print this help
 ```
+
+Dates include both endpoints in Pacific Time (America/Los_Angeles), like [Vercel Usage](https://vercel.com/docs/pricing/manage-and-optimize-usage).
+By default, buildbill covers the previous 29 calendar days and today through now. It groups deployments by creation
+time, shows the peak day by billed CPU and includes every day in [JSON](docs/JSON.md), even days without builds.
+If the window starts more than 30 days ago, check retention. [New Pro teams keep deployments for 30 days by default](https://vercel.com/changelog/new-pro-teams-now-default-to-30-day-deployment-retention),
+so older builds may be missing even when every returned build has billing data.
 
 ## Token
 
@@ -53,9 +59,10 @@ Only two of these four builds had billing data. The total covers those two build
 
 <!-- demo:start -->
 ```text
-buildbill 0.1.0 (beta): team acme, 2020-03-20 to 2020-03-20 (UTC)
+buildbill 0.1.0 (beta): team acme, 2020-03-20 to 2020-03-20 (Pacific Time)
 4 deployments; 2 had billing data, 2 unavailable.
 Total: 20.0 CPU minutes, $0.07 (estimate), 2 of 4 builds had billing data.
+Peak day: 2020-03-20, 20.0 CPU minutes
 
 Fixes:
   Add to vercel.json, or combine with your existing ignoreCommand: {"ignoreCommand":"[ \"$VERCEL_ENV\" != \"production\" ] && { [ \"$VERCEL_GIT_COMMIT_AUTHOR_LOGIN\" = 'cursoragent' ]; }"} — addresses 1 build, 8.0 CPU minutes, $0.03
