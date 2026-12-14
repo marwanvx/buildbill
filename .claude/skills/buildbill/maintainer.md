@@ -15,7 +15,10 @@
   passes them in seconds (ci.yml skips the steps, never the job); docs/ always runs the full CI. Add each new CI job with
   `gh api -X PUT repos/marwanvx/buildbill/branches/main/protection` (keep the existing settings in the payload).
 - main requires branches up to date: parallel PRs turn BEHIND after each merge; `gh pr update-branch <n>` (a merge
-  commit, no force-push) and the auto-merge proceeds. Two PRs ticking adjacent tasks.md lines conflict: merge and tick both.
+  commit, no force-push) and the auto-merge proceeds. Update one BEHIND PR at a time (each update restarts its macOS
+  queue); macOS jobs GitHub cancels in the queue need `gh run rerun <run> --failed`.
+- Pass PR bodies with `--body-file`: backticks in an inline body run as shell commands. gh prints a "hint:" block on
+  stdout after some commands; read state with `gh api repos/marwanvx/buildbill/pulls/<n> -q ...`. Two PRs ticking adjacent tasks.md lines conflict: merge and tick both.
 - Stacked PRs: auto-merge only on a PR whose base is already on main, else the top PR merges first and swallows its
   bases. After a squash merge, merge origin/main into a branch whose base predates it with a plain merge (`-X ours`
   reverts main's newer hunks), then check `git diff origin/main --stat` shows only the task's files.
