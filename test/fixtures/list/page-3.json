@@ -1,0 +1,37 @@
+{
+  "source": "openapi:vercel-spec.json#GET /v7/deployments 200 (every required property with its schema example; Pagination requires count, next, prev). Deployment values ported from vercel-cli:cli/test/unit/commands/list/index.test.ts (linkedDeployment, pagination bodies) and vercel-cli:cli/test/mocks/deployment.ts (useDeployment). uid dpl_<name> is the detail body test/fixtures/inspect/<name>.json",
+  "body": {
+    "deployments": [
+      {
+        "uid": "dpl_server-cpu-value-only",
+        "id": "dpl_server-cpu-value-only",
+        "name": "acme-web",
+        "url": "acme-web-4f2k9x1-acme.vercel.app",
+        "created": 1584722226178,
+        "createdAt": 1584722226178,
+        "buildingAt": 1584722226178,
+        "ready": 1584722236178,
+        "readyState": "READY",
+        "target": "production",
+        "type": "LAMBDAS",
+        "creator": {
+          "uid": "user_1",
+          "username": "acme"
+        },
+        "inspectorUrl": "https://vercel.com/acme/acme-web/dpl_server-cpu-value-only",
+        "ownerId": "team_LLHUOMOoDlqOp8wPE4kFo9pE",
+        "projectId": "with-team",
+        "team": {
+          "id": "team_LLHUOMOoDlqOp8wPE4kFo9pE",
+          "name": "acme",
+          "slug": "acme"
+        }
+      }
+    ],
+    "pagination": {
+      "count": 1,
+      "next": null,
+      "prev": null
+    }
+  }
+}

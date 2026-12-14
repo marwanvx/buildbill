@@ -1,0 +1,11 @@
+{
+  "source": "openapi:vercel-spec.json#GET /v7/deployments 200 (every required property with its schema example; Pagination requires count, next, prev). Deployment values ported from vercel-cli:cli/test/unit/commands/list/index.test.ts (linkedDeployment, pagination bodies) and vercel-cli:cli/test/mocks/deployment.ts (useDeployment). uid dpl_<name> is the detail body test/fixtures/inspect/<name>.json",
+  "body": {
+    "deployments": [],
+    "pagination": {
+      "count": 0,
+      "next": null,
+      "prev": null
+    }
+  }
+}
