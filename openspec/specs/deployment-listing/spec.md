@@ -49,7 +49,8 @@ else `currentTeam` from the Vercel CLI config.json, else `user.defaultTeamId` fr
 - **THEN** the CLI exits 1 with the HTTP status, naming a saved team but never echoing the `--team` value (it could be a mistyped token)
 
 ### Requirement: Billing fields per deployment
-The CLI SHALL read each counted deployment once with `GET /v13/deployments/{uid}` and take its billing fields as
+Unless persistent rate limiting stops further requests, the CLI SHALL read each counted deployment once
+with `GET /v13/deployments/{uid}` and take its billing fields as
 the pinned Vercel CLI inspect command does; a deployment without `duration.cpuTimeForBilling` is "unavailable",
 never estimated from other fields.
 
@@ -60,6 +61,10 @@ never estimated from other fields.
 #### Scenario: Billing data missing
 - **WHEN** a deployment's detail lacks `duration.cpuTimeForBilling` (inspect fixture with seconds only), or its request fails after retries
 - **THEN** it counts as unavailable and the run still exits 0
+
+#### Scenario: Persistent rate limiting
+- **WHEN** three consecutive detail requests finish with HTTP 429 after retries
+- **THEN** the CLI stops starting detail requests, counts skipped deployments as unavailable, warns once on stderr about partial coverage and exits 0
 
 ### Requirement: Coverage line
 The CLI SHALL print the scope, the window, the deployment count and how many had billing data and how many were

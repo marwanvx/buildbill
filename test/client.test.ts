@@ -47,7 +47,7 @@ test.each(["POST", "PUT", "PATCH", "DELETE", "HEAD", "get"])(
   },
 );
 
-test.each(["https://evil.example/x", "//evil.example/x", "v2/user"])(
+test.each(["https://evil.example/x", "//evil.example/x", "/\\evil.test/x", "v2/user"])(
   "path %s never reaches fetch",
   async (path) => {
     const { client, fetchSpy } = setup([json({})]);
@@ -196,6 +196,19 @@ test("a request that outlives timeoutMs is aborted by its signal and not retried
   const err = await failure(client.request("GET", "/v2/user"));
   expect(err.kind).toBe("timeout");
   expect(fetchSpy).toHaveBeenCalledTimes(1);
+});
+
+test("a dropped 200 response body retries like a network failure", async () => {
+  const dropped = new Response(
+    new ReadableStream({
+      start(controller) {
+        controller.error(new TypeError("connection closed"));
+      },
+    }),
+  );
+  const { client, sleeps } = setup([dropped, json({ ok: 1 })]);
+  expect(await client.request("GET", "/v2/user")).toEqual({ ok: 1 });
+  expect(sleeps).toEqual([1_000]);
 });
 
 test("a non-JSON 200 is an invalid-json error", async () => {
