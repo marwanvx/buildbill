@@ -71,6 +71,11 @@ function cardCause(err: unknown): string {
     )
       return code;
   }
+  return errorName(err);
+}
+
+function errorName(err: unknown): string {
+  if (err instanceof SyntaxError) return "SyntaxError";
   if (err instanceof TypeError) return "TypeError";
   if (err instanceof RangeError) return "RangeError";
   return "Error";
@@ -340,7 +345,7 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
     }
     // Only the error class name, as a stack or message of an unknown error is not known to be token-free.
     deps.stderr(
-      `buildbill: ${err instanceof VercelApiError ? describe(err) : `unexpected error (${err instanceof Error ? err.name : "unknown"})`}\n`,
+      `buildbill: ${err instanceof VercelApiError ? describe(err) : `unexpected error (${errorName(err)})`}\n`,
     );
     return 1;
   }
