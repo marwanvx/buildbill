@@ -8,6 +8,6 @@
 - [ ] 1.5 Refactor check (duplicated helpers, knip clean, docs/ARCHITECTURE.md tools list); verify `pnpm ci:all`.
 
 ## 2. Release
-- [ ] 2.1 .github/workflows/release.yml: on tag `v*`, the shared CI checks, tag-equals-version guard, `npm publish --provenance --access public` via trusted publishing (pinned action SHAs like ci.yml); RELEASING.md section in CONTRIBUTING; verify the guard fails on a mismatched tag (`act` or a dry-run step on a test tag in a fork-free way: run the guard script locally with a wrong tag).
+- [x] 2.1 .github/workflows/release.yml: on tag `v*`, the shared CI checks, tag-equals-version guard, `npm publish --provenance --access public` via trusted publishing (pinned action SHAs like ci.yml); RELEASING.md section in CONTRIBUTING; verify the guard fails on a mismatched tag (`act` or a dry-run step on a test tag in a fork-free way: run the guard script locally with a wrong tag).
 - [ ] 2.2 Owner gate: owner confirms the npm name, configures the trusted publisher on npmjs.com, pushes `v0.1.0`; verify `npm view buildbill version` is 0.1.0 with provenance and `npx buildbill@0.1.0 --version` prints 0.1.0.
 - [ ] 2.3 Launch drafts (.claude/skills/buildbill/launch.md: Show HN, X, Vercel community) for the owner to post; update roadmap.md; archive m4-release; verify docs match the code.
