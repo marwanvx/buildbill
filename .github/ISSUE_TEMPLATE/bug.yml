@@ -9,7 +9,7 @@ body:
     id: version
     attributes:
       label: buildbill version
-      description: Run `buildbill --version`.
+      description: Run `npx buildbill --version`.
     validations:
       required: true
   - type: input
@@ -29,7 +29,7 @@ body:
     id: command
     attributes:
       label: Command
-      description: Omit `--token` and its value. Replace names with placeholders.
+      description: Remove VERCEL_TOKEN values before pasting. Replace names with placeholders.
       render: shell
     validations:
       required: true

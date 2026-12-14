@@ -23,3 +23,12 @@ test("invoice comparisons require both amounts, the window, coverage and version
 test("bug reports require the environment, command, output and expected behavior", () => {
   expect(requiredIds("bug")).toEqual(["command", "expected", "node", "os", "output", "version"]);
 });
+
+test("issue forms use npx and warn about token values", () => {
+  for (const form of ["bug", "invoice-match"]) {
+    const yaml = readFileSync(`.github/ISSUE_TEMPLATE/${form}.yml`, "utf8");
+    expect(yaml).toContain("npx buildbill --version");
+    expect(yaml).not.toContain("--token");
+    if (form === "bug") expect(yaml).toContain("Remove VERCEL_TOKEN values before pasting");
+  }
+});
