@@ -140,7 +140,8 @@ test("docs/JSON.md lists exactly the emitted paths across mixed coverage and all
       snippet: '{"git":{"deploymentEnabled":{"main":false}}}',
     }),
   );
-  const emitted = [mixed, extra].flatMap(({ stdout }) => paths(JSON.parse(stdout)));
+  const demo = await run(["--demo", "--json"], machine.auth);
+  const emitted = [mixed, extra, demo].flatMap(({ stdout }) => paths(JSON.parse(stdout)));
   const doc = readFileSync(new URL("../docs/JSON.md", import.meta.url), "utf8");
   const documented = Array.from(doc.matchAll(/^\| `([^`]+)` \|/gm), (match) => match[1]);
   expect(documented.sort()).toEqual([...new Set(emitted)].sort());

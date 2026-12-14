@@ -1,16 +1,8 @@
-import { readFileSync } from "node:fs";
 import { HttpResponse, http } from "msw";
-import { z } from "zod";
+import { fixtureBody } from "./fixture-body.ts";
 
+export { fixtureBody };
 export const API = "https://mock-vercel.test";
-
-const fixtureFile = z.looseObject({ source: z.string(), body: z.json() });
-export function fixtureBody(name: string) {
-  const raw: unknown = JSON.parse(
-    readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), "utf8"),
-  );
-  return fixtureFile.parse(raw).body;
-}
 
 export const whoamiOk = http.get(`${API}/v2/user`, () =>
   HttpResponse.json(fixtureBody("user/whoami")),
