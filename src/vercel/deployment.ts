@@ -1,8 +1,12 @@
 import { z } from "zod";
+import { type Build, chargeOf } from "../model/build.ts";
 import { type Client, VercelApiError } from "./client.ts";
-import { num, str } from "./lenient.ts";
+import type { ListedDeployment } from "./deployments.ts";
+import { type Known, num, str } from "./lenient.ts";
 
 const deployment = z.looseObject({
+  readyState: str,
+  ready: num,
   duration: z
     .looseObject({
       timeToReady: num,
@@ -23,10 +27,6 @@ const deployment = z.looseObject({
     .catch(undefined),
 });
 
-// Unknown keys survive parsing but are dropped from the type, so tsc rejects reads of unregistered fields.
-type Known<T> = T extends object
-  ? { [K in keyof T as string extends K ? never : number extends K ? never : K]: Known<T[K]> }
-  : T;
 export type DeploymentBilling = Known<z.infer<typeof deployment>>;
 
 export function parseDeploymentBilling(body: unknown): DeploymentBilling | undefined {
@@ -36,35 +36,37 @@ export function parseDeploymentBilling(body: unknown): DeploymentBilling | undef
 
 const MAX_IN_FLIGHT = 4;
 
-type Coverage = { total: number; withBilling: number; unavailable: number };
-
-// One GET /v13/deployments/{uid} per deployment (the detail has the billing fields, the list has none), four at a time.
-// A deployment whose detail lacks duration.cpuTimeForBilling, is unreadable or fails after the client's retries is
-// "unavailable": counted, never dropped, never estimated. Only API errors are swallowed; a bug still fails the run.
-export async function fetchCoverage(opts: {
+// One GET /v13/deployments/{uid} per deployment (the detail has the billing fields, the list has none), four at a time, one
+// Build each in input order. A deployment whose detail lacks a usable duration.cpuTimeForBilling, is unreadable or fails after
+// the client's retries is "unavailable": counted, never dropped, never estimated, its list attribution kept. Only API errors are
+// swallowed; a bug still fails the run.
+export async function fetchBuilds(opts: {
   client: Client;
-  deployments: readonly { uid: string }[];
-}): Promise<Coverage> {
+  deployments: readonly ListedDeployment[];
+}): Promise<Build[]> {
   const { client, deployments } = opts;
-  let withBilling = 0;
-  let unavailable = 0;
-  const queue = deployments.values();
+  const builds: Build[] = [];
+  const queue = deployments.entries();
   const worker = async () => {
-    for (const { uid } of queue) {
+    for (const [i, listed] of queue) {
+      let detail: DeploymentBilling | undefined;
       try {
-        const body = await client.request("GET", `/v13/deployments/${encodeURIComponent(uid)}`);
-        if (typeof parseDeploymentBilling(body)?.duration?.cpuTimeForBilling === "number")
-          withBilling++;
-        else unavailable++;
+        detail = parseDeploymentBilling(
+          await client.request("GET", `/v13/deployments/${encodeURIComponent(listed.uid)}`),
+        );
       } catch (err) {
         if (!(err instanceof VercelApiError)) throw err;
-        unavailable++;
       }
+      const machine = detail?.resourceConfig?.buildMachine;
+      builds[i] = {
+        ...listed,
+        readyState: detail?.readyState,
+        ready: detail?.ready,
+        machine,
+        charge: chargeOf(detail?.duration?.cpuTimeForBilling),
+      };
     }
   };
   await Promise.all(Array.from({ length: MAX_IN_FLIGHT }, worker));
-  if (withBilling + unavailable !== deployments.length) {
-    throw new Error("coverage counts do not add up to the deployment count");
-  }
-  return { total: deployments.length, withBilling, unavailable };
+  return builds;
 }

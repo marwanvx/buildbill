@@ -26,7 +26,14 @@ const inspectNames = new Set(readdirSync(inspectDir).map((f) => f.replace(/\.jso
 const pages = ["page-1", "page-2", "page-3"].map((n) => listBody.parse(load(n).body));
 
 test("every list fixture is covered by a scenario", () => {
-  expect(names.sort()).toEqual(["before-window", "empty", "page-1", "page-2", "page-3"]);
+  expect(names.sort()).toEqual([
+    "attribution",
+    "before-window",
+    "empty",
+    "page-1",
+    "page-2",
+    "page-3",
+  ]);
 });
 
 describe.each(names)("list fixture %s", (name) => {
