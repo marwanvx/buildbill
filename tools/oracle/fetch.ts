@@ -58,7 +58,7 @@ let pinned = 0;
 
 for (const f of files) {
   const path = join(cacheDir, f.cache);
-  let body = await readIfExists(path);
+  let body = pinMode && f.sha256 === "" ? undefined : await readIfExists(path);
   const cached = body !== undefined;
   try {
     body ??= await download(f.url);
