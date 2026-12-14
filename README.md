@@ -38,7 +38,7 @@ Options:
 The earliest date you can pass to `--since` or `--until` is 2000-01-01.
 Dates include both endpoints in Pacific Time (America/Los_Angeles), like [Vercel Usage](https://vercel.com/docs/pricing/manage-and-optimize-usage).
 By default, buildbill covers the previous 29 calendar days and today through now. It groups deployments by creation
-time, shows the peak day by billed CPU and includes every day in [JSON](docs/JSON.md), even days without builds.
+time, shows the peak day by billed CPU and includes every day in [JSON](https://github.com/marwanvx/buildbill/blob/main/docs/JSON.md), even days without builds.
 For live reports starting more than 30 days ago, the terminal warns about retention. [New Pro teams keep deployments for 30 days by default](https://vercel.com/changelog/new-pro-teams-now-default-to-30-day-deployment-retention),
 so older builds may be missing even when every returned build has billing data.
 
