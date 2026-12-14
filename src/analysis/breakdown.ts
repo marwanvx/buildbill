@@ -1,16 +1,16 @@
 import { type Build, isBilled, machineLabel } from "../model/build.ts";
 import { type CpuMs, type MicroUsd, microUsd, sumCpuMs } from "../model/money.ts";
 import { actorKind } from "./actor.ts";
-import { attributeText, branchLabel, projectLabel } from "./attributes.ts";
+import { attributeText, branchLabel, projectLabels } from "./attributes.ts";
 import { addToGroup } from "./group.ts";
 
 /** Key per breakdown; undefined is the "unavailable" row, never a guess. */
 const DIMENSIONS = [
   {
     name: "branch",
-    key: (b: Build) => {
+    key: (b: Build, project: string | undefined) => {
       const ref = attributeText(b.gitSource?.ref);
-      return ref === undefined ? undefined : branchLabel(projectLabel(b), ref);
+      return ref === undefined ? undefined : branchLabel(project, ref);
     },
   },
   {
@@ -21,7 +21,7 @@ const DIMENSIONS = [
       attributeText(b.creator?.username),
   },
   { name: "actor", key: (b: Build) => actorKind(b) },
-  { name: "project", key: projectLabel },
+  { name: "project", key: (_b: Build, project: string | undefined) => project },
   {
     name: "target",
     // OpenAPI: null or absent target is a preview deployment; a wrong-typed one is unavailable.
@@ -104,11 +104,14 @@ export function rowsOf(billed: readonly { ms: CpuMs; key: string | undefined }[]
 }
 
 /** The six breakdowns over billed builds only; unavailable charges add nothing (the coverage line reports them). */
-export function breakdowns(builds: readonly Build[]): Breakdowns {
+export function breakdowns(
+  builds: readonly Build[],
+  { projectLabel } = projectLabels(builds),
+): Breakdowns {
   const billed = builds.filter(isBilled);
   const total = totalOf(billed.map((b) => b.charge.cpuMs));
   const result = DIMENSIONS.map(({ name, key }) => {
-    const rows = rowsOf(billed.map((b) => ({ ms: b.charge.cpuMs, key: key(b) })));
+    const rows = rowsOf(billed.map((b) => ({ ms: b.charge.cpuMs, key: key(b, projectLabel(b)) })));
     checkReconciliation(name, rows, total.cpuMs);
     return { name, rows };
   });

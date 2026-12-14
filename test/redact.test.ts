@@ -208,3 +208,32 @@ test("arbitrary names disappear from both renderers while every CPU and money fi
     ),
   );
 });
+
+test("shared project names keep separate costs and matching redacted fixes", () => {
+  const builds = ["prj_a", "prj_b"].map((projectId) => ({
+    ...standard,
+    uid: projectId,
+    name: "web",
+    projectId,
+    target: null,
+    gitSource: { type: "github", ref: "main" },
+  }));
+  const report = reportOf({ ...context, builds });
+  expect(report.breakdowns.find((b) => b.name === "branch")?.rows).toMatchObject([
+    { label: "prj_a/main", builds: 1 },
+    { label: "prj_b/main", builds: 1 },
+  ]);
+  expect(report.breakdowns.find((b) => b.name === "project")?.rows.map((r) => r.label)).toEqual([
+    "prj_a",
+    "prj_b",
+  ]);
+  const safe = redact(report);
+  expect(safe.breakdowns.find((b) => b.name === "branch")?.rows.map((r) => r.label)).toEqual([
+    "project-1/branch-1",
+    "project-2/branch-2",
+  ]);
+  expect(safe.fixes.filter((f) => f.kind === "deploymentEnabled")).toMatchObject([
+    { config: { project: "project-1", branches: ["branch-1"] } },
+    { config: { project: "project-2", branches: ["branch-2"] } },
+  ]);
+});

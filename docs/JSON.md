@@ -11,7 +11,7 @@ in descending CPU order. Names found only in switches or fixes follow in order o
 Both signal `uids` arrays become empty and each machine switch `uid` becomes an empty string.
 Counts and costs stay unchanged. Replace placeholders before using a snippet.
 
-Branch keys use `<project>/<branch>`. The project is the name, then the ID, then `unavailable` if both are missing.
+Branch keys use `<project>/<branch>`. Project and branch rows use the name unless multiple IDs share it in the window. A missing or shared name falls back to the ID, then `unavailable`.
 A missing branch gives a null key. Branches keep embedded slashes, as in `web/feature/search`.
 Redaction assigns a branch number per project and branch pair. For example, `web/main` and `docs/main`
 might become `project-1/branch-1` and `project-2/branch-2`. Fixes reuse those branch numbers within each project.
