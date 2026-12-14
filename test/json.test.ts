@@ -133,6 +133,13 @@ test("docs/JSON.md lists exactly the emitted paths across mixed coverage and all
     .replaceAll("dpl_cli-staging-minimal", "dpl_refreshed-4-cores");
   api.use(http.get(`${API}/v7/deployments`, () => new HttpResponse(page)));
   const extra = await json();
+  expect(JSON.parse(extra.stdout).fixes).toContainEqual(
+    expect.objectContaining({
+      kind: "deploymentEnabled",
+      config: { project: "acme-web", branches: ["main"] },
+      snippet: '{"git":{"deploymentEnabled":{"main":false}}}',
+    }),
+  );
   const emitted = [mixed, extra].flatMap(({ stdout }) => paths(JSON.parse(stdout)));
   const doc = readFileSync(new URL("../docs/JSON.md", import.meta.url), "utf8");
   const documented = Array.from(doc.matchAll(/^\| `([^`]+)` \|/gm), (match) => match[1]);

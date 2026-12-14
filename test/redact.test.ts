@@ -69,7 +69,7 @@ test("terminal and JSON hide the customer branch and show branch-1 with the same
 
 test("fix configs and rendered snippets reuse the breakdown placeholders", async () => {
   const snippet = '{"git":{"deploymentEnabled":{"branch-1":false}}}';
-  expect(await output("--redact")).toContain(snippet);
+  expect(await output("--redact")).toContain(`Project "project-1" vercel.json: ${snippet}`);
   expect(JSON.parse(await output("--redact", "--json"))).toMatchObject({
     fixes: [
       {
@@ -77,7 +77,11 @@ test("fix configs and rendered snippets reuse the breakdown placeholders", async
         config: { logins: ["login-2"] },
         snippet: expect.stringContaining("'login-2'"),
       },
-      { kind: "deploymentEnabled", config: { branches: ["branch-1"] }, snippet },
+      {
+        kind: "deploymentEnabled",
+        config: { project: "project-1", branches: ["branch-1"] },
+        snippet,
+      },
       { kind: "buildMachine", config: { project: "project-1", machine: "standard" } },
     ],
   });

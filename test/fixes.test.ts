@@ -53,15 +53,85 @@ test("Two feature branches", () => {
   expect(suggestions).toEqual([
     {
       kind: "deploymentEnabled",
-      config: { branches: ["feat-a", "feat-b"] },
+      config: { project: "web", branches: ["feat-a", "feat-b"] },
       builds: 2,
       cpuMs: 240_000,
       microUsd: 14_000,
     },
   ]);
   const [line] = renderFixes(suggestions);
-  expect(line).toContain('{"git":{"deploymentEnabled":{"feat-a":false,"feat-b":false}}}');
+  expect(line).toContain(
+    'Project "web" vercel.json: {"git":{"deploymentEnabled":{"feat-a":false,"feat-b":false}}}',
+  );
   expect(line).toContain("addresses 2 builds, 4.0 CPU minutes");
+});
+
+test("production protects only its own project's branch even without billing", () => {
+  const suggestions = fixes([
+    build(1, { ...branch("main"), projectId: "prj_web" }),
+    build(2, { ...branch("main"), name: "docs" }),
+    build(3, { ...branch("feature"), projectId: "prj_web", charge: chargeOf(120_000) }),
+    build(0, {
+      ...branch("main"),
+      projectId: "prj_web",
+      name: "old-web",
+      target: "production",
+      charge: chargeOf(undefined),
+    }),
+    build(5, { ...branch("unknown"), name: undefined }),
+    build(6, { ...branch("release"), name: undefined, projectId: "prj_web" }),
+    build(7, { ...branch("release"), target: "production" }),
+    build(8, branch("feature")),
+  ]);
+  expect(suggestions).toMatchObject([
+    {
+      kind: "deploymentEnabled",
+      config: { project: "web", branches: ["feature"] },
+      builds: 2,
+      cpuMs: 180_000,
+    },
+    {
+      kind: "deploymentEnabled",
+      config: { project: "docs", branches: ["main"] },
+      builds: 1,
+      cpuMs: 60_000,
+    },
+  ]);
+});
+
+test("a reused project name alone cannot identify a preview or rule out production", () => {
+  expect(
+    fixes([
+      build(1, { ...branch("main"), projectId: "prj_old" }),
+      build(2, { ...branch("main"), projectId: "prj_new" }),
+      build(3, { ...branch("main"), target: "production" }),
+      build(4, branch("feature")),
+      build(5, { ...branch("docs"), projectId: "prj_new" }),
+    ]),
+  ).toMatchObject([{ config: { project: "prj_new", branches: ["docs"] } }]);
+});
+
+test("only the three projects with the most CPU addressed by their top five branches appear", () => {
+  const builds = ["f", "e", "d", "c", "b", "a"].map((ref, i) => build(i, branch(ref)));
+  expect(
+    fixes([
+      ...builds,
+      build(6, { ...branch("a"), name: "blog" }),
+      build(7, { ...branch("a"), name: "docs", charge: chargeOf(330_000) }),
+      build(8, {
+        ...branch("a"),
+        name: undefined,
+        projectId: "prj_api",
+        charge: chargeOf(240_000),
+      }),
+      build(9, { ...branch("bot"), name: "blog", ...author(bot), charge: chargeOf(480_000) }),
+    ]),
+  ).toMatchObject([
+    { kind: "ignoreCommand" },
+    { config: { project: "docs", branches: ["a"] }, cpuMs: 330_000 },
+    { config: { project: "web", branches: ["a", "b", "c", "d", "e"] }, cpuMs: 300_000 },
+    { config: { project: "prj_api", branches: ["a"] }, cpuMs: 240_000 },
+  ]);
 });
 
 test("top five aggregate remaining previews after bots and agents, with no unavailable branches", () => {
@@ -86,7 +156,7 @@ test("top five aggregate remaining previews after bots and agents, with no unava
     },
     {
       kind: "deploymentEnabled",
-      config: { branches: ["a", "f", "b", "c", "d"] },
+      config: { project: "web", branches: ["a", "f", "b", "c", "d"] },
       builds: 7,
       cpuMs: 420_000,
       microUsd: 24_500,
@@ -227,7 +297,7 @@ test("any branch name is an exact JSON key", () => {
         const json = renderFixSnippet({
           ...totals,
           kind: "deploymentEnabled",
-          config: { branches: [name] },
+          config: { project: "web", branches: [name] },
         });
         expect(JSON.parse(json)).toEqual({ git: { deploymentEnabled: { [name]: false } } });
       },

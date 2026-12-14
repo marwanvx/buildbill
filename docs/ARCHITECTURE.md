@@ -40,7 +40,7 @@ Report assembly, analysis and model modules are pure. Analysis and the Vercel ad
 - **Row** (analysis/breakdown.ts) pairs a key or unavailable label with a BuildTotal. Each breakdown reconciles in CPU milliseconds.
 - **WasteSignal** (analysis/signals.ts) counts billed builds and reports their IDs, CPU and cost separately for failures or cancellations and for superseded non-production builds.
 - **MachineSwitch** (analysis/signals.ts) records the first deployment after a project changes purchase type or core count, both machines and whether Vercel selected the new one.
-- **Fix** (analysis/fixes.ts) pairs a config suggestion with the billed build count, CPU and cost it addresses; kinds `ignoreCommand` (bot and agent previews with usable commit logins, taking priority over branches), `deploymentEnabled` (top 5 remaining preview branches) and `buildMachine` (each elastic switch to more cores, counting matching billed builds until the project switches again). `report/fixes.ts` renders them.
+- **Fix** (analysis/fixes.ts) pairs a config suggestion with the billed build count, CPU and cost it addresses; kinds `ignoreCommand` (bot and agent previews with usable commit logins, taking priority over branches), `deploymentEnabled` (top 5 remaining preview branches per project, excluding branches used in production during the window, for the 3 projects with the most CPU addressed) and `buildMachine` (each elastic switch to more cores, counting matching billed builds until the project switches again). `report/fixes.ts` renders them.
 - **Report** (report/report.ts) carries the version, scope, window, coverage including unreadable list entries, price and source, total, all six breakdowns with every row, waste signals, machine switches and fixes.
 - **TeamScope** (vercel/client.ts) identifies a team by id or slug.
 
@@ -56,11 +56,11 @@ is behind; Dependabot opens weekly PRs. Installed rows are the lockfile versions
 | publint | 0.3.25 (2026-10-01) | package.json vs build output check, run by tsdown | manual `npm pack` inspection |
 | vitest | 5.1.2 (2026-11-25) | tests, inline snapshots of CLI output, `expectTypeOf` type tests (@vitest/coverage-v8 only once coverage is configured) | Jest |
 | @biomejs/biome | 2.6.11 (2026-12-12) | lint + format in one binary, fast enough for the per-edit hook | ESLint + Prettier |
-| knip | 6.55.0 (2026-12-09; 6.56.0 of 2026-12-13 waits for pnpm's release-age gate) | finds unused files, exports and dependencies (keeps agent leftovers out) | manual review |
-| @oxc-parser/binding-wasm32-wasi | 0.161.0 (2026-11-30; equals knip's oxc-parser, not npm latest) | lets knip run on CPUs without AVX2 (AGENTS.md "Rules learned") | per-machine NODE_PATH hacks |
+| knip | 6.56.0 (2026-12-13) | finds unused files, exports and dependencies (keeps agent leftovers out) | manual review |
+| @oxc-parser/binding-wasm32-wasi | 0.162.0 (2026-12-07; equals knip's oxc-parser, not npm latest) | lets knip run on CPUs without AVX2 (AGENTS.md "Rules learned") | per-machine NODE_PATH hacks |
 | @types/node | 26.6.12 (2026-12-10) | types for node: built-ins (newer than Node 22; the CI matrix catches 22-missing APIs) | none |
 | zod | 4.6.7 (2026-10-12) | boundary schemas that keep unknown keys (`z.looseObject`) and infer types: no hand-written guards | valibot (smaller, but zod 4 `zod/mini` closes the gap) |
-| oxc-parser | 0.161.0 (2026-11-30; equals knip's, not npm latest) | parses src/vercel/*.ts for `pnpm contract` (run on its WASI build, AGENTS.md "Rules learned"); TypeScript 7 has no JS compiler API | acorn (no TypeScript), a regex over code, zod runtime introspection (no file:line) |
+| oxc-parser | 0.162.0 (2026-12-07; equals knip's, not npm latest) | parses src/vercel/*.ts for `pnpm contract` (run on its WASI build, AGENTS.md "Rules learned"); TypeScript 7 has no JS compiler API | acorn (no TypeScript), a regex over code, zod runtime introspection (no file:line) |
 | @napi-rs/keyring | 2.1.2 (2026-10-19; optionalDependency) | reads the token the Vercel CLI stored in the OS keyring (service `com.vercel.vercel-cli`), loaded lazily; any load or read failure means "unavailable" and discovery falls back to auth.json. The pinned Vercel CLI uses 1.2.0 (the same `Entry` API); its Linux default is Secret Service, then the kernel keyring | shelling out to `security`/`secret-tool`/PowerShell (three per-OS parsers) |
 | @vercel/sdk | 1.28.75 (devDependency) | only test/sdk-proof.test.ts, which proves the SDK strips `duration.cpuTimeForBilling`; not used at runtime | our own fetch + zod for billing fields |
 | fast-check | 4.11.0 (2026-11-21) | property tests: random field drift (test/drift.test.ts), money and reconciliation invariants, fix snippet quoting | hand-picked cases only |
