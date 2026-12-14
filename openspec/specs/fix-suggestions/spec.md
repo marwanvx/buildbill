@@ -21,13 +21,18 @@ When billed non-production builds have actor kind bot or coding agent, the CLI S
 - **THEN** no bot fix is suggested
 
 ### Requirement: Costly preview branches
-The CLI SHALL suggest a vercel.json `git.deploymentEnabled` object setting `false` for up to 5 branches with the most
-billed non-production CPU not already addressed by the bot fix, with their count, CPU minutes and cost. A branch that
-is "unavailable" SHALL never appear in it.
+The CLI SHALL name each project and suggest a vercel.json `git.deploymentEnabled` map setting up to 5 branches
+to `false` per project, ranked by billed non-production CPU remaining after the bot fix. Exclude "unavailable"
+and branches with a production build in that project during the window, even without billing. Show only the
+3 projects with the most CPU addressed and give each suggestion's billed build count, CPU minutes and cost.
 
 #### Scenario: Two feature branches
-- **WHEN** human preview builds on `feat-a` (3 CPU minutes) and `feat-b` (1 CPU minute) are billed
-- **THEN** the fix reads `"git": { "deploymentEnabled": { "feat-a": false, "feat-b": false } }` and addresses 4.0 CPU minutes
+- **WHEN** human preview builds on `feat-a` (3 CPU minutes) and `feat-b` (1 CPU minute) are billed for project `web`
+- **THEN** the fix names project `web`, reads `"git": { "deploymentEnabled": { "feat-a": false, "feat-b": false } }` and addresses 4.0 CPU minutes
+
+#### Scenario: A production branch is a preview branch in another project
+- **WHEN** projects `web` and `docs` both have billed human previews on `main` and only `web` has a production build on `main` in the window, with unavailable billing
+- **THEN** only the `Project "docs" vercel.json` suggestion lists `main` and counts only the `docs` previews
 
 ### Requirement: Elastic machine move
 For each machine switch selected by Vercel (elastic) to a machine with more cores, the CLI SHALL suggest the project's

@@ -53,7 +53,13 @@ export function redact(report: Report): Report {
         case "ignoreCommand":
           return { ...fix, config: { logins: fix.config.logins.map(author) } };
         case "deploymentEnabled":
-          return { ...fix, config: { branches: fix.config.branches.map(branch) } };
+          return {
+            ...fix,
+            config: {
+              project: project(fix.config.project),
+              branches: fix.config.branches.map(branch),
+            },
+          };
         case "buildMachine":
           return { ...fix, config: { ...fix.config, project: project(fix.config.project) } };
         default: {

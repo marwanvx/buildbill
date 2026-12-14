@@ -32,7 +32,7 @@ function instruction(fix: Fix): string {
     case "ignoreCommand":
       return "Add to vercel.json, or combine with your existing ignoreCommand";
     case "deploymentEnabled":
-      return "Add to vercel.json";
+      return `Project ${jsonText(fix.config.project)} vercel.json`;
     case "buildMachine":
       return `Project ${jsonText(fix.config.project)} (project settings)`;
   }

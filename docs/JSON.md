@@ -68,8 +68,8 @@ Each amount is rounded half up after summing CPU, so rounded rows can differ fro
 | `fixes[].kind` | string | `ignoreCommand`, `deploymentEnabled` or `buildMachine` |
 | `fixes[].config` | object | Inputs for this suggestion |
 | `fixes[].config.logins` | array of strings | Bot or agent commit logins for `ignoreCommand` |
-| `fixes[].config.branches` | array of strings | Up to five branch names for `deploymentEnabled` |
-| `fixes[].config.project` | string | Project name or ID for `buildMachine` |
+| `fixes[].config.branches` | array of strings | Up to five preview branches per project for `deploymentEnabled`, excluding branches with production builds in the window. Only the three projects with the most CPU addressed appear. |
+| `fixes[].config.project` | string | Project name or ID for `deploymentEnabled` and `buildMachine` |
 | `fixes[].config.machine` | string | Previous machine type for `buildMachine` |
 | `fixes[].builds` | integer | Billed builds addressed |
 | `fixes[].cpuMs` | integer | CPU addressed |
