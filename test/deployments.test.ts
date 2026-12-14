@@ -3,8 +3,9 @@ import fc from "fast-check";
 import { HttpResponse, http, type JsonBodyType } from "msw";
 import { describe, expect, test } from "vitest";
 import { z } from "zod";
+import { coverageOf } from "../src/model/build.ts";
 import { createClient } from "../src/vercel/client.ts";
-import { fetchCoverage } from "../src/vercel/deployment.ts";
+import { fetchBuilds } from "../src/vercel/deployment.ts";
 import { DeploymentListError, listDeployments } from "../src/vercel/deployments.ts";
 import { API, detailByUid, fixtureBody, useMockApi } from "./harness.ts";
 
@@ -141,10 +142,85 @@ describe("drift never crashes an item, but a bad page fails the run", () => {
   });
 });
 
-test("fetchCoverage percent-encodes a uid in the detail path", async () => {
+describe("attribution fields of a list item", () => {
+  test("the attribution fixture keeps the registered fields of each item", async () => {
+    api.use(serve({ [UNTIL]: fixtureBody("list/attribution") }));
+    const { deployments, unreadable } = await list();
+    expect(unreadable).toBe(0);
+    expect(deployments).toHaveLength(4);
+    expect(deployments[0]).toMatchObject({
+      uid: "dpl_git-github-production",
+      name: "acme-web",
+      projectId: "prj_acme_web",
+      target: "production",
+      source: "git",
+      creator: { type: "user", username: "acme", githubLogin: "acme-dev" },
+      attribution: { gitUser: { login: "acme-dev", type: "User" } },
+      gitSource: { type: "github", ref: "main" },
+    });
+    expect(deployments[1]).toMatchObject({
+      target: null,
+      gitSource: { type: "cursor-origin", ref: "cursor/fix-header-1a2b" },
+    });
+    expect(deployments[2]).toMatchObject({ source: "v0-web", creator: { type: "app" } });
+    expect(deployments[2]?.gitSource).toBeUndefined();
+    expect(deployments[3]).toMatchObject({ source: "cli", target: "staging" });
+  });
+
+  test("wrong-typed fields become unavailable and the item is still counted", async () => {
+    api.use(
+      serve({
+        [UNTIL]: {
+          deployments: [
+            {
+              uid: "dpl_drift",
+              createdAt: SINCE + 1,
+              name: 7,
+              projectId: null,
+              target: 5,
+              source: {},
+              creator: "x",
+              attribution: { gitUser: { login: null, type: "Bot" } },
+              gitSource: { type: "github", ref: 3 },
+            },
+          ],
+          pagination: { next: null },
+        },
+      }),
+    );
+    const { deployments, unreadable } = await list();
+    expect(unreadable).toBe(0);
+    expect(deployments).toEqual([
+      {
+        uid: "dpl_drift",
+        createdAt: SINCE + 1,
+        attribution: { gitUser: { type: "Bot" } },
+        gitSource: { type: "github" },
+      },
+    ]);
+  });
+
+  test("meta, emails and other unregistered keys do not travel with the item", async () => {
+    api.use(
+      serve({
+        [UNTIL]: {
+          deployments: [
+            { uid: "dpl_meta", createdAt: SINCE + 1, meta: { githubCommitRef: "main" }, team: {} },
+          ],
+          pagination: { next: null },
+        },
+      }),
+    );
+    const [only] = (await list()).deployments;
+    expect(Object.keys(only ?? {})).not.toContain("meta");
+    expect(Object.keys(only ?? {})).not.toContain("team");
+  });
+});
+
+test("fetchBuilds percent-encodes a uid in the detail path", async () => {
   api.use(http.get(`${API}/v13/deployments/*`, () => HttpResponse.json({})));
   const client = createClient({ token: "t", baseUrl: API, sleep: async () => {} });
-  await fetchCoverage({ client, deployments: [{ uid: "a/b c?d" }] });
+  await fetchBuilds({ client, deployments: [{ uid: "a/b c?d", createdAt: 0 }] });
   expect(api.seen().map((s) => s.url)).toEqual([`${API}/v13/deployments/a%2Fb%20c%3Fd`]);
 });
 
@@ -170,10 +246,11 @@ describe("Coverage: billing + unavailable === total", () => {
       fc.asyncProperty(
         fc.array(fc.constantFrom(...names, "gone", "boom"), { maxLength: 12 }),
         async (mix) => {
-          const result = await fetchCoverage({
+          const builds = await fetchBuilds({
             client,
-            deployments: mix.map((n) => ({ uid: `dpl_${n}` })),
+            deployments: mix.map((n, i) => ({ uid: `dpl_${n}`, createdAt: i })),
           });
+          const result = coverageOf(builds);
           expect(result).toEqual({
             total: mix.length,
             withBilling: mix.filter(hasBilling).length,

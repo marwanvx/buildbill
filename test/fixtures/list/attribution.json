@@ -1,0 +1,141 @@
+{
+  "source": "openapi:vercel-spec.json#GET /v7/deployments 200 (every required property with its schema example; Pagination requires count, next, prev; attribution, creator, gitSource, source and target use the Deployment item schema's enum values and property names, gitSource variants github and cursor-origin, a null target (a preview), and items without gitSource or attribution; free-text values such as logins are placeholders). Deployment values ported from vercel-cli:cli/test/unit/commands/list/index.test.ts (linkedDeployment, pagination bodies) and vercel-cli:cli/test/mocks/deployment.ts (useDeployment). uid dpl_<name> is the detail body test/fixtures/inspect/<name>.json",
+  "body": {
+    "deployments": [
+      {
+        "uid": "dpl_git-github-production",
+        "id": "dpl_git-github-production",
+        "name": "acme-web",
+        "url": "acme-web-4f2k9x1-acme.vercel.app",
+        "created": 1584722100000,
+        "createdAt": 1584722100000,
+        "readyState": "READY",
+        "target": "production",
+        "source": "git",
+        "type": "LAMBDAS",
+        "creator": {
+          "uid": "user_1",
+          "username": "acme",
+          "githubLogin": "acme-dev",
+          "type": "user"
+        },
+        "attribution": {
+          "gitUser": {
+            "id": 1234,
+            "login": "acme-dev",
+            "type": "User"
+          }
+        },
+        "gitSource": {
+          "type": "github",
+          "org": "acme",
+          "repo": "acme-web",
+          "repoId": 5678,
+          "ref": "main",
+          "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "inspectorUrl": "https://vercel.com/acme/acme-web/dpl_git-github-production",
+        "ownerId": "team_LLHUOMOoDlqOp8wPE4kFo9pE",
+        "projectId": "prj_acme_web",
+        "team": {
+          "id": "team_LLHUOMOoDlqOp8wPE4kFo9pE",
+          "name": "acme",
+          "slug": "acme"
+        }
+      },
+      {
+        "uid": "dpl_cursor-origin-preview",
+        "id": "dpl_cursor-origin-preview",
+        "name": "acme-web",
+        "url": "acme-web-4f2k9x1-acme.vercel.app",
+        "created": 1584722090000,
+        "createdAt": 1584722090000,
+        "readyState": "READY",
+        "target": null,
+        "source": "git",
+        "type": "LAMBDAS",
+        "creator": {
+          "uid": "user_2",
+          "username": "cursor-agent",
+          "type": "integration"
+        },
+        "attribution": {
+          "gitUser": {
+            "id": "u_9",
+            "login": "cursoragent",
+            "type": "Bot"
+          }
+        },
+        "gitSource": {
+          "type": "cursor-origin",
+          "owner": "acme",
+          "repo": "acme-web",
+          "repoId": "r_1",
+          "ref": "cursor/fix-header-1a2b",
+          "sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        "inspectorUrl": "https://vercel.com/acme/acme-web/dpl_cursor-origin-preview",
+        "ownerId": "team_LLHUOMOoDlqOp8wPE4kFo9pE",
+        "projectId": "prj_acme_web",
+        "team": {
+          "id": "team_LLHUOMOoDlqOp8wPE4kFo9pE",
+          "name": "acme",
+          "slug": "acme"
+        }
+      },
+      {
+        "uid": "dpl_v0-web-no-billing",
+        "id": "dpl_v0-web-no-billing",
+        "name": "acme-web",
+        "url": "acme-web-4f2k9x1-acme.vercel.app",
+        "created": 1584722080000,
+        "createdAt": 1584722080000,
+        "readyState": "ERROR",
+        "target": null,
+        "source": "v0-web",
+        "type": "LAMBDAS",
+        "creator": {
+          "uid": "user_3",
+          "type": "app"
+        },
+        "inspectorUrl": "https://vercel.com/acme/acme-web/dpl_v0-web-no-billing",
+        "ownerId": "team_LLHUOMOoDlqOp8wPE4kFo9pE",
+        "projectId": "prj_acme_web",
+        "team": {
+          "id": "team_LLHUOMOoDlqOp8wPE4kFo9pE",
+          "name": "acme",
+          "slug": "acme"
+        }
+      },
+      {
+        "uid": "dpl_cli-staging-minimal",
+        "id": "dpl_cli-staging-minimal",
+        "name": "acme-web",
+        "url": "acme-web-4f2k9x1-acme.vercel.app",
+        "created": 1584722070000,
+        "createdAt": 1584722070000,
+        "readyState": "READY",
+        "target": "staging",
+        "source": "cli",
+        "type": "LAMBDAS",
+        "creator": {
+          "uid": "user_1",
+          "username": "acme"
+        },
+        "inspectorUrl": "https://vercel.com/acme/acme-web/dpl_cli-staging-minimal",
+        "ownerId": "team_LLHUOMOoDlqOp8wPE4kFo9pE",
+        "projectId": "prj_acme_web",
+        "team": {
+          "id": "team_LLHUOMOoDlqOp8wPE4kFo9pE",
+          "name": "acme",
+          "slug": "acme"
+        }
+      }
+    ],
+    "pagination": {
+      "count": 4,
+      "next": null,
+      "prev": null
+    }
+  }
+}

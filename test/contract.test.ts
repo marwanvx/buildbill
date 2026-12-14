@@ -84,6 +84,25 @@ test("planted field under an array: exits non-zero naming the field", async () =
   expect(r.out).toContain(`registry entry "deployments.nope" is not in its source ${OPENAPI}`);
 });
 
+test("a path through a oneOf (gitSource variants) resolves when any variant has it, and a planted one fails", async () => {
+  const ok = await contract({
+    "src/vercel/fields.ts": registry(
+      { path: "deployments.gitSource.ref", source: OPENAPI, get: LIST },
+      { path: "deployments.gitSource.type", source: OPENAPI, get: LIST },
+    ),
+  });
+  expect(ok).toMatchObject({ code: 0, out: expect.stringContaining("contract ok") });
+  const bad = await contract({
+    "src/vercel/fields.ts": registry({
+      path: "deployments.gitSource.nope",
+      source: OPENAPI,
+      get: LIST,
+    }),
+  });
+  expect(bad.code).toBe(1);
+  expect(bad.out).toContain(`registry entry "deployments.gitSource.nope" is not in its source`);
+});
+
 test("registry entry missing from a CLI source: exits non-zero naming entry and source", async () => {
   const cli = "vercel-cli:cli/src/commands/inspect/index.ts";
   const r = await contract({

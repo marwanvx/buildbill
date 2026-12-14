@@ -1,0 +1,10 @@
+{
+  "source": "openapi:vercel-spec.json#GET /v13/deployments/{idOrUrl} 200 (readyState from its enum, ready as a number, duration.timeForBilling and resourceConfig.buildMachine as the schema types them; duration.cpuTimeForBilling is absent from the spec and follows vercel-cli:cli/src/commands/inspect/index.ts and the changelog identity cpuTimeForBilling = timeForBilling x cores, as vercel-cli:cli/test/unit/commands/inspect/index.test.ts asserts for 60,000 ms x 12 cores)",
+  "body": {
+    "readyState": "READY",
+    "ready": 1584722110000,
+    "duration": {
+      "timeForBilling": 60000
+    }
+  }
+}
