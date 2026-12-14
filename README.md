@@ -1,5 +1,11 @@
 # buildbill
 
+[![CI](https://img.shields.io/github/actions/workflow/status/marwanvx/buildbill/ci.yml?branch=main&label=CI)](https://github.com/marwanvx/buildbill/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/buildbill)](https://www.npmjs.com/package/buildbill)
+[![MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/marwanvx/buildbill/blob/main/LICENSE)
+
+[![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/W4Y52BT776)
+
 **See which branches, people, bots and coding agents spent your team's Vercel build minutes.**
 
 Vercel bills builds in CPU minutes: billable build time multiplied by the vCPUs of the build machine. The Usage page
@@ -184,6 +190,12 @@ The flags combine, for example `npx buildbill --json --redact --card out.png`. R
 Bug reports, invoice comparisons and pull requests are welcome. See [CONTRIBUTING.md](https://github.com/marwanvx/buildbill/blob/main/CONTRIBUTING.md)
 to learn how buildbill stays accurate without a live Vercel account, and [SECURITY.md](https://github.com/marwanvx/buildbill/blob/main/SECURITY.md)
 for reporting vulnerabilities.
+
+## Support
+
+If buildbill saves you money, [star the repository](https://github.com/marwanvx/buildbill) or buy me a coffee:
+
+[![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/W4Y52BT776)
 
 ## License
 
