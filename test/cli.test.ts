@@ -1,9 +1,10 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { HttpResponse, http } from "msw";
 import { afterEach, describe, expect, test } from "vitest";
 import pkg from "../package.json" with { type: "json" };
 import { NO_TOKEN_HINT } from "../src/vercel/auth.ts";
-import { API, run, tempMachine, useMockApi, whoamiOk } from "./harness.ts";
+import { API, listEmpty, listPage, run, tempMachine, useMockApi, whoamiOk } from "./harness.ts";
 
 const api = useMockApi();
 const machines: ReturnType<typeof tempMachine>[] = [];
@@ -33,12 +34,14 @@ test("--version and --help exit 0 without a token", async () => {
   expect(help.stdout).toMatchInlineSnapshot(`
     "Usage: buildbill [options]
 
-    Shows where a Vercel team's Build CPU bill went (beta: this version only checks that you are signed in).
+    Shows where a Vercel team's Build CPU bill went (beta: this version only counts deployments).
 
     Options:
-      --api <url>  Vercel API base URL, for testing against a mock
-      --version    Print the version
-      --help       Print this help
+      --since <date>  First UTC day of the billing window, YYYY-MM-DD (default: 30 days before now)
+      --until <date>  Last UTC day of the billing window, inclusive, YYYY-MM-DD (default: now)
+      --api <url>     Vercel API base URL, for testing against a mock
+      --version       Print the version
+      --help          Print this help
 
     The token comes from VERCEL_TOKEN or from \`vercel login\`. It is never accepted as a flag.
     "
@@ -65,25 +68,81 @@ describe("no token", () => {
 
 describe("with a token", () => {
   test("the token VERCEL_TOKEN holds reaches the mock API and the success line prints", async () => {
-    api.use(whoamiOk);
-    const r = await run(["--api", API], machine({ VERCEL_TOKEN: "env-token" }).auth);
+    api.use(whoamiOk, listEmpty);
+    const now = Date.UTC(2020, 3, 1, 12);
+    const r = await run(
+      ["--api", API],
+      machine({ VERCEL_TOKEN: "env-token" }).auth,
+      undefined,
+      () => now,
+    );
     expect(r).toMatchObject({ code: 0, stderr: "" });
     expect(r.stdout).toMatchInlineSnapshot(`
-      "buildbill 1.2.3 (beta): signed in as jdoe; reports arrive in the next milestone.
+      "buildbill 1.2.3 (beta): 0 deployments from 2020-03-02 to 2020-04-01 (UTC).
       "
     `);
     expect(api.seen()).toEqual([
       { method: "GET", url: `${API}/v2/user`, authorization: "Bearer env-token" },
+      {
+        method: "GET",
+        url: `${API}/v7/deployments?limit=100&since=${now - 30 * 86_400_000}&until=${now}`,
+        authorization: "Bearer env-token",
+      },
     ]);
   });
 
   test("the token the Vercel CLI stored in auth.json reaches the mock API", async () => {
-    api.use(whoamiOk);
+    api.use(whoamiOk, listEmpty);
     const m = machine();
     m.writeAuthJson({ token: "file-token" });
     const r = await run(["--api", API], m.auth);
     expect(r.code).toBe(0);
-    expect(api.seen().map((s) => s.authorization)).toEqual(["Bearer file-token"]);
+    expect(api.seen().map((s) => s.authorization)).toEqual([
+      "Bearer file-token",
+      "Bearer file-token",
+    ]);
+  });
+});
+
+describe("billing window", () => {
+  test("--since and --until are UTC days, both inclusive, and filter by createdAt", async () => {
+    // before-window holds a deployment on 2020-03-20 and one in February 2020, which is not counted
+    api.use(whoamiOk, listPage("list/before-window"));
+    const r = await run(
+      ["--api", API, "--since", "2020-03-20", "--until", "2020-03-20"],
+      machine({ VERCEL_TOKEN: "t" }).auth,
+    );
+    expect(r).toMatchObject({ code: 0, stderr: "" });
+    expect(r.stdout).toBe(
+      "buildbill 1.2.3 (beta): 1 deployments from 2020-03-20 to 2020-03-20 (UTC).\n",
+    );
+    expect(api.seen().map((s) => s.url)).toEqual([
+      `${API}/v2/user`,
+      `${API}/v7/deployments?limit=100&since=${Date.UTC(2020, 2, 20)}&until=${Date.UTC(2020, 2, 21) - 1}`,
+    ]);
+  });
+
+  test("a list page that fails exits 1 with the status", async () => {
+    api.use(
+      whoamiOk,
+      http.get(`${API}/v7/deployments`, () => new HttpResponse(null, { status: 403 })),
+    );
+    const r = await run(["--api", API], machine({ VERCEL_TOKEN: "t" }).auth);
+    expect(r).toMatchObject({ code: 1, stdout: "" });
+    expect(r.stderr).toContain("HTTP 403");
+  });
+
+  test.each([
+    ["--since is not a date", ["--since", "yesterday"]],
+    ["--until is not a date", ["--until", "2020-3-1"]],
+    ["--since is a day that does not exist", ["--since", "2020-02-30"]],
+    ["--since is after --until", ["--since", "2020-03-02", "--until", "2020-03-01"]],
+    ["--since is after the default until (now)", ["--since", "2999-01-01"]],
+  ])("Invalid window: %s exits 2 with usage and makes no request", async (_name, argv) => {
+    const r = await run(["--api", API, ...argv], machine({ VERCEL_TOKEN: "t" }).auth);
+    expect(r).toMatchObject({ code: 2, stdout: "" });
+    expect(r.stderr).toContain("Usage: buildbill");
+    expect(api.seen()).toEqual([]);
   });
 });
 

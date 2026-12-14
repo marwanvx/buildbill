@@ -1,7 +1,9 @@
 import { parseArgs } from "node:util";
 import { type AuthDeps, discoverToken } from "../vercel/auth.ts";
 import { type ClientOptions, createClient, VercelApiError } from "../vercel/client.ts";
+import { DeploymentListError, listDeployments } from "../vercel/deployments.ts";
 import { fetchUsername } from "../vercel/user.ts";
+import { resolveWindow, utcDay } from "./window.ts";
 
 export interface CliDeps {
   version: string;
@@ -10,16 +12,20 @@ export interface CliDeps {
   auth: AuthDeps;
   /** test seams of the HTTP client: no real sleeping or waiting */
   client?: Pick<ClientOptions, "sleep" | "timeoutMs" | "retries">;
+  /** milliseconds since the epoch; tests fix the default window */
+  now?: () => number;
 }
 
 const USAGE = `Usage: buildbill [options]
 
-Shows where a Vercel team's Build CPU bill went (beta: this version only checks that you are signed in).
+Shows where a Vercel team's Build CPU bill went (beta: this version only counts deployments).
 
 Options:
-  --api <url>  Vercel API base URL, for testing against a mock
-  --version    Print the version
-  --help       Print this help
+  --since <date>  First UTC day of the billing window, YYYY-MM-DD (default: 30 days before now)
+  --until <date>  Last UTC day of the billing window, inclusive, YYYY-MM-DD (default: now)
+  --api <url>     Vercel API base URL, for testing against a mock
+  --version       Print the version
+  --help          Print this help
 
 The token comes from VERCEL_TOKEN or from \`vercel login\`. It is never accepted as a flag.
 `;
@@ -59,6 +65,8 @@ function parseFlags(argv: readonly string[]) {
         help: { type: "boolean" },
         version: { type: "boolean" },
         api: { type: "string" },
+        since: { type: "string" },
+        until: { type: "string" },
         // declared only to refuse it with a clear message
         token: { type: "string" },
       },
@@ -98,6 +106,17 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
     return 2;
   }
 
+  const window = resolveWindow(
+    { since: values.since, until: values.until },
+    (deps.now ?? Date.now)(),
+  );
+  if (window === undefined) {
+    deps.stderr(
+      `buildbill: --since and --until need a YYYY-MM-DD date, and --since must not be after --until\n\n${USAGE}`,
+    );
+    return 2;
+  }
+
   const found = await discoverToken(deps.auth);
   if (found.kind === "none") {
     deps.stderr(`buildbill: no Vercel token found. ${found.hint}\n`);
@@ -114,14 +133,25 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
     ...deps.client,
   });
   try {
-    const username = await fetchUsername(client);
-    const who =
-      username === undefined ? "signed in (username unavailable)" : `signed in as ${username}`;
+    // The team scope of task 2.3 comes from this call (user.defaultTeamId).
+    await fetchUsername(client);
+    const list = await listDeployments({
+      client,
+      sinceMs: window.sinceMs,
+      untilMs: window.untilMs,
+      sleep: deps.client?.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms))),
+    });
     deps.stdout(
-      `buildbill ${deps.version} (beta): ${who}; reports arrive in the next milestone.\n`,
+      `buildbill ${deps.version} (beta): ${list.deployments.length} deployments from ${utcDay(window.sinceMs)} to ${utcDay(window.untilMs)} (UTC).\n`,
     );
     return 0;
   } catch (err) {
+    if (err instanceof DeploymentListError) {
+      deps.stderr(
+        "buildbill: Vercel's deployment list had an unexpected shape; try again later.\n",
+      );
+      return 1;
+    }
     // Only the error class name, as a stack or message of an unknown error is not known to be token-free.
     deps.stderr(
       `buildbill: ${err instanceof VercelApiError ? describe(err) : `unexpected error (${err instanceof Error ? err.name : "unknown"})`}\n`,

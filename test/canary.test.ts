@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { delay, HttpResponse, http } from "msw";
 import { afterEach, describe, expect, test } from "vitest";
-import { API, run, tempMachine, useMockApi, whoamiOk } from "./harness.ts";
+import { API, listEmpty, run, tempMachine, useMockApi, whoamiOk } from "./harness.ts";
 
 // Spec safe-access "Canary token": every command and error path, no output contains the token.
 const CANARY = `bb_canary_${randomUUID()}`;
@@ -101,6 +101,7 @@ const cases: Case[] = [
 
 describe.each(Object.entries(sources))("token from %s", (_source, machine) => {
   test.each(cases)("$name: exit code, and the canary appears nowhere", async (c) => {
+    api.use(listEmpty);
     if (c.handler) api.use(c.handler);
     const r = await run(c.argv, machine().auth, c.client);
     expect(r.code).toBe(c.code);
@@ -112,9 +113,12 @@ describe.each(Object.entries(sources))("token from %s", (_source, machine) => {
   });
 
   test("success: the mock saw the token as a Bearer header", async () => {
-    api.use(whoamiOk);
+    api.use(whoamiOk, listEmpty);
     await run(["--api", API], machine().auth);
-    expect(api.seen().map((s) => s.authorization)).toEqual([`Bearer ${CANARY}`]);
+    expect(api.seen().map((s) => s.authorization)).toEqual([
+      `Bearer ${CANARY}`,
+      `Bearer ${CANARY}`,
+    ]);
   });
 });
 
