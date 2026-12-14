@@ -1,0 +1,8 @@
+# knip's oxc-parser native binary needs AVX2; the WASI build (installed via wasm32) runs anywhere.
+supportedArchitectures:
+  cpu: [current, wasm32]
+# its version follows the oxc-parser that knip pulls in, not npm latest
+updateConfig:
+  ignoreDependencies: ["@oxc-parser/binding-wasm32-wasi"]
+# lets `VAR=value cmd` scripts run on Windows too
+shellEmulator: true
