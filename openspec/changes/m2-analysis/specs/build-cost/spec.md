@@ -37,8 +37,8 @@ The CLI SHALL print the window's total billed CPU minutes and cost on the line a
 many builds it covers ("2 of 3 builds had billing data").
 
 #### Scenario: Mixed coverage total
-- **WHEN** the window holds the golden build, a second build with `cpuTimeForBilling` 60,000 and one without billing data
-- **THEN** the total reads 13.0 CPU minutes for 2 of 3 builds, and exits 0
+- **WHEN** the window holds the golden build, the `server-cpu-value-only` build with `cpuTimeForBilling` 120,000 and one without billing data
+- **THEN** the total reads 14.0 CPU minutes for 2 of 3 builds, and exits 0
 
 #### Scenario: Nothing billed
 - **WHEN** no deployment in the window has billing data

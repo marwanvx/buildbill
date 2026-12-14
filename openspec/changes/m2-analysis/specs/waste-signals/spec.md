@@ -32,9 +32,9 @@ change of `purchaseType` or `cores`: the project, the date, from and to (as the 
 and whether the new machine's `machineSelectionType` is `elastic`. Builds without machine data are skipped, never
 assumed unchanged.
 
-#### Scenario: Elastic move to turbo
-- **WHEN** a project's builds use `standard` 4 cores and then `turbo` 30 cores with `machineSelectionType` `elastic`
-- **THEN** the output shows one switch for that project, from standard to turbo, marked as selected by Vercel
+#### Scenario: Elastic move to enhanced
+- **WHEN** a project's builds use `standard` 4 cores and then `enhanced` 12 cores with `machineSelectionType` `elastic`
+- **THEN** the output shows one switch for that project, from standard (4 cores) to enhanced (12 cores), marked as selected by Vercel
 
 #### Scenario: Same machine
 - **WHEN** every build of a project uses the same machine

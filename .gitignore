@@ -1,6 +1,7 @@
 node_modules/
 dist/
 coverage/
+.vitest/
 .DS_Store
 .claude/settings.local.json
 # raw oracle downloads (tools/oracle/manifest.json with sha256 is committed; files are fetched)

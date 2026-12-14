@@ -61,3 +61,6 @@ Plan and requirements: `openspec/` (`openspec list`, `openspec show <change>`).
 - vitest needs `vitest.config.ts` excluding `tools/oracle/cache`, which holds the fetched Vercel CLI tests (they fail to import).
 - tsdown `attw` fails a bin-only package with "Package has no types", so it stays off; Biome 2 also formats .md, so
   biome.json excludes `**/*.md`.
+- TypeScript 7 ships no `tsserver.js`. The typescript-lsp plugin's `typescript-language-server` falls back to TypeScript 6 installed next to it (bun global).
+- Vitest's `.vitest/` cache must stay ignored by Biome and Git so repeated CI runs stay clean.
+- The CLI 1,000-deployment tests need an explicit 30 s timeout under taskset load.

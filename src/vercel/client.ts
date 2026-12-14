@@ -18,7 +18,7 @@ export type ClientOptions = {
   retries?: number;
 } & ({ teamId?: string; slug?: never } | { slug?: string; teamId?: never });
 
-export type VercelErrorKind = "http" | "timeout" | "network" | "invalid-json" | "method" | "path";
+type VercelErrorKind = "http" | "timeout" | "network" | "invalid-json" | "method" | "path";
 
 // Only the method, path (no query) and status: never the token, headers, URL or response body.
 export class VercelApiError extends Error {

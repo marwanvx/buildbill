@@ -1,9 +1,9 @@
-import type { Build } from "../model/build.ts";
+import { type BilledBuild, type Build, isBilled, type Machine } from "../model/build.ts";
 import { type CpuMs, type MicroUsd, microUsd, sumCpuMs } from "../model/money.ts";
+import { addToGroup } from "./group.ts";
 
 export type WasteSignal = { count: number; cpuMs: CpuMs; microUsd: MicroUsd; uids: string[] };
 
-type Machine = { purchaseType: string; cores: number };
 export type MachineSwitch = {
   project: string;
   projectKey: string;
@@ -13,12 +13,6 @@ export type MachineSwitch = {
   to: Machine;
   elastic: boolean;
 };
-
-type BilledBuild = Build & { charge: { kind: "billed" } };
-
-function isBilled(b: Build): b is BilledBuild {
-  return b.charge.kind === "billed";
-}
 
 function signalOf(builds: readonly BilledBuild[]): WasteSignal {
   const cpu = sumCpuMs(builds.map((b) => b.charge.cpuMs));
@@ -38,6 +32,12 @@ function projectKey(b: Build): string | undefined {
   return b.projectId ?? b.name;
 }
 
+function branchKey(b: Build): string | undefined {
+  const project = projectKey(b);
+  const branch = b.gitSource?.ref;
+  return project === undefined || !branch ? undefined : `${project}\u0000${branch}`;
+}
+
 export function failedOrCanceled(builds: readonly Build[]): WasteSignal {
   return signalOf(
     builds.filter(isBilled).filter((b) => b.readyState === "ERROR" || b.readyState === "CANCELED"),
@@ -48,20 +48,15 @@ export function failedOrCanceled(builds: readonly Build[]): WasteSignal {
 export function superseded(builds: readonly Build[]): WasteSignal {
   const created = new Map<string, number[]>();
   for (const b of builds) {
-    const key = projectKey(b);
-    const branch = b.gitSource?.ref;
-    if (key === undefined || !branch) continue;
-    const group = `${key}\u0000${branch}`;
-    created.set(group, [...(created.get(group) ?? []), b.createdAt]);
+    const key = branchKey(b);
+    if (key !== undefined) addToGroup(created, key, b.createdAt);
   }
   for (const times of created.values()) times.sort((a, b) => a - b);
 
   const hit = builds.filter(isBilled).filter((a) => {
-    const key = projectKey(a);
-    const branch = a.gitSource?.ref;
-    if (key === undefined || !branch || a.target === "production" || a.ready === undefined)
-      return false;
-    const times = created.get(`${key}\u0000${branch}`) ?? [];
+    const key = branchKey(a);
+    if (key === undefined || a.target === "production" || a.ready === undefined) return false;
+    const times = created.get(key) ?? [];
     // first createdAt strictly after A's: binary search
     let lo = 0;
     let hi = times.length;
@@ -79,9 +74,7 @@ export function machineSwitches(builds: readonly Build[]): MachineSwitch[] {
   const perProject = new Map<string, Build[]>();
   for (const b of builds) {
     const key = projectKey(b);
-    if (key === undefined || b.machine?.purchaseType === undefined || b.machine.cores === undefined)
-      continue;
-    perProject.set(key, [...(perProject.get(key) ?? []), b]);
+    if (key !== undefined && b.machine !== undefined) addToGroup(perProject, key, b);
   }
   const switches: MachineSwitch[] = [];
   for (const key of [...perProject.keys()].sort()) {

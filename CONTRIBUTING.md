@@ -6,4 +6,4 @@
 4. Fixtures: every file under `test/fixtures/` is JSON `{"source": "<manifest entry name>[#anchor]", "body": <response>}`, where
    `source` is the `name` of an entry in `tools/oracle/manifest.json`, optionally followed by `#` and the name of the test
    or section it was ported from, or else a URL; `pnpm contract` fails on any other fixture.
-5. Bugs about wrong totals: attach `buildbill --json --redact` output and what your Vercel invoice says.
+5. Bugs about wrong totals: share the billing window, coverage, estimated total and corresponding invoice amount. Remove identifying details before sharing output.

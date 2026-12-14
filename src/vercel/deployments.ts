@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Attribution } from "../model/build.ts";
+import { type Attribution, type Build, targetSchema } from "../model/build.ts";
 import type { Client } from "./client.ts";
 import { num, str } from "./lenient.ts";
 
@@ -14,7 +14,7 @@ const page = z.looseObject({
         createdAt: num,
         name: str,
         projectId: str,
-        target: z.string().nullable().optional().catch(undefined),
+        target: targetSchema.optional().catch(undefined),
         source: str,
         creator: z
           .looseObject({ type: str, username: str, githubLogin: str })
@@ -36,8 +36,8 @@ const page = z.looseObject({
 // A uid ends up in a request path: "..", "a/b" or "a?b" must not be able to reach another endpoint.
 const UID = /^[A-Za-z0-9_-]+$/;
 
-export type ListedDeployment = { uid: string; createdAt: number } & Attribution;
-export type DeploymentList = { deployments: ListedDeployment[]; unreadable: number };
+export type ListedDeployment = Pick<Build, "uid" | "createdAt"> & Attribution;
+type DeploymentList = { deployments: ListedDeployment[]; unreadable: number };
 
 export class DeploymentListError extends Error {
   constructor() {

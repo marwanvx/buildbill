@@ -1,6 +1,6 @@
 const DAY_MS = 86_400_000;
 
-export type Window = { sinceMs: number; untilMs: number };
+type Window = { sinceMs: number; untilMs: number };
 
 function parseDay(text: string): number | undefined {
   const ms = Date.parse(`${text}T00:00:00Z`);
@@ -26,8 +26,4 @@ export function resolveWindow(
   const untilMs = untilDay === undefined ? nowMs : untilDay + DAY_MS - 1;
   const sinceMs = sinceDay ?? untilMs - 30 * DAY_MS;
   return sinceMs > untilMs ? undefined : { sinceMs, untilMs };
-}
-
-export function utcDay(ms: number): string {
-  return new Date(ms).toISOString().slice(0, 10);
 }

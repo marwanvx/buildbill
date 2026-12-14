@@ -1,9 +1,10 @@
-import type { Breakdowns, Row } from "../analysis/breakdown.ts";
+import type { BreakdownName, Breakdowns, Row } from "../analysis/breakdown.ts";
 import type { MachineSwitch, WasteSignal } from "../analysis/signals.ts";
+import { machineLabel } from "../model/build.ts";
 import { PRICE_MICRO_USD_PER_CPU_MINUTE } from "../model/money.ts";
-import { formatCpuMinutes, formatDollars, formatInteger } from "./text.ts";
+import { count, formatCpuMinutes, formatDollars, formatInteger, utcDay } from "./text.ts";
 
-export type Report = {
+type Report = {
   /** every counted build, also the ones without billing data */
   builds: number;
   breakdowns: Breakdowns;
@@ -15,14 +16,13 @@ export type Report = {
 const MAX_SWITCHES = 10;
 // price is under one dollar: 3,500 micro-dollars is "$0.0035"
 const PRICE = `$0.${String(PRICE_MICRO_USD_PER_CPU_MINUTE).padStart(6, "0").replace(/0+$/, "")}`;
-const builds = (n: number) => `${formatInteger(n)} ${n === 1 ? "build" : "builds"}`;
+const builds = (n: number) => count(n, "build", "builds");
 // branch and author names come from the API: control characters (terminal escapes) never reach the screen
 const clean = (s: string) => s.replace(/\p{Cc}/gu, "?");
 const money = (r: Pick<Row, "cpuMs" | "microUsd">) =>
   `${formatCpuMinutes(r.cpuMs)} CPU minutes, ${formatDollars(r.microUsd)}`;
-const machine = (m: MachineSwitch["from"]) => `${clean(m.purchaseType)}, ${m.cores} vCPU`;
 
-function table(title: string, rows: readonly Row[], total: Breakdowns["total"]): string[] {
+function table(title: BreakdownName, rows: readonly Row[], total: Breakdowns["total"]): string[] {
   const lines = [
     ...rows.map((r) => ({ label: r.kind === "key" ? clean(r.label) : r.label, r })),
     { label: "Total", r: total },
@@ -38,8 +38,8 @@ function table(title: string, rows: readonly Row[], total: Breakdowns["total"]):
 const signal = (label: string, s: WasteSignal) => `  ${label}: ${builds(s.count)}, ${money(s)}`;
 
 function switchLine(s: MachineSwitch): string {
-  const day = new Date(s.at).toISOString().slice(0, 10);
-  return `  ${clean(s.project)}, ${day}: ${machine(s.from)} to ${machine(s.to)}${s.elastic ? " (selected by Vercel)" : ""}`;
+  const day = utcDay(s.at);
+  return `  ${clean(s.project)}, ${day}: ${clean(machineLabel(s.from))} to ${clean(machineLabel(s.to))}${s.elastic ? " (selected by Vercel)" : ""}`;
 }
 
 /** The lines after the coverage line. Plain text. */
