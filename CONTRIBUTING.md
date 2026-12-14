@@ -7,3 +7,12 @@
    `source` is the `name` of an entry in `tools/oracle/manifest.json`, optionally followed by `#` and the name of the test
    or section it was ported from, or else a URL; `pnpm contract` fails on any other fixture.
 5. Bugs about wrong totals: share the billing window, coverage, estimated total and corresponding invoice amount. Remove identifying details before sharing output.
+
+## CI
+
+PRs and pushes to main run tests, build with publint, and install and smoke-test the packed CLI on
+Ubuntu, macOS and Windows with Node 22, 24 and 26. CI runs typecheck, lint, contract, knip and outdated
+once. Keep these steps in sync with `pnpm ci:all`. Each runner verifies the pinned oracle files even on cache hits.
+
+PRs changing only root `*.md` files or files under `openspec/`, `.claude/` or `.agents/` report all nine
+checks on Linux and skip the work inside them. Changes under `docs/` run everything because tests read those files.

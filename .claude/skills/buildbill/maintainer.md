@@ -9,9 +9,9 @@
 - Next work: roadmap.md and `openspec list`. Per task: brief one fresh agent, check, PR with auto-merge
   (`gh pr create --title "<conventional commit>" --body ...` + `gh pr merge --auto --squash --delete-branch`; `--fill`
   titles a branch with a merge commit by its name, and that title becomes the squash commit on main). main is protected: no direct pushes, even for admins.
-  Required checks: the 9 `ci (<os>, node <n>)` jobs. A PR touching only root *.md, openspec/, .claude/ or .agents/
-  passes them in seconds (ci.yml skips the steps, never the job); docs/ always runs the full CI. Add each new CI job with
-  `gh api -X PUT repos/marwanvx/buildbill/branches/main/protection` (keep the existing settings in the payload).
+  All nine `ci (<os>, node <n>)` contexts from [CI](../../../CONTRIBUTING.md#ci) are required. Shared checks
+  run in the required Ubuntu Node 24 job. Preparation failures fail the matrix, so no extra context is needed.
+  Coordinate any context changes with the lead and preserve the other protection settings.
 - main requires branches up to date: parallel PRs turn BEHIND after each merge; `gh pr update-branch <n>` (a merge
   commit, no force-push) and the auto-merge proceeds. Two PRs ticking adjacent tasks.md lines conflict: merge and tick both.
 - Stacked PRs: auto-merge only on a PR whose base is already on main, else the top PR merges first and swallows its
