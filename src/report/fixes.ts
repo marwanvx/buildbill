@@ -48,8 +48,10 @@ export function renderFixes(fixes: readonly Fix[]): string[] {
 }
 
 function jsonText(value: object | string): string {
-  return JSON.stringify(value).replace(
-    /\p{Cc}/gu,
-    (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`,
+  return JSON.stringify(value).replace(/[\p{Cc}\p{Cf}]/gu, (c) =>
+    c
+      .split("")
+      .map((unit) => `\\u${unit.charCodeAt(0).toString(16).padStart(4, "0")}`)
+      .join(""),
   );
 }
