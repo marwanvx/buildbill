@@ -84,6 +84,11 @@ test("card text shows only aggregates even with unredacted names and deployment 
   });
 });
 
+test("demo cards label sample data beside beta", async () => {
+  const report = reportOf(await reportInput());
+  expect(renderer.cardText(report, true).brand).toBe("buildbill beta · Sample data");
+});
+
 test("missing billing data does not become a zero estimate", async () => {
   const input = await reportInput();
   const builds = input.builds.filter((b) => b.charge.kind === "unavailable");

@@ -18,7 +18,7 @@ const actors = {
 } satisfies Record<ActorKind, { label: string; color: string }>;
 
 // Only fixed labels and formatted numbers enter the markup, even for an unredacted report.
-export function cardText(report: Report) {
+export function cardText(report: Report, demo = false) {
   const { window, total, coverage, breakdowns, machineSwitches } = report;
   const rows = breakdowns.find((b) => b.name === "actor")?.rows;
   return {
@@ -46,12 +46,12 @@ export function cardText(report: Report) {
         label: machineSwitches.length === 1 ? "machine switch" : "machine switches",
       },
     ],
-    brand: "buildbill beta",
+    brand: demo ? "buildbill beta · Sample data" : "buildbill beta",
     disclaimer,
   };
 }
 
-export async function renderCard(report: Report): Promise<Buffer> {
+export async function renderCard(report: Report, demo = false): Promise<Buffer> {
   const { Renderer } = await import("@takumi-rs/core");
   const renderer = new Renderer();
   await renderer.registerFont({
@@ -61,7 +61,7 @@ export async function renderCard(report: Report): Promise<Buffer> {
     style: "normal",
   });
 
-  const card = cardText(report);
+  const card = cardText(report, demo);
   const div = (style: string, ...children: string[]) =>
     `<div style="display:flex;box-sizing:border-box;${style}">${children.join("")}</div>`;
   const markup = div(

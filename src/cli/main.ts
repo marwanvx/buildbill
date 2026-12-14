@@ -297,7 +297,7 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
     if (values.card !== undefined) {
       let step: "render" | "write" = "render";
       try {
-        const png = await renderCard(report);
+        const png = await renderCard(report, values.demo);
         step = "write";
         await writeFile(values.card, png);
       } catch (err) {
