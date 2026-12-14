@@ -103,6 +103,8 @@ function resolves(schema: unknown, segs: readonly string[], spec: unknown, depth
   const [head, ...rest] = segs;
   if (head === undefined) return true;
   if (resolves(child(schema.properties, head), rest, spec, depth + 1)) return true;
+  // an array response is checked through its element: "deployments.uid" is the uid of each item
+  if (schema.type === "array" && resolves(schema.items, segs, spec, depth + 1)) return true;
   return ["allOf", "oneOf", "anyOf"].some((k) => {
     const variants = schema[k];
     return Array.isArray(variants) && variants.some((v) => resolves(v, segs, spec, depth + 1));
