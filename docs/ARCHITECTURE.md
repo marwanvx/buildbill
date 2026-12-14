@@ -3,13 +3,13 @@
 ## Modules (dependencies point downwards only)
 ```
 src/cli          index.ts wires the process to main.ts (flags, team, report and exit codes). window.ts resolves inclusive UTC dates.
-  src/report     report.ts assembles the report. terminal.ts renders it and groups rows after the top five into one “N more” row. text.ts formats counts, UTC days, CPU minutes and dollars.
-    src/analysis actor.ts classifies actors. breakdown.ts groups and reconciles costs. signals.ts finds waste and machine switches. attributes.ts and group.ts handle attribute text and grouping.
+  src/report     report.ts assembles the report. fixes.ts renders suggestion text and JSON snippets. terminal.ts renders it and groups rows after the top five into one “N more” row. text.ts formats counts, UTC days, CPU minutes and dollars.
+    src/analysis actor.ts classifies actors. breakdown.ts groups and reconciles costs. signals.ts finds waste and machine switches. fixes.ts derives suggestions from builds and switches. attributes.ts and group.ts handle attribute text and grouping.
       src/model  build.ts defines builds, state and target schemas, billing and machine identity. money.ts prices CPU time.
   src/vercel     Fetches and parses deployments into src/model builds. Owns network and disk I/O.
 ```
 The model, analysis and report modules are pure. The model has no dependency on src/vercel.
-JSON output, fix suggestions and the PNG share card are planned for m3.
+JSON output and the PNG share card are planned for m3.
 
 src/vercel files:
 - `auth.ts`: token discovery (VERCEL_TOKEN, then the Vercel CLI's auth.json or OS keyring) and the saved `currentTeam` from config.json.
@@ -30,7 +30,8 @@ src/vercel files:
 - **Row** (analysis/breakdown.ts) holds a label, build count, summed CPU and its price for a key or unavailable values. Each breakdown reconciles in CPU milliseconds.
 - **WasteSignal** (analysis/signals.ts) counts billed builds and reports their IDs, CPU and cost separately for failures or cancellations and for superseded non-production builds.
 - **MachineSwitch** (analysis/signals.ts) records the first deployment after a project changes purchase type or core count, both machines and whether Vercel selected the new one.
-- **Report** (report/report.ts) carries the version, scope, window, coverage including unreadable list entries, price and source, total, all six breakdowns with every row, waste signals and machine switches.
+- **Fix** (analysis/fixes.ts) carries a config suggestion and the billed build count, CPU and cost it addresses. Bot and agent previews with usable commit logins take priority over branches. Each qualifying elastic switch counts matching billed builds until the project switches again.
+- **Report** (report/report.ts) carries the version, scope, window, coverage including unreadable list entries, price and source, total, all six breakdowns with every row, waste signals, machine switches and fixes.
 - **TeamScope** (vercel/client.ts) identifies a team by id or slug.
 
 ## Dependencies
@@ -52,7 +53,7 @@ is behind; Dependabot opens weekly PRs. Installed rows are the lockfile versions
 | oxc-parser | 0.161.0 (2026-11-30; equals knip's, not npm latest) | parses src/vercel/*.ts for `pnpm contract` (run on its WASI build, AGENTS.md "Rules learned"); TypeScript 7 has no JS compiler API | acorn (no TypeScript), a regex over code, zod runtime introspection (no file:line) |
 | @napi-rs/keyring | 2.1.2 (2026-10-19; optionalDependency) | reads the token the Vercel CLI stored in the OS keyring (service `com.vercel.vercel-cli`), loaded lazily; any load or read failure means "unavailable" and discovery falls back to auth.json. The pinned Vercel CLI uses 1.2.0 (the same `Entry` API); its Linux default is Secret Service, then the kernel keyring | shelling out to `security`/`secret-tool`/PowerShell (three per-OS parsers) |
 | @vercel/sdk | 1.28.75 (devDependency) | only test/sdk-proof.test.ts, which proves the SDK strips `duration.cpuTimeForBilling`; not used at runtime | our own fetch + zod for billing fields |
-| fast-check | 4.11.0 (2026-11-21) | property tests: random field drift (test/drift.test.ts), money and reconciliation invariants | hand-picked cases only |
+| fast-check | 4.11.0 (2026-11-21) | property tests: random field drift (test/drift.test.ts), money and reconciliation invariants, fix snippet quoting | hand-picked cases only |
 | msw | 3.0.10 (2026-12-08; devDependency) | intercepts global fetch in tests (test/harness.ts); `onUnhandledFrame: 'error'` (msw 3's name for `onUnhandledRequest`) proves no real network | a local http server |
 | satori or @takumi-rs/core | planned 0.65.0 (2026-12-13) / 2.23.2 (2026-12-12) | share card PNG (m3; pick by a render test) | @resvg/resvg-js (no release since 2024-03) |
 

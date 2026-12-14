@@ -8,8 +8,8 @@ fix addresses, without ever changing the user's project.
 
 ### Requirement: Bot and agent preview builds
 When billed non-production builds have actor kind bot or coding agent, the CLI SHALL suggest one vercel.json
-`ignoreCommand` that exits 0 (skips the build) when `VERCEL_GIT_COMMIT_AUTHOR_LOGIN` equals one of those logins, and
-SHALL state the count, CPU minutes and cost of those builds.
+`ignoreCommand` that exits 0 (skips the build) only when `VERCEL_ENV` is not `production` and
+`VERCEL_GIT_COMMIT_AUTHOR_LOGIN` equals one of those logins, and SHALL state the count, CPU minutes and cost of those builds.
 
 #### Scenario: Dependabot previews
 - **WHEN** two billed preview builds by `dependabot[bot]` used 120,000 CPU ms in total
