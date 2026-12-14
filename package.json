@@ -44,7 +44,7 @@
     "test": "vitest run",
     "knip": "NAPI_RS_FORCE_WASI=${NAPI_RS_FORCE_WASI-true} knip",
     "outdated": "pnpm outdated",
-    "ci:all": "pnpm oracle:fetch && pnpm typecheck && pnpm lint && pnpm test && pnpm contract && pnpm knip && pnpm build"
+    "ci:all": "pnpm oracle:fetch && pnpm typecheck && pnpm lint && pnpm test && pnpm knip && pnpm build"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",

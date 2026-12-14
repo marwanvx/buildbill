@@ -104,7 +104,7 @@ jobs:
         if: needs.paths.outputs.docs != 'true' && matrix.os == 'ubuntu-latest' && matrix.node == 24
         env:
           NAPI_RS_FORCE_WASI: ""
-        run: pnpm typecheck && pnpm lint && pnpm contract && pnpm knip
+        run: pnpm typecheck && pnpm lint && pnpm knip
       - if: needs.paths.outputs.docs != 'true'
         env:
           # Contract tests need the native resolver for Windows drive paths.

@@ -10,7 +10,7 @@ that reason.
 git clone https://github.com/marwanvx/buildbill.git && cd buildbill
 pnpm install
 pnpm oracle:fetch   # downloads the pinned Vercel sources the tests and contract check read
-pnpm ci:all         # typecheck, lint, tests, contract check, knip and build (CI also smoke-tests the packed tarball)
+pnpm ci:all         # typecheck, lint, tests (including the contract check), knip and build (CI also smoke-tests the packed tarball)
 ```
 
 Node.js 22 or later, and pnpm (the version is pinned in `package.json`).
@@ -78,8 +78,8 @@ The JSON format is documented in [docs/JSON.md](docs/JSON.md), and a test checks
 ## CI
 
 Pull requests require four checks: Ubuntu on Node 22, 24 and 26, and Windows on Node 24. Each job verifies the pinned
-sources, runs the tests, builds, then installs the packed tarball and smoke-tests it. Ubuntu Node 24 also runs
-typecheck, lint, the contract check and knip. Pushes to `main` and the weekly run add Windows on Node 22 and 26 and macOS
+sources, runs the tests (including the contract check), builds, then installs the packed tarball and smoke-tests it. Ubuntu Node 24 also runs
+typecheck, lint and knip. Pushes to `main` and the weekly run add Windows on Node 22 and 26 and macOS
 on Node 24. macOS is left off pull requests because hosted macOS runners queue for a long time. Pull requests that only
 change Markdown files in the repository root, other than `README.md`, skip the work but still report the required checks.
 
