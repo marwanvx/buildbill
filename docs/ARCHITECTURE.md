@@ -8,7 +8,7 @@
 The report, analysis and model modules are pure. Analysis and the Vercel adapters depend on the model, which imports neither.
 
 - `src/report/report.ts` assembles the report from analysis and model values. `terminal.ts` renders it with
-  optional color, a Fixes placeholder, up to five rows per breakdown plus a combined “N more” row when needed,
+  optional color, a Fixes section, up to five rows per breakdown plus a combined “N more” row when needed,
   and up to ten machine switches. `fixes.ts` renders fix suggestion text and JSON snippets. `text.ts` formats counts, UTC days, CPU minutes
   and dollars.
 - `src/analysis/actor.ts` classifies actors. `breakdown.ts` groups and reconciles costs. `signals.ts` finds
@@ -37,7 +37,7 @@ The report, analysis and model modules are pure. Analysis and the Vercel adapter
 - **Row** (analysis/breakdown.ts) holds a label, build count, summed CPU and its price for a key or unavailable values. Each breakdown reconciles in CPU milliseconds.
 - **WasteSignal** (analysis/signals.ts) counts billed builds and reports their IDs, CPU and cost separately for failures or cancellations and for superseded non-production builds.
 - **MachineSwitch** (analysis/signals.ts) records the first deployment after a project changes purchase type or core count, both machines and whether Vercel selected the new one.
-- **Fix** (analysis/fixes.ts) carries a config suggestion and the billed build count, CPU and cost it addresses. Bot and agent previews with usable commit logins take priority over branches. Each qualifying elastic switch counts matching billed builds until the project switches again.
+- **Fix** (analysis/fixes.ts) pairs a config suggestion with the billed build count, CPU and cost it addresses; kinds `ignoreCommand` (bot and agent previews with usable commit logins, taking priority over branches), `deploymentEnabled` (top 5 remaining preview branches) and `buildMachine` (each elastic switch to more cores, counting matching billed builds until the project switches again). `report/fixes.ts` renders them.
 - **Report** (report/report.ts) carries the version, scope, window, coverage including unreadable list entries, price and source, total, all six breakdowns with every row, waste signals, machine switches and fixes.
 - **TeamScope** (vercel/client.ts) identifies a team by id or slug.
 

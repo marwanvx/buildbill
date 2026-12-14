@@ -5,15 +5,12 @@ import { machineLabel } from "../model/build.ts";
 import { microUsd, sumCpuMs } from "../model/money.ts";
 import { renderFixes } from "./fixes.ts";
 import type { Report } from "./report.ts";
-import { count, formatCpuMinutes, formatDollars, formatInteger, utcDay } from "./text.ts";
+import { count, formatBuilds, formatCost, formatInteger, utcDay } from "./text.ts";
 
 const TOP_ROWS = 5;
 const MAX_SWITCHES = 10;
-const builds = (n: number) => count(n, "build", "builds");
 // branch and author names come from the API: control characters (terminal escapes) never reach the screen
 const clean = (s: string) => s.replace(/\p{Cc}/gu, "?");
-const money = (r: Pick<Row, "cpuMs" | "microUsd">) =>
-  `${formatCpuMinutes(r.cpuMs)} CPU minutes, ${formatDollars(r.microUsd)}`;
 
 function table(rows: readonly Row[], total: Breakdowns["total"]): string[] {
   const lines: { label: string; r: Breakdowns["total"] }[] = rows
@@ -29,10 +26,13 @@ function table(rows: readonly Row[], total: Breakdowns["total"]): string[] {
   }
   lines.push({ label: "Total", r: total });
   const width = Math.max(...lines.map((l) => l.label.length));
-  return lines.map(({ label, r }) => `  ${label.padEnd(width)}  ${money(r)}, ${builds(r.builds)}`);
+  return lines.map(
+    ({ label, r }) => `  ${label.padEnd(width)}  ${formatCost(r)}, ${formatBuilds(r.builds)}`,
+  );
 }
 
-const signal = (label: string, s: WasteSignal) => `  ${label}: ${builds(s.count)}, ${money(s)}`;
+const signal = (label: string, s: WasteSignal) =>
+  `  ${label}: ${formatBuilds(s.count)}, ${formatCost(s)}`;
 
 function switchLine(s: MachineSwitch): string {
   const day = utcDay(s.at);
@@ -60,7 +60,7 @@ export function renderReport(report: Report, color = false): string {
     color ? styleText("cyan", text, { validateStream: false }) : text;
   return `${prefix}${[
     heading(
-      `Total: ${money(total)} (estimate), ${formatInteger(total.builds)} of ${builds(coverage.total)} had billing data.`,
+      `Total: ${formatCost(total)} (estimate), ${formatInteger(total.builds)} of ${formatBuilds(coverage.total)} had billing data.`,
     ),
     "",
     heading("Fixes:"),

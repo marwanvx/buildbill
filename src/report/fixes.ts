@@ -1,5 +1,5 @@
 import type { Fix } from "../analysis/fixes.ts";
-import { count, formatCpuMinutes, formatDollars } from "./text.ts";
+import { formatBuilds, formatCost } from "./text.ts";
 
 export function renderFixSnippet(fix: Fix): string {
   switch (fix.kind) {
@@ -41,7 +41,7 @@ function instruction(fix: Fix): string {
 export function renderFixes(fixes: readonly Fix[]): string[] {
   if (!fixes.length) return ["  none"];
   const lines = fixes.map((fix) => {
-    const amount = `${count(fix.builds, "build", "builds")}, ${formatCpuMinutes(fix.cpuMs)} CPU minutes, ${formatDollars(fix.microUsd)}`;
+    const amount = `${formatBuilds(fix.builds)}, ${formatCost(fix)}`;
     return `  ${instruction(fix)}: ${renderFixSnippet(fix)} — addresses ${amount}`;
   });
   return [...lines, "  Fixes may overlap. buildbill changes nothing."];
