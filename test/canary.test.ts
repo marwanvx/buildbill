@@ -212,12 +212,15 @@ describe.each([
       await check(c.code, c.argv, machine().auth, c.client);
     });
 
-    test("rejects the token as --team before a 200 list request", async () => {
-      api.use(listEmpty);
-      const result = await check(2, ["--team", CANARY], machine().auth);
-      expect(result.stderr).toMatch(/--team.*token/i);
-      expect(api.seen()).toEqual([]);
-    });
+    test.each([CANARY, `Bearer ${CANARY}`, `${CANARY}-suffix`])(
+      "rejects --team containing the token before progress or requests",
+      async (team) => {
+        api.use(listEmpty);
+        const result = await check(2, ["--team", team], machine().auth);
+        expect(result.stderr).toMatch(/--team.*token/i);
+        expect(api.seen()).toEqual([]);
+      },
+    );
 
     test("rejects a padded --team before progress or requests", async () => {
       api.use(listEmpty);

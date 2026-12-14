@@ -204,8 +204,9 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
       deps.stderr(`buildbill: no Vercel token found. ${found.hint}\n`);
       return 2;
     }
-    if (values.team === found.token.trim()) {
-      deps.stderr("buildbill: --team matches your Vercel token. Use a team id or slug.\n");
+    const token = found.token.trim();
+    if (token && values.team?.includes(token)) {
+      deps.stderr("buildbill: --team contains your Vercel token. Use a team id or slug.\n");
       return 2;
     }
     if (found.expired) {
