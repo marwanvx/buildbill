@@ -1,5 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { constants } from "node:os";
+import { setTimeout as wait } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import { ReconciliationError } from "../analysis/breakdown.ts";
 import { resolveWindow } from "../model/window.ts";
@@ -15,7 +16,6 @@ import {
   createClient,
   type TeamScope,
   VercelApiError,
-  wait,
 } from "../vercel/client.ts";
 import { fetchBuilds } from "../vercel/deployment.ts";
 import { DeploymentListError, listDeployments } from "../vercel/deployments.ts";

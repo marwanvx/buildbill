@@ -1,9 +1,9 @@
+import { setTimeout as wait } from "node:timers/promises";
+
 // GET-only Vercel API client. Retry rules ported from the Vercel CLI (cli/src/util/client.ts, Client.fetch, lines 765-851) and async-retry@1.1.3.
 const DEFAULT_BASE_URL = "https://api.vercel.com";
 
 export type Fetch = typeof fetch;
-
-export const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 // A team is named by its id or by its slug, never both.
 export type TeamScope = { teamId: string } | { slug: string };
