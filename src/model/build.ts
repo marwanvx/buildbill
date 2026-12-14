@@ -2,7 +2,7 @@ import { z } from "zod";
 import { type CpuMs, cpuMs } from "./money.ts";
 
 /** What a build cost: its own billed CPU, or no usable figure (never estimated). */
-type Charge = { kind: "billed"; cpuMs: CpuMs } | { kind: "unavailable" };
+type Charge = { kind: "billed"; cpuMs: CpuMs } | { kind: "unavailable" } | { kind: "failed" };
 
 export const UNREADABLE_TARGET = Symbol("unreadable target");
 
@@ -70,9 +70,15 @@ export function isBilled(b: Build): b is BilledBuild {
   return b.charge.kind === "billed";
 }
 
-type Coverage = { total: number; withBilling: number; unavailable: number };
+type Coverage = { total: number; withBilling: number; unavailable: number; failed: number };
 
 export function coverageOf(builds: readonly Build[]): Coverage {
-  const withBilling = builds.filter(isBilled).length;
-  return { total: builds.length, withBilling, unavailable: builds.length - withBilling };
+  const counts = { billed: 0, unavailable: 0, failed: 0 };
+  for (const { charge } of builds) counts[charge.kind]++;
+  return {
+    total: builds.length,
+    withBilling: counts.billed,
+    unavailable: counts.unavailable,
+    failed: counts.failed,
+  };
 }

@@ -56,7 +56,12 @@ export function renderReport(report: Report, color = false, redacted = false): s
       ? `, ${count(coverage.unreadable, "list entry", "list entries")} unreadable`
       : "";
   if (coverage.total === 0) return `${header}No deployments found${unreadable}.\n`;
-  const prefix = `${header}${count(coverage.total, "deployment", "deployments")}; ${formatInteger(coverage.withBilling)} had billing data, ${formatInteger(coverage.unavailable)} unavailable${unreadable}.\n`;
+  const parts = [
+    coverage.withBilling && `${formatInteger(coverage.withBilling)} had billing data`,
+    coverage.unavailable && `${formatInteger(coverage.unavailable)} without billing data`,
+    coverage.failed && `${formatInteger(coverage.failed)} failed to load`,
+  ].filter(Boolean);
+  const prefix = `${header}${count(coverage.total, "deployment", "deployments")}; ${parts.join(", ")}${unreadable}.\n`;
   if (total.builds === 0)
     return `${prefix}No billing data was available for these builds, so there is no total or breakdown.\n`;
   const rate = `$0.${String(price.microUsdPerCpuMinute).padStart(6, "0").replace(/0+$/, "")}`;

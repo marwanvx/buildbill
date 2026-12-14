@@ -57,7 +57,7 @@ Only two of these four builds had billing data. The total covers those two build
 <!-- demo:start -->
 ```text
 buildbill 0.1.0 (beta): team acme, 2020-03-20 to 2020-03-20 (UTC)
-4 deployments; 2 had billing data, 2 unavailable.
+4 deployments; 2 had billing data, 2 without billing data.
 Total: 20.0 CPU minutes, $0.07 (estimate), 2 of 4 builds had billing data.
 
 Fixes:
@@ -65,9 +65,9 @@ Fixes:
   Fixes may overlap. buildbill changes nothing.
 
 By branch:
-  main                    12.0 CPU minutes, $0.04, 1 build
-  cursor/fix-header-1a2b  8.0 CPU minutes, $0.03, 1 build
-  Total                   20.0 CPU minutes, $0.07, 2 builds
+  acme-web/main                    12.0 CPU minutes, $0.04, 1 build
+  acme-web/cursor/fix-header-1a2b  8.0 CPU minutes, $0.03, 1 build
+  Total                            20.0 CPU minutes, $0.07, 2 builds
 
 By author:
   acme-dev     12.0 CPU minutes, $0.04, 1 build
@@ -123,7 +123,9 @@ You can combine all three flags with `npx buildbill --json --redact --card out.p
 ## What it reads and what it never does
 
 buildbill makes read-only GET requests for account and team details, the deployment list and individual builds.
-It reads build status, Git metadata, machine settings and billed CPU time. Missing billing data stays unavailable.
+It reads build status, Git metadata, machine settings and billed CPU time. The branch breakdown groups builds by project and branch, so `web/main` and `docs/main` have separate totals.
+Coverage distinguishes deployments **without billing data** (the detail loaded but lacked usable CPU time)
+from those that **failed to load** (including requests skipped after rate limiting). Only builds with billing data contribute to costs.
 
 buildbill never changes your Vercel settings, applies suggested fixes or prints your token. It sends no telemetry.
 Use `--api` only with a server you trust. It receives the value of `VERCEL_TOKEN`.

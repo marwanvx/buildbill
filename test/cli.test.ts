@@ -290,7 +290,7 @@ describe("billing window", () => {
     );
     expect(r).toMatchObject({ code: 0, stderr: "" });
     expect(r.stdout).toBe(
-      "buildbill 1.2.3 (beta): your personal account, 2020-03-20 to 2020-03-20 (UTC)\n1 deployment; 0 had billing data, 1 unavailable.\nNo billing data was available for these builds, so there is no total or breakdown.\n",
+      "buildbill 1.2.3 (beta): your personal account, 2020-03-20 to 2020-03-20 (UTC)\n1 deployment; 1 without billing data.\nNo billing data was available for these builds, so there is no total or breakdown.\n",
     );
     expect(api.seen().map((s) => s.url)).toEqual([
       `${API}/v2/user`,
@@ -417,7 +417,7 @@ describe("billing fields and coverage", () => {
     api.use(listOf(["elastic-12-cores"], now), detailByUid);
     const r = await go();
     expect(r).toMatchObject({ code: 0, stderr: "" });
-    expect(coverage(r.stdout)).toBe("1 deployment; 1 had billing data, 0 unavailable.");
+    expect(coverage(r.stdout)).toBe("1 deployment; 1 had billing data.");
     expect(api.seen().at(-1)?.url).toBe(`${API}/v13/deployments/dpl_elastic-12-cores?slug=acme`);
   });
 
@@ -435,12 +435,12 @@ describe("billing fields and coverage", () => {
     api.use(listOf(["seconds-no-billing"], now), detailByUid);
     const r = await go();
     expect(r.code).toBe(0);
-    expect(coverage(r.stdout)).toBe("1 deployment; 0 had billing data, 1 unavailable.");
+    expect(coverage(r.stdout)).toBe("1 deployment; 1 without billing data.");
   });
 
-  test("Billing data missing: a detail request that fails after its retries is unavailable, not dropped", async () => {
+  test("coverage separates missing CPU from a detail failure after retries", async () => {
     api.use(
-      listOf(["elastic-12-cores", "refreshed-4-cores"], now),
+      listOf(["elastic-12-cores", "seconds-no-billing", "refreshed-4-cores"], now),
       http.get(
         `${API}/v13/deployments/dpl_refreshed-4-cores`,
         () => new HttpResponse(null, { status: 500 }),
@@ -449,7 +449,9 @@ describe("billing fields and coverage", () => {
     );
     const r = await go();
     expect(r.code).toBe(0);
-    expect(coverage(r.stdout)).toBe("2 deployments; 1 had billing data, 1 unavailable.");
+    expect(coverage(r.stdout)).toBe(
+      "3 deployments; 1 had billing data, 1 without billing data, 1 failed to load.",
+    );
     expect(api.seen().filter((s) => s.url.includes("dpl_refreshed-4-cores"))).toHaveLength(4);
   });
 
@@ -469,11 +471,11 @@ describe("billing fields and coverage", () => {
     expect(attempts).toBeLessThanOrEqual(6 * 4);
     expect(attempts).toBeGreaterThanOrEqual(3 * 4);
     expect(r.code).toBe(0);
-    expect(coverage(r.stdout)).toBe("20 deployments; 0 had billing data, 20 unavailable.");
+    expect(coverage(r.stdout)).toBe("20 deployments; 20 failed to load.");
     expect(r.stderr).toBe("buildbill: Vercel rate-limited this run. Coverage is partial.\n");
   });
 
-  test("a detail that is not an object or not JSON is unavailable", async () => {
+  test("non-object and invalid JSON details fail to load", async () => {
     api.use(
       listOf(["elastic-12-cores", "refreshed-4-cores"], now),
       http.get(`${API}/v13/deployments/dpl_elastic-12-cores`, () => HttpResponse.json([1])),
@@ -481,7 +483,7 @@ describe("billing fields and coverage", () => {
     );
     const r = await go();
     expect(r.code).toBe(0);
-    expect(coverage(r.stdout)).toBe("2 deployments; 0 had billing data, 2 unavailable.");
+    expect(coverage(r.stdout)).toBe("2 deployments; 2 failed to load.");
   });
 
   test("Mixed coverage: 3 deployments, one without billing data", async () => {
@@ -493,7 +495,7 @@ describe("billing fields and coverage", () => {
     expect(r).toMatchObject({ code: 0, stderr: "" });
     expect(r.stdout).toMatchInlineSnapshot(`
       "buildbill 1.2.3 (beta): team acme, 2020-03-02 to 2020-04-01 (UTC)
-      3 deployments; 2 had billing data, 1 unavailable.
+      3 deployments; 2 had billing data, 1 without billing data.
       Total: 14.0 CPU minutes, $0.05 (estimate), 2 of 3 builds had billing data.
 
       Fixes:
@@ -555,7 +557,7 @@ describe("billing fields and coverage", () => {
     expect(r).toMatchObject({ code: 0, stderr: "" });
     expect(r.stdout).toMatchInlineSnapshot(`
       "buildbill 1.2.3 (beta): team acme, 2020-03-02 to 2020-04-01 (UTC)
-      2 deployments; 0 had billing data, 2 unavailable.
+      2 deployments; 2 without billing data.
       No billing data was available for these builds, so there is no total or breakdown.
       "
     `);
@@ -567,7 +569,7 @@ describe("billing fields and coverage", () => {
     expect(r).toMatchObject({ code: 0, stderr: "" });
     expect(r.stdout).toMatchInlineSnapshot(`
       "buildbill 1.2.3 (beta): team acme, 2020-03-02 to 2020-04-01 (UTC)
-      4 deployments; 2 had billing data, 2 unavailable.
+      4 deployments; 2 had billing data, 2 without billing data.
       Total: 20.0 CPU minutes, $0.07 (estimate), 2 of 4 builds had billing data.
 
       Fixes:
@@ -575,9 +577,9 @@ describe("billing fields and coverage", () => {
         Fixes may overlap. buildbill changes nothing.
 
       By branch:
-        main                    12.0 CPU minutes, $0.04, 1 build
-        cursor/fix-header-1a2b  8.0 CPU minutes, $0.03, 1 build
-        Total                   20.0 CPU minutes, $0.07, 2 builds
+        acme-web/main                    12.0 CPU minutes, $0.04, 1 build
+        acme-web/cursor/fix-header-1a2b  8.0 CPU minutes, $0.03, 1 build
+        Total                            20.0 CPU minutes, $0.07, 2 builds
 
       By author:
         acme-dev     12.0 CPU minutes, $0.04, 1 build
@@ -620,7 +622,7 @@ describe("billing fields and coverage", () => {
     const r = await go();
     expect(r.stdout).toMatchInlineSnapshot(`
       "buildbill 1.2.3 (beta): team acme, 2020-03-02 to 2020-04-01 (UTC)
-      2 deployments; 2 had billing data, 0 unavailable.
+      2 deployments; 2 had billing data.
       Total: 16.0 CPU minutes, $0.06 (estimate), 2 of 2 builds had billing data.
 
       Fixes:
@@ -683,7 +685,7 @@ describe("billing fields and coverage", () => {
       detailByUid,
     );
     expect(coverage((await go()).stdout)).toBe(
-      "1 deployment; 1 had billing data, 0 unavailable, 2 list entries unreadable.",
+      "1 deployment; 1 had billing data, 2 list entries unreadable.",
     );
   });
 
@@ -778,7 +780,7 @@ describe("billing fields and coverage", () => {
     );
     const r = await go();
     expect(r.code).toBe(0);
-    expect(coverage(r.stdout)).toBe("1,000 deployments; 1,000 had billing data, 0 unavailable.");
+    expect(coverage(r.stdout)).toBe("1,000 deployments; 1,000 had billing data.");
     expect(r.stdout).toContain(
       "Total: 12,000.0 CPU minutes, $42.00 (estimate), 1,000 of 1,000 builds had billing data.",
     );

@@ -262,16 +262,16 @@ test("fetchBuilds percent-encodes a uid in the detail path", async () => {
   expect(api.seen().map((s) => s.url)).toEqual([`${API}/v13/deployments/a%2Fb%20c%3Fd`]);
 });
 
-describe("Coverage: billing + unavailable === total", () => {
+describe("Coverage: billing + unavailable + failed === total", () => {
   const names = readdirSync(new URL("./fixtures/inspect/", import.meta.url)).map((n) =>
     n.replace(/\.json$/, ""),
   );
   // 404 (fails at once) and 500 (fails after the retries) stand for a detail that cannot be read.
+  const failed = (name: string) => name === "gone" || name === "boom";
   const hasBilling = (name: string) =>
     z
       .looseObject({ duration: z.looseObject({ cpuTimeForBilling: z.number() }) })
-      .safeParse(name === "gone" || name === "boom" ? undefined : fixtureBody(`inspect/${name}`))
-      .success;
+      .safeParse(failed(name) ? undefined : fixtureBody(`inspect/${name}`)).success;
 
   test("random mixes of inspect fixtures and failing details", async () => {
     api.use(
@@ -292,9 +292,10 @@ describe("Coverage: billing + unavailable === total", () => {
           expect(result).toEqual({
             total: mix.length,
             withBilling: mix.filter(hasBilling).length,
-            unavailable: mix.filter((n) => !hasBilling(n)).length,
+            unavailable: mix.filter((n) => !failed(n) && !hasBilling(n)).length,
+            failed: mix.filter(failed).length,
           });
-          expect(result.withBilling + result.unavailable).toBe(result.total);
+          expect(result.withBilling + result.unavailable + result.failed).toBe(result.total);
         },
       ),
       { numRuns: 25 },
