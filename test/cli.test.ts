@@ -358,10 +358,17 @@ describe("refused input exits 2 with usage and no stack trace", () => {
     expect(api.seen()).toEqual([]);
   });
 
-  test("--api must be a URL", async () => {
-    const r = await run(["--api", "not a url"], machine({ VERCEL_TOKEN: "t" }).auth);
-    expect(r).toMatchObject({ code: 2, stdout: "" });
-  });
+  test.each(["not a url", "localhost:3000", "ftp://example.org", "https://"])(
+    "--api rejects %s",
+    async (url) => {
+      const r = await run(["--api", url], machine({ VERCEL_TOKEN: "t" }).auth);
+      expect(r).toMatchObject({
+        code: 2,
+        stdout: "",
+        stderr: "buildbill: --api needs a full URL such as http://127.0.0.1:3000\n",
+      });
+    },
+  );
 });
 
 describe("billing fields and coverage", () => {
@@ -393,7 +400,7 @@ describe("billing fields and coverage", () => {
       stdout.slice(stdout.indexOf("Fixes:"), stdout.indexOf("\n\nBy branch:")),
     ).toMatchInlineSnapshot(`
       "Fixes:
-        Add to vercel.json, or combine with your existing ignoreCommand: {"ignoreCommand":"[ \\"$VERCEL_ENV\\" != \\"production\\" ] && { [ \\"$VERCEL_GIT_COMMIT_AUTHOR_LOGIN\\" = 'dependabot[bot]' ]; }"} — addresses 1 build, 8.0 CPU minutes, $0.03
+        Add to vercel.json, or combine with your existing ignoreCommand: {"ignoreCommand":"[ \\"$VERCEL_ENV\\" = \\"preview\\" ] && { [ \\"$VERCEL_GIT_COMMIT_AUTHOR_LOGIN\\" = 'dependabot[bot]' ]; }"} — addresses 1 build, 8.0 CPU minutes, $0.03
         Fixes may overlap. buildbill changes nothing."
     `);
   });
@@ -437,6 +444,22 @@ describe("billing fields and coverage", () => {
     expect(api.seen().at(-1)?.url).toBe(`${API}/v13/deployments/dpl_elastic-12-cores?slug=acme`);
   });
 
+  test.each(["1", "600"])("HTTP 429 with Retry-After %s", async (delay) => {
+    api.use(
+      http.get(
+        `${API}/v7/deployments`,
+        () => new HttpResponse(null, { status: 429, headers: { "Retry-After": delay } }),
+      ),
+    );
+    const r = await run(["--api", API, "--team", "acme"], machine({ VERCEL_TOKEN: "t" }).auth, {
+      sleep: async () => {},
+    });
+    expect(r.code).toBe(1);
+    expect(r.stderr).toBe(
+      "buildbill: Vercel rate-limited the request (HTTP 429). Try again later.\n",
+    );
+  });
+
   test("a revoked token during detail fetching fails the run", async () => {
     api.use(
       listOf(["elastic-12-cores"], now),
@@ -444,7 +467,9 @@ describe("billing fields and coverage", () => {
     );
     const r = await go();
     expect(r).toMatchObject({ code: 1, stdout: "" });
-    expect(r.stderr).toContain("Vercel rejected the token (HTTP 401)");
+    expect(r.stderr).toBe(
+      "buildbill: The server rejected the token (HTTP 401). Check VERCEL_TOKEN for that server.\n",
+    );
   });
 
   test("Billing data missing: seconds only is unavailable and the run exits 0", async () => {
@@ -601,7 +626,7 @@ describe("billing fields and coverage", () => {
       Peak day: 2020-03-20, 20.0 CPU minutes
 
       Fixes:
-        Add to vercel.json, or combine with your existing ignoreCommand: {"ignoreCommand":"[ \\"$VERCEL_ENV\\" != \\"production\\" ] && { [ \\"$VERCEL_GIT_COMMIT_AUTHOR_LOGIN\\" = 'cursoragent' ]; }"} — addresses 1 build, 8.0 CPU minutes, $0.03
+        Add to vercel.json, or combine with your existing ignoreCommand: {"ignoreCommand":"[ \\"$VERCEL_ENV\\" = \\"preview\\" ] && { [ \\"$VERCEL_GIT_COMMIT_AUTHOR_LOGIN\\" = 'cursoragent' ]; }"} — addresses 1 build, 8.0 CPU minutes, $0.03
         Fixes may overlap. buildbill changes nothing.
 
       By branch:

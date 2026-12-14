@@ -29,6 +29,7 @@ Each amount is rounded half up after summing CPU, so rounded rows can differ fro
 | `demo` | string | Only present with `--demo`. Identifies the sample data and its sources. |
 | `schemaVersion` | integer | Format version, currently 1 |
 | `version` | string | buildbill package version |
+| `disclaimer` | string | Estimate from billed CPU time; not yet checked against a Vercel invoice. |
 | `scope` | string or null | Team slug or ID, null for a personal account |
 | `window` | object | Inclusive Pacific Time window, defaulting to the previous 29 dates and today through now |
 | `window.since` | string | First day, YYYY-MM-DD |

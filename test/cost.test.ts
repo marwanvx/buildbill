@@ -1,6 +1,7 @@
 import fc from "fast-check";
 import { expect, test } from "vitest";
 import { cpuMs, microUsd, PRICE_MICRO_USD_PER_CPU_MINUTE, sumCpuMs } from "../src/model/money.ts";
+import { formatCpuMinutes } from "../src/report/text.ts";
 
 // Largest input whose product with the price stays a safe integer.
 const MAX_PRICEABLE = Math.floor(
@@ -9,7 +10,7 @@ const MAX_PRICEABLE = Math.floor(
 const priceable = fc.integer({ min: 0, max: MAX_PRICEABLE });
 
 test("golden: 720,000 ms is 12 CPU minutes and 42,000 micro-dollars", () => {
-  expect(720_000 / 60_000).toBe(12);
+  expect(formatCpuMinutes(cpuMs(720_000))).toBe("12.0");
   expect(microUsd(cpuMs(720_000))).toBe(42_000);
 });
 

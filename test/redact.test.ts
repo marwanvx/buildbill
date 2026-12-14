@@ -68,6 +68,12 @@ test("terminal and JSON hide the customer branch and show branch-1 with the same
   });
 });
 
+test("redacted fixes warn before the first snippet", async () => {
+  const warning = "Names are placeholders: run without --redact before copying a fix.";
+  expect(await output("--redact")).toContain(`Fixes:\n  ${warning}\n  Deployments`);
+  expect(await output()).not.toContain(warning);
+});
+
 test("fix configs and rendered snippets reuse the breakdown placeholders", async () => {
   const snippet = '{"git":{"deploymentEnabled":{"branch-1":false}}}';
   expect(await output("--redact")).toContain(`Project "project-1" vercel.json: ${snippet}`);

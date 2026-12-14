@@ -81,14 +81,16 @@ function errorName(err: unknown): string {
   return "Error";
 }
 
-function describe(err: VercelApiError): string {
+function describe(err: VercelApiError, customApi: boolean): string {
   const { kind, status } = err;
   switch (kind) {
     case "http":
-      if (status === 401 || status === 403)
+      if (status === 401 || status === 403) {
+        if (customApi)
+          return `The server rejected the token (HTTP ${status}). Check VERCEL_TOKEN for that server.`;
         return `Vercel rejected the token (HTTP ${status}). Run \`vercel login\` again or check VERCEL_TOKEN.`;
-      if (status === 429)
-        return "Vercel is rate limiting requests (HTTP 429) and kept doing so after retries; try again later.";
+      }
+      if (status === 429) return "Vercel rate-limited the request (HTTP 429). Try again later.";
       if (status !== undefined && status >= 500)
         return `Vercel had a server error (HTTP ${status}); try again later.`;
       return `Vercel answered HTTP ${status}.`;
@@ -175,9 +177,12 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
     values.since = "2020-03-20";
     values.until = values.since;
   }
-  if (values.api !== undefined && !URL.canParse(values.api)) {
-    deps.stderr("buildbill: --api needs a full URL such as http://127.0.0.1:3000\n");
-    return 2;
+  if (values.api !== undefined) {
+    const url = URL.canParse(values.api) ? new URL(values.api) : undefined;
+    if (!url?.hostname || (url.protocol !== "http:" && url.protocol !== "https:")) {
+      deps.stderr("buildbill: --api needs a full URL such as http://127.0.0.1:3000\n");
+      return 2;
+    }
   }
 
   if (values.team === "" || values.team !== values.team?.trim()) {
@@ -304,7 +309,7 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
     if (values.card !== undefined) {
       let step: "render" | "write" = "render";
       try {
-        const png = await renderCard(report);
+        const png = await renderCard(report, values.demo);
         step = "write";
         await writeFile(values.card, png);
       } catch (err) {
@@ -345,7 +350,7 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
     }
     // Only the error class name, as a stack or message of an unknown error is not known to be token-free.
     deps.stderr(
-      `buildbill: ${err instanceof VercelApiError ? describe(err) : `unexpected error (${errorName(err)})`}\n`,
+      `buildbill: ${err instanceof VercelApiError ? describe(err, values.api !== undefined) : `unexpected error (${errorName(err)})`}\n`,
     );
     return 1;
   }

@@ -80,7 +80,13 @@ test("card text shows only aggregates even with unredacted names and deployment 
       { value: "1", label: "machine switch" },
     ],
     brand: "buildbill beta",
+    disclaimer: "Estimate from billed CPU time; not yet checked against a Vercel invoice.",
   });
+});
+
+test("demo cards label sample data beside beta", async () => {
+  const report = reportOf(await reportInput());
+  expect(renderer.cardText(report, true).brand).toBe("buildbill beta · Sample data");
 });
 
 test("missing billing data does not become a zero estimate", async () => {
