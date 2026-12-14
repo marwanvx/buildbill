@@ -15,7 +15,7 @@
 - [ ] 2.5 Refactor check; verify `pnpm ci:all`.
 
 ## 3. Safe access and CLI skeleton
-- [ ] 3.1 Auth discovery ported from the Vercel CLI (env, auth file per OS); verify the token-discovery scenarios on all three OS in CI.
+- [x] 3.1 Auth discovery ported from the Vercel CLI (env, auth file per OS); verify the token-discovery scenarios on all three OS in CI.
 - [x] 3.2 GET-only client with timeout and 429 retry; zod boundary schemas with unknown keys kept; verify read-only and shape-drift scenarios (fast-check).
 - [ ] 3.3 CLI skeleton (--version, --help, no-token exit 2); canary-token test over all outputs; verify cli-skeleton and secret scenarios.
 - [ ] 3.4 Packed-tarball smoke job (`pnpm pack`, install in a temp dir, `npx buildbill --version`) in the CI matrix; verify the run link.
