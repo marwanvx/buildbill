@@ -59,14 +59,14 @@ overlap and are never applied by buildbill.
 - **THEN** its line contains "addresses" and the Fixes section ends with the note that buildbill changes nothing
 
 ### Requirement: Pull-request-only previews first
-For billed previews by bots or coding agents or on eligible branches without production builds in the project,
+For billed previews with `gitSource.type` equal to `github` or `gitlab`, by bots or coding agents or on eligible branches without production builds in the project,
 the CLI SHALL suggest “Only build previews for pull requests” first, before narrower login and branch rules.
 One line SHALL give Deployments > Configuration > Ignored Build Step > Behavior, GitHub/GitLab only,
 and "up to" the build count, CPU minutes and cost because PR state is unavailable. Count each qualifying
 preview once before ranking limits.
 
 #### Scenario: Overlapping previews
-- **WHEN** one bot preview on a feature branch and one human preview on another feature branch are billed
+- **WHEN** one GitHub bot preview on a feature branch and one GitLab human preview on another feature branch are billed
 - **THEN** the preset addresses up to two builds, followed by the login and branch alternatives
 
 #### Scenario: Protected branch

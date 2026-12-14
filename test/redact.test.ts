@@ -131,7 +131,7 @@ test("shared refs get distinct placeholders and reuse the project CPU ranking", 
     uid: `dpl_${i}`,
     name: i === 0 ? "web" : "docs",
     projectId: i === 0 ? "prj_web" : "prj_docs",
-    gitSource: { ref: i === 2 ? "topic/sub" : "main" },
+    gitSource: { type: "github", ref: i === 2 ? "topic/sub" : "main" },
     target: null,
   }));
   const safe = redact(reportOf({ ...context, builds }));

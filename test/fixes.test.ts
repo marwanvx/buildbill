@@ -17,6 +17,7 @@ function build(createdAt: number, overrides: Partial<Build> = {}): Build {
     createdAt,
     name: "web",
     target: null,
+    gitSource: { type: "github" },
     charge: chargeOf(60_000),
     ...overrides,
   };
@@ -44,11 +45,17 @@ test("Dependabot previews", () => {
 
 test("Production bot build", () => {
   expect(
-    fixes([build(1, { ...author(bot), target: "production", gitSource: { ref: "main" } })]),
+    fixes([
+      build(1, {
+        ...author(bot),
+        target: "production",
+        gitSource: { type: "github", ref: "main" },
+      }),
+    ]),
   ).toEqual([]);
 });
 
-const branch = (ref: string) => ({ ...author("alice"), gitSource: { ref } });
+const branch = (ref: string) => ({ ...author("alice"), gitSource: { type: "github", ref } });
 test("Two feature branches", () => {
   const suggestions = fixes([
     build(1, branch("feat-b")),
@@ -151,7 +158,10 @@ test("top five aggregate remaining previews after bots and agents, with no unava
       build(10, { ...branch("e"), ...author("Copilot"), charge: chargeOf(5) }),
       build(11, { ...branch("a"), ...author(bot), charge: chargeOf(4) }),
       build(12, { ...branch("g"), ...author(bot), charge: chargeOf(undefined) }),
-      build(13, { gitSource: { ref: "a" }, creator: { type: "app", username: "installer" } }),
+      build(13, {
+        gitSource: { type: "github", ref: "a" },
+        creator: { type: "app", username: "installer" },
+      }),
     ]),
   ).toEqual([
     { ...prOnly, builds: 10, cpuMs: 480_009, microUsd: 28_001 },
@@ -464,4 +474,14 @@ test("fixed Turbo resolves missing IDs and excludes ambiguous evidence", () => {
   expect(
     fixes([identified, nameOnly, build(3, { machine: enhanced, charge: chargeOf(undefined) })]),
   ).toEqual([]);
+});
+
+test("PR preset counts only GitHub and GitLab previews", () => {
+  const preview = (i: number, type?: string) => build(i, { gitSource: { type, ref: "main" } });
+  const bitbucket = preview(1, "bitbucket");
+  expect(fixes([bitbucket])).toMatchObject([{ kind: "deploymentEnabled" }]);
+  expect(fixes([bitbucket, preview(2), preview(3, "github"), preview(4, "gitlab")])).toMatchObject([
+    { ...prOnly, builds: 2, cpuMs: 120_000 },
+    { kind: "deploymentEnabled", builds: 4 },
+  ]);
 });

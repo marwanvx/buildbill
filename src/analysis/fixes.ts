@@ -58,7 +58,13 @@ export function fixes(
       key !== "unavailable" &&
       !protectedBranches.get(key)?.has(project);
     const actor = actorKind(b);
-    if (b.target == null && (eligibleBranch || isAutomated(actor))) candidates.push(b.charge.cpuMs);
+    const provider = b.gitSource?.type;
+    if (
+      b.target == null &&
+      (provider === "github" || provider === "gitlab") &&
+      (eligibleBranch || isAutomated(actor))
+    )
+      candidates.push(b.charge.cpuMs);
     const kind = actorKind({ attribution: b.attribution });
     const login = attributeText(b.attribution?.gitUser?.login);
     if (

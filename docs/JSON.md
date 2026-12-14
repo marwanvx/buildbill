@@ -88,7 +88,7 @@ Each amount is rounded half up after summing CPU, so rounded rows can differ fro
 | `fixes` | array of objects | Suggestions can overlap. When present, `pullRequestOnly` comes first. Its totals are upper bounds because PR state is unknown. |
 | `fixes[].kind` | string | `pullRequestOnly`, `ignoreCommand`, `deploymentEnabled` or `buildMachine` |
 | `fixes[].config` | object | Inputs for this suggestion |
-| `fixes[].config.preset` | string | Ignored Build Step dashboard label for `pullRequestOnly` (GitHub/GitLab only) |
+| `fixes[].config.preset` | string | Ignored Build Step dashboard label for `pullRequestOnly` (counts only `github` and `gitlab` previews) |
 | `fixes[].config.logins` | array of strings | Bot or agent commit logins for `ignoreCommand` |
 | `fixes[].config.branches` | array of strings | Up to five preview branches per project for `deploymentEnabled`, excluding branches with production builds or unreadable targets in the window. Only the three projects with the most CPU addressed appear. |
 | `fixes[].config.project` | string | Project name or ID for `deploymentEnabled` and `buildMachine` |
