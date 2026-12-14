@@ -1,7 +1,17 @@
 import { HttpResponse, http } from "msw";
-import { fixtureBody } from "../src/fixture-body.ts";
+import { fixtureBody as readBody } from "../src/fixture-body.ts";
 
-export { fixtureBody };
+const bodies = new Map<string, ReturnType<typeof readBody>>();
+
+export function fixtureBody(name: string) {
+  let body = bodies.get(name);
+  if (body === undefined) {
+    body = readBody(name);
+    bodies.set(name, body);
+  }
+  return structuredClone(body);
+}
+
 export const API = "https://mock-vercel.test";
 
 export const DEFAULT_API = "https://api.vercel.com";
