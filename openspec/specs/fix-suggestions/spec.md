@@ -77,6 +77,7 @@ preview once before ranking limits.
 When all billed builds in a project explicitly ran on fixed Turbo (30 vCPU) and the window shows no elastic switch,
 the CLI SHALL suggest trying fixed enhanced (8 vCPU), name the project, report its Turbo build count, CPU minutes
 and cost and warn that builds may take longer. Missing machine evidence is unavailable.
+Resolve a name without an ID to its unique matching project ID in the window. If billed evidence or an elastic switch could belong to several IDs, skip fixed Turbo advice for all matches.
 
 #### Scenario: No switch
 - **WHEN** two billed fixed Turbo builds used 60 CPU minutes with no switch

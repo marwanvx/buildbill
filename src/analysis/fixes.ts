@@ -99,7 +99,7 @@ export function fixes(
   branches.sort((a, b) => b.cpuMs - a.cpuMs || a.config.project.localeCompare(b.config.project));
   result.push(...branches.slice(0, 3));
   if (switches.length) result.push(...machineFixes(builds, switches));
-  for (const [key, charges] of fixedTurboCharges(builds, switches)) {
+  for (const [key, charges] of fixedTurboCharges(builds, switches, projectsFor)) {
     const project = unambiguousProjectLabel(key);
     result.push({
       kind: "buildMachine",
@@ -110,23 +110,29 @@ export function fixes(
   return result;
 }
 
-function fixedTurboCharges(builds: readonly Build[], switches: readonly MachineSwitch[]) {
-  const excluded = new Set(switches.filter((move) => move.elastic).map((move) => move.projectKey));
+function fixedTurboCharges(
+  builds: readonly Build[],
+  switches: readonly MachineSwitch[],
+  projectsFor: ReturnType<typeof projectLabels>["projectsFor"],
+) {
+  const elastic = new Set(switches.filter((move) => move.elastic).map((move) => move.uid));
+  const excluded = new Set<string>();
   const turbo = new Map<string, CpuMs[]>();
   for (const b of builds) {
-    const key = projectKey(b);
-    if (!key || excluded.has(key) || !isBilled(b)) continue;
+    if (!isBilled(b) && !elastic.has(b.uid)) continue;
+    const matches = projectsFor(b);
+    const [key] = matches;
     if (
+      matches.length !== 1 ||
+      elastic.has(b.uid) ||
       b.machine?.machineSelectionType !== "fixed" ||
       b.machine.purchaseType !== "turbo" ||
       b.machine.cores !== 30
     ) {
-      excluded.add(key);
-      turbo.delete(key);
-      continue;
-    }
-    addToGroup(turbo, key, b.charge.cpuMs);
+      for (const project of matches) excluded.add(project);
+    } else if (key && isBilled(b)) addToGroup(turbo, key, b.charge.cpuMs);
   }
+  for (const key of excluded) turbo.delete(key);
   return turbo;
 }
 

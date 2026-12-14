@@ -451,3 +451,17 @@ test("mixed or unconfirmed fixed Turbo and elastic switches do not qualify", () 
     ]),
   ).toEqual([]);
 });
+
+test("fixed Turbo resolves missing IDs and excludes ambiguous evidence", () => {
+  const identified = build(1, { projectId: "prj_a", machine: turbo });
+  const nameOnly = build(2, { machine: turbo });
+  expect(fixes([identified, build(2, { machine: standard })])).toEqual([]);
+  expect(fixes([identified, nameOnly])).toMatchObject([
+    { kind: "buildMachine", config: { project: "web" }, builds: 2, cpuMs: 120_000 },
+  ]);
+  const other = build(3, { projectId: "prj_b", machine: turbo });
+  expect(fixes([identified, nameOnly, other])).toEqual([]);
+  expect(
+    fixes([identified, nameOnly, build(3, { machine: enhanced, charge: chargeOf(undefined) })]),
+  ).toEqual([]);
+});
