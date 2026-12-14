@@ -30,8 +30,7 @@ const deployment = z.looseObject({
 type DeploymentBilling = Known<z.infer<typeof deployment>>;
 
 export function parseDeploymentBilling(body: unknown): DeploymentBilling | undefined {
-  const parsed = deployment.safeParse(body);
-  return parsed.success ? parsed.data : undefined;
+  return deployment.safeParse(body).data;
 }
 
 const MAX_IN_FLIGHT = 4;
