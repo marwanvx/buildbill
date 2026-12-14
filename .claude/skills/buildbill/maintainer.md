@@ -11,7 +11,10 @@
 ## Work loop
 - Next work: roadmap.md and `openspec list`. Per task: brief one fresh agent, check, PR with auto-merge
   (`gh pr create` + `gh pr merge --auto --squash --delete-branch`). main is protected: no direct pushes, even for admins.
-  Add each new CI job to the required status checks once it exists (m0 task 1.3).
+  Required checks: the 9 `ci (<os>, node <n>)` jobs. Add each new CI job with
+  `gh api -X PUT repos/marwanvx/buildbill/branches/main/protection` (keep the existing settings in the payload).
+- Headless sessions (`claude -p`) cannot edit files under `.claude/`: the next interactive session applies any
+  roadmap/maintainer edits they report.
 - Brief: task id and text, spec scenario(s), files to read, the oracle source to port (docs/ORACLE.md row), done
   criteria, verification command, a cap ("at most ~60 tool calls, batch commands"). Report: at most 15 lines plus
   every deviation, surprising oracle behaviour and open risk in full.

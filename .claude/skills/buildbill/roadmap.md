@@ -3,7 +3,8 @@
 Plan: archive/PLAN.md (milestones, why, risks). Evidence: archive/RESEARCH.md. Requirements: openspec/.
 
 ## Now
-m0-foundation (openspec/changes/m0-foundation): start at task 1.1.
+m0-foundation (openspec/changes/m0-foundation): group 1 and task 2.1 done; next is 2.2 (field registry and `pnpm contract`).
+Task 3.1 must also read the token from the OS keyring (Vercel CLI cred-storage), not only from `auth.json`.
 
 ## Next milestones (each becomes an OpenSpec change via /opsx:propose when the previous one archives)
 - m1-deployments: list a team's deployments in a time window (pagination, team scope, 429), fetch billing fields per
