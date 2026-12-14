@@ -1,0 +1,18 @@
+{
+  "source": "vercel-cli:cli/test/unit/commands/inspect/index.test.ts#refreshes final usage while waiting for deployment completion",
+  "body": {
+    "readyState": "READY",
+    "duration": {
+      "timeToReady": 40000,
+      "timeToContainerExit": 45000,
+      "timeForBilling": 60000,
+      "cpuTimeForBilling": 240000
+    },
+    "resourceConfig": {
+      "buildMachine": {
+        "purchaseType": "standard",
+        "cores": 4
+      }
+    }
+  }
+}

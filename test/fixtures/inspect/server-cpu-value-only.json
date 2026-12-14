@@ -1,0 +1,8 @@
+{
+  "source": "vercel-cli:cli/test/unit/commands/inspect/index.test.ts#formats CPU minute usage from the server value",
+  "body": {
+    "duration": {
+      "cpuTimeForBilling": 120000
+    }
+  }
+}
