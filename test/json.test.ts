@@ -171,10 +171,13 @@ test("docs/JSON.md lists exactly the emitted paths across mixed coverage and all
       snippet: '{"git":{"deploymentEnabled":{"main":false}}}',
     }),
   );
-  const emitted = [mixed, extra].flatMap(({ stdout }) => paths(JSON.parse(stdout)));
-  const machine = parseDeploymentBilling(fixtureBody("inspect/machine-turbo-30-cores"))
+  const demo = await run(["--demo", "--json"], machine.auth);
+  const emitted = [mixed, extra, demo].flatMap(({ stdout }) => paths(JSON.parse(stdout)));
+  const turbo = parseDeploymentBilling(fixtureBody("inspect/machine-turbo-30-cores"))
     ?.resourceConfig?.buildMachine;
-  const fixed = toJson(reportOf({ ...context, builds: [{ ...golden, name: "web", machine }] }));
+  const fixed = toJson(
+    reportOf({ ...context, builds: [{ ...golden, name: "web", machine: turbo }] }),
+  );
   emitted.push(...paths(fixed));
   const doc = readFileSync(new URL("../docs/JSON.md", import.meta.url), "utf8");
   const documented = Array.from(doc.matchAll(/^\| `([^`]+)` \|/gm), (match) => match[1]);

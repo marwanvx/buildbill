@@ -25,6 +25,7 @@ Each amount is rounded half up after summing CPU, so rounded rows can differ fro
 
 | Path | Type | Meaning |
 |---|---|---|
+| `demo` | string | Only present with `--demo`. Identifies the sample data and its sources. |
 | `schemaVersion` | integer | Format version, currently 1 |
 | `version` | string | buildbill package version |
 | `scope` | string or null | Team slug or ID, null for a personal account |

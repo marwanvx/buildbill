@@ -7,9 +7,11 @@ readable when piped.
 ## MODIFIED Requirements
 
 ### Requirement: Section order
-The CLI SHALL print, in this order: the scope line with dates labelled "(Pacific Time)", an optional retention warning,
-the coverage line, the total, the peak day, Fixes, the six breakdowns, waste
-signals, machine switches and the estimate note. Fixes SHALL print "none" when no fix applies.
+The CLI SHALL print the scope and dates labelled "(Pacific Time)", optional retention warning,
+coverage, total, peak day, Fixes, six breakdowns, waste
+signals, machine switches and estimate note in that order. Fixes SHALL print "none" when no fix applies.
+With `--demo` the CLI SHALL precede these sections with a line identifying sample data from the Vercel CLI's test
+fixtures and Vercel's OpenAPI schema and print the same plain text as `pnpm demo` and the README.
 
 #### Scenario: Fixes before breakdowns
 - **WHEN** a window holds a billed preview build by `dependabot[bot]`
@@ -22,6 +24,10 @@ signals, machine switches and the estimate note. Fixes SHALL print "none" when n
 #### Scenario: Peak CPU
 - **WHEN** any build has billing data
 - **THEN** one "Peak day: <date>, X CPU minutes" line identifies the earliest Pacific date with the largest billed CPU sum
+
+#### Scenario: Demo on a terminal
+- **WHEN** a user runs `buildbill --demo` on a color terminal
+- **THEN** stdout matches the README demo block including the sample data label
 
 ## ADDED Requirements
 

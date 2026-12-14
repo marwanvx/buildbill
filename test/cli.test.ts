@@ -51,6 +51,7 @@ test("--version and --help exit 0 without a token", async () => {
     Shows where a Vercel team's Build CPU bill went (beta: estimates from each build's billed CPU time, not yet checked against an invoice).
 
     Options:
+      --demo          Show fixed sample data offline without a token
       --since <date>  First day in Pacific Time, YYYY-MM-DD (default: 29 days before the last day)
       --until <date>  Last day in Pacific Time, inclusive, YYYY-MM-DD (default: now)
       --team <value>  Team id (team_...) or slug (default: the team vercel switch saved, else your default team, else your personal account)

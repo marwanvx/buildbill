@@ -135,3 +135,8 @@ jobs:
           actual="$(npx --no-install buildbill --version)"
           echo "packed buildbill --version: $actual"
           test "$actual" = "$expected" || { echo "expected $expected" >&2; exit 1; }
+          mkdir "$smoke/home"
+          unset VERCEL_TOKEN
+          HOME="$smoke/home" npx --no-install buildbill --demo > report.txt
+          grep -F "Sample data from the Vercel CLI's test fixtures" report.txt
+          grep -F "Total: 20.0 CPU minutes" report.txt

@@ -21,6 +21,7 @@ import { fetchBuilds } from "../vercel/deployment.ts";
 import { DeploymentListError, listDeployments } from "../vercel/deployments.ts";
 import { teamDisplayName } from "../vercel/team.ts";
 import { fetchUser } from "../vercel/user.ts";
+import { demoFetch, demoLabel } from "./demo.ts";
 
 export function useColor(isTTY: boolean | undefined, noColor: string | undefined): boolean {
   return isTTY === true && noColor === undefined;
@@ -44,6 +45,7 @@ const USAGE = `Usage: buildbill [options]
 Shows where a Vercel team's Build CPU bill went (beta: estimates from each build's billed CPU time, not yet checked against an invoice).
 
 Options:
+  --demo          Show fixed sample data offline without a token
   --since <date>  First day in Pacific Time, YYYY-MM-DD (default: 29 days before the last day)
   --until <date>  Last day in Pacific Time, inclusive, YYYY-MM-DD (default: now)
   --team <value>  Team id (team_...) or slug (default: the team vercel switch saved, else your default team, else your personal account)
@@ -113,6 +115,7 @@ function parseFlags(argv: readonly string[]) {
     return parseArgs({
       args: [...argv],
       options: {
+        demo: { type: "boolean" },
         json: { type: "boolean" },
         card: { type: "string" },
         redact: { type: "boolean" },
@@ -156,6 +159,17 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
     );
     return 2;
   }
+  if (values.demo) {
+    if (
+      [values.api, values.team, values.since, values.until].some((value) => value !== undefined)
+    ) {
+      deps.stderr("buildbill: --demo uses fixed sample data\n");
+      return 2;
+    }
+    values.team = "acme";
+    values.since = "2020-03-20";
+    values.until = values.since;
+  }
   if (values.api !== undefined && !URL.canParse(values.api)) {
     deps.stderr("buildbill: --api needs a full URL such as http://127.0.0.1:3000\n");
     return 2;
@@ -175,31 +189,36 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
     return 2;
   }
 
-  if (values.api !== undefined && !deps.auth.env.VERCEL_TOKEN?.trim()) {
-    deps.stderr(
-      "buildbill: --api needs VERCEL_TOKEN set for that server; your saved Vercel login is never sent to a custom API\n",
-    );
-    return 2;
-  }
-  const found = await discoverToken(deps.auth);
-  if (found.kind === "none") {
-    deps.stderr(`buildbill: no Vercel token found. ${found.hint}\n`);
-    return 2;
-  }
-  if (values.team === found.token) {
-    deps.stderr("buildbill: --team matches your Vercel token. Use a team id or slug.\n");
-    return 2;
-  }
-  if (found.expired) {
-    deps.stderr("buildbill: your Vercel login has expired. Run `vercel login` again.\n");
-    return 2;
-  }
+  let base: Omit<ClientOptions, "teamId" | "slug">;
+  if (values.demo) {
+    base = { token: "demo", fetch: demoFetch };
+  } else {
+    if (values.api !== undefined && !deps.auth.env.VERCEL_TOKEN?.trim()) {
+      deps.stderr(
+        "buildbill: --api needs VERCEL_TOKEN set for that server; your saved Vercel login is never sent to a custom API\n",
+      );
+      return 2;
+    }
+    const found = await discoverToken(deps.auth);
+    if (found.kind === "none") {
+      deps.stderr(`buildbill: no Vercel token found. ${found.hint}\n`);
+      return 2;
+    }
+    if (values.team === found.token) {
+      deps.stderr("buildbill: --team matches your Vercel token. Use a team id or slug.\n");
+      return 2;
+    }
+    if (found.expired) {
+      deps.stderr("buildbill: your Vercel login has expired. Run `vercel login` again.\n");
+      return 2;
+    }
 
-  const base = {
-    token: found.token,
-    ...(values.api === undefined ? {} : { baseUrl: values.api }),
-    ...deps.client,
-  };
+    base = {
+      token: found.token,
+      ...(values.api === undefined ? {} : { baseUrl: values.api }),
+      ...deps.client,
+    };
+  }
   // Vercel CLI get-scope.ts order: the flag, the saved team, the northstar default team, else the personal account.
   let team: TeamScope | undefined =
     values.team === undefined ? savedScope(savedTeamId(deps.auth)) : flagScope(values.team);
@@ -258,8 +277,9 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
     const report = values.redact ? redact(fullReport) : fullReport;
     deps.stdout(
       values.json
-        ? `${JSON.stringify(toJson(report), null, 2)}\n`
-        : renderReport(report, deps.color, values.redact),
+        ? `${JSON.stringify({ demo: values.demo ? demoLabel : undefined, ...toJson(report) }, null, 2)}\n`
+        : (values.demo ? `${demoLabel}\n` : "") +
+            renderReport(report, !values.demo && deps.color, values.redact),
     );
     if (values.card !== undefined) {
       let step: "render" | "write" = "render";

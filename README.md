@@ -7,7 +7,9 @@ buildbill shows which projects, branches, authors, bots and coding agents accoun
 
 ## Quick start
 
-Use Node.js 22 or later. Run `vercel login` or set `VERCEL_TOKEN`, then run the CLI.
+Use Node.js 22 or later. Try without a token: `npx buildbill --demo`.
+
+For your own builds, run `vercel login` or set `VERCEL_TOKEN`, then run the CLI.
 
 ```sh
 npx buildbill
@@ -21,6 +23,7 @@ npx buildbill --team acme --since 2026-11-01 --until 2026-11-30
 
 ```text
 Options:
+  --demo          Show fixed sample data offline without a token
   --since <date>  First day in Pacific Time, YYYY-MM-DD (default: 29 days before the last day)
   --until <date>  Last day in Pacific Time, inclusive, YYYY-MM-DD (default: now)
   --team <value>  Team id (team_...) or slug (default: the team vercel switch saved, else your default team, else your personal account)
@@ -57,12 +60,17 @@ buildbill never accepts a token as a flag.
 
 ## Demo
 
-`pnpm demo` generates this report and share card from the Vercel CLI's own test fixtures and Vercel's OpenAPI schema.
+`--demo` reads bundled fixtures without looking up credentials or making network requests.
+It works with `--json`, `--redact` and `--card`. The sample is fixed, so `--api`, `--team`, `--since` and `--until` are unavailable.
+
+`pnpm demo` prints the same report and generates the share card below.
 Only two of these four builds had billing data. The total covers those two builds.
 
 <!-- demo:start -->
 ```text
+Sample data from the Vercel CLI's test fixtures and Vercel's OpenAPI schema.
 buildbill 0.1.0 (beta): team acme, 2020-03-20 to 2020-03-20 (Pacific Time)
+New Pro teams keep 30 days of deployments by default, so older builds may be missing.
 4 deployments; 2 had billing data, 2 without billing data.
 Total: 20.0 CPU minutes, $0.07 (estimate), 2 of 4 builds had billing data.
 Peak day: 2020-03-20, 20.0 CPU minutes

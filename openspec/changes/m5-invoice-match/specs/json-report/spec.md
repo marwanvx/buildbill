@@ -42,3 +42,10 @@ SHALL use `buildMachine` with `config.machine` set to `enhanced` and `config.fro
 #### Scenario: Agent preview
 - **WHEN** the only billed build is a cursoragent preview using 480000 CPU ms
 - **THEN** the first fix is `pullRequestOnly` with 1 build, 480000 CPU ms and 28000 micro-dollars, followed by `ignoreCommand`
+
+### Requirement: Demo provenance
+Only with `--demo --json` the report SHALL include a top-level `demo` string identifying the sample data sources.
+
+#### Scenario: Redacted sample
+- **WHEN** a user runs `buildbill --demo --json --redact`
+- **THEN** the single JSON object identifies the Vercel CLI test fixtures and OpenAPI schema and uses placeholder names
