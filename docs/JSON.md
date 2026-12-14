@@ -1,6 +1,7 @@
 # JSON report, schema version 1
 
 Run `npx buildbill --json` to write one report to stdout. Report errors go to stderr and leave stdout empty.
+When stderr is a terminal, it also shows the scope, window and scan progress. `--redact` hides the team there too.
 The report includes names and deployment IDs. Review it before sharing.
 
 With `--redact`, a team `scope` becomes `"team"` (a personal account stays null). Project names and IDs, branches and author logins become

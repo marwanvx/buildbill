@@ -4,6 +4,7 @@ import { HttpResponse, http } from "msw";
 import { afterEach, describe, expect, test } from "vitest";
 import pkg from "../package.json" with { type: "json" };
 import { NO_TOKEN_HINT } from "../src/vercel/auth.ts";
+import { DEFAULT_API, fixtureHandlers } from "./fixture-api.ts";
 import {
   API,
   detailByUid,
@@ -53,21 +54,21 @@ test("--version and --help exit 0 without a token", async () => {
       --since <date>  First UTC day of the billing window, YYYY-MM-DD (default: 30 days before now)
       --until <date>  Last UTC day of the billing window, inclusive, YYYY-MM-DD (default: now)
       --team <value>  Team id (team_...) or slug (default: the team vercel switch saved, else your default team, else your personal account)
-      --api <url>     Vercel API base URL, for testing against a mock
+      --api <url>     Custom API URL (requires nonempty VERCEL_TOKEN for that server, never uses your saved Vercel login)
       --json          Print the full report as JSON
       --card <file>   Write a 1200x630 PNG without names or deployment IDs
       --redact        Hide team, project, branch and login names and deployment IDs
       --version       Print the version
       --help          Print this help
 
-    The token comes from VERCEL_TOKEN or from \`vercel login\`. It is never accepted as a flag.
+    Without --api the token comes from VERCEL_TOKEN or from \`vercel login\`. It is never accepted as a flag.
     "
   `);
 });
 
 describe("no token", () => {
   test("exits 2 with the hint and makes no request", async () => {
-    const r = await run(["--api", API], machine().auth);
+    const r = await run([], machine().auth);
     expect(r).toMatchObject({ code: 2, stdout: "" });
     expect(r.stderr).toContain(NO_TOKEN_HINT);
     expect(api.seen()).toEqual([]);
@@ -76,7 +77,7 @@ describe("no token", () => {
   test("an expired auth.json token exits 2 and says to log in again", async () => {
     const m = machine();
     m.writeAuthJson({ token: "old-token", expiresAt: 1 });
-    const r = await run(["--api", API], m.auth);
+    const r = await run([], m.auth);
     expect(r).toMatchObject({ code: 2, stdout: "" });
     expect(r.stderr).toContain("vercel login");
     expect(api.seen()).toEqual([]);
@@ -84,15 +85,12 @@ describe("no token", () => {
 });
 
 describe("with a token", () => {
-  test("the token VERCEL_TOKEN holds reaches the mock API and the success line prints", async () => {
+  test("--api sends only VERCEL_TOKEN even with a saved login", async () => {
     api.use(whoamiOk, listEmpty);
     const now = Date.UTC(2020, 3, 1, 12);
-    const r = await run(
-      ["--api", API],
-      machine({ VERCEL_TOKEN: "env-token" }).auth,
-      undefined,
-      () => now,
-    );
+    const m = machine({ VERCEL_TOKEN: "env-token" });
+    m.writeAuthJson({ token: "saved-token" });
+    const r = await run(["--api", API], m.auth, undefined, () => now);
     expect(r).toMatchObject({ code: 0, stderr: "" });
     expect(r.stdout).toMatchInlineSnapshot(`
       "buildbill 1.2.3 (beta): your personal account, 2020-03-02 to 2020-04-01 (UTC)
@@ -110,10 +108,11 @@ describe("with a token", () => {
   });
 
   test("the token the Vercel CLI stored in auth.json reaches the mock API", async () => {
-    api.use(whoamiOk, listEmpty);
+    const handlers = fixtureHandlers(DEFAULT_API);
+    api.use(handlers.whoamiOk, handlers.listEmpty);
     const m = machine();
     m.writeAuthJson({ token: "file-token" });
-    const r = await run(["--api", API], m.auth);
+    const r = await run([], m.auth);
     expect(r.code).toBe(0);
     expect(api.seen().map((s) => s.authorization)).toEqual([
       "Bearer file-token",
@@ -160,8 +159,9 @@ describe("team scope", () => {
     );
     const m = machine({ VERCEL_TOKEN: "t" });
     m.writeConfigJson({ currentTeam: "team_123" });
-    const r = await run(["--api", API], m.auth);
-    expect(r).toMatchObject({ code: 0, stderr: "" });
+    const r = await run(["--api", API], m.auth, undefined, undefined, false, true);
+    expect(r.code).toBe(0);
+    expect(r.stderr).toContain("buildbill: team team_123 (saved team), ");
     expect(r.stdout).toContain("(beta): team acme, ");
     expect(list(api.seen()).map((s) => query(s.url).teamId)).toEqual(["team_123"]);
     expect(api.seen().map((s) => s.url)).toContain(`${API}/v2/teams/team_123?teamId=team_123`);
@@ -206,7 +206,15 @@ describe("team scope", () => {
       teamOk,
       listEmpty,
     );
-    const r = await run(["--api", API], machine({ VERCEL_TOKEN: "t" }).auth);
+    const r = await run(
+      ["--api", API],
+      machine({ VERCEL_TOKEN: "t" }).auth,
+      undefined,
+      undefined,
+      false,
+      true,
+    );
+    expect(r.stderr).toContain("buildbill: team team_example (default team), ");
     expect(r.stdout).toContain("(beta): team example-team, ");
     const [user, ...rest] = api.seen();
     expect(user?.url).toBe(`${API}/v2/user`);
@@ -215,7 +223,15 @@ describe("team scope", () => {
 
   test("a null defaultTeamId and no saved team is the personal account: no team parameter", async () => {
     api.use(whoamiOk, listEmpty);
-    const r = await run(["--api", API], machine({ VERCEL_TOKEN: "t" }).auth);
+    const r = await run(
+      ["--api", API],
+      machine({ VERCEL_TOKEN: "t" }).auth,
+      undefined,
+      undefined,
+      false,
+      true,
+    );
+    expect(r.stderr).toContain("buildbill: unscoped (personal account), ");
     expect(r.stdout).toContain("(beta): your personal account, ");
     for (const s of api.seen()) expect(new URL(s.url).search).not.toMatch(/teamId|slug/);
   });
@@ -687,6 +703,29 @@ describe("billing fields and coverage", () => {
     expect(api.seen().map((s) => new URL(s.url).pathname)).toEqual(["/v7/deployments"]);
   });
 
+  test("redacted listing updates the count after each page on interactive stderr", async () => {
+    let page = 0;
+    api.use(
+      http.get(`${API}/v7/deployments`, () =>
+        HttpResponse.json(fixtureBody(`list/page-${++page}`)),
+      ),
+      detailByUid,
+    );
+    const r = await run(
+      ["--api", API, "--team", "private-slug", "--redact", "--json"],
+      machine({ VERCEL_TOKEN: "t" }).auth,
+      undefined,
+      () => now,
+      false,
+      true,
+    );
+    expect(JSON.parse(r.stdout)).toMatchObject({ scope: "team" });
+    expect(r.stderr).toBe(
+      "buildbill: team (--team), 2020-03-02 to 2020-04-01 (UTC)\n" +
+        "\rlisted 2 deployments\rlisted 3 deployments\rlisted 4 deployments\n",
+    );
+  });
+
   // Fixture-derived: each listed deployment is the page-1 fixture with only uid and createdAt changed.
   test.each([true, false])("detail progress with stderr TTY %s", async (tty) => {
     api.use(
@@ -710,7 +749,8 @@ describe("billing fields and coverage", () => {
     expect(r.stdout).not.toContain("fetched");
     expect(r.stderr).toBe(
       tty
-        ? "\rfetched 100 of 205 deployments\rfetched 200 of 205 deployments\rfetched 205 of 205 deployments\n"
+        ? "buildbill: team acme (--team), 2020-03-02 to 2020-04-01 (UTC)\n\rlisted 205 deployments\n" +
+            "\rfetched 100 of 205 deployments\rfetched 200 of 205 deployments\rfetched 205 of 205 deployments\n"
         : "",
     );
   });
