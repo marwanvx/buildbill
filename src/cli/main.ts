@@ -222,7 +222,8 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
   // Vercel CLI get-scope.ts order: the flag, the saved team, the northstar default team, else the personal account.
   let team: TeamScope | undefined =
     values.team === undefined ? savedScope(savedTeamId(deps.auth)) : flagScope(values.team);
-  let reason = values.team === undefined ? "saved team" : "--team";
+  let reason: "--team" | "saved team" | "personal account" | "default team" =
+    values.team === undefined ? "saved team" : "--team";
   try {
     // /v2/user is sent without a team, as in the CLI.
     if (team === undefined) {

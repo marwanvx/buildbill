@@ -1,10 +1,8 @@
 import { type Build, isBilled, machineLabel } from "../model/build.ts";
 import { type CpuMs, type MicroUsd, microUsd, sumCpuMs } from "../model/money.ts";
 import { actorKind } from "./actor.ts";
-import { attributeText } from "./attributes.ts";
+import { attributeText, branchLabel, projectLabel } from "./attributes.ts";
 import { addToGroup } from "./group.ts";
-
-const projectLabel = (b: Build) => attributeText(b.name) ?? attributeText(b.projectId);
 
 /** Key per breakdown; undefined is the "unavailable" row, never a guess. */
 const DIMENSIONS = [
@@ -12,7 +10,7 @@ const DIMENSIONS = [
     name: "branch",
     key: (b: Build) => {
       const ref = attributeText(b.gitSource?.ref);
-      return ref === undefined ? undefined : `${projectLabel(b) ?? "unavailable"}/${ref}`;
+      return ref === undefined ? undefined : branchLabel(projectLabel(b), ref);
     },
   },
   {

@@ -1,3 +1,4 @@
+import { branchLabel } from "../analysis/attributes.ts";
 import type { BreakdownName } from "../analysis/breakdown.ts";
 import type { Report } from "./report.ts";
 
@@ -66,7 +67,9 @@ export function redact(report: Report): Report {
             ...fix,
             config: {
               project: project(fix.config.project),
-              branches: fix.config.branches.map((ref) => branch(`${fix.config.project}/${ref}`)),
+              branches: fix.config.branches.map((ref) =>
+                branch(branchLabel(fix.config.project, ref)),
+              ),
             },
           };
         case "buildMachine":

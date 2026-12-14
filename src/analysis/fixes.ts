@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { type Build, isBilled, UNREADABLE_TARGET } from "../model/build.ts";
 import type { CpuMs } from "../model/money.ts";
-import { actorKind } from "./actor.ts";
+import { type ActorKind, actorKind } from "./actor.ts";
 import { attributeText } from "./attributes.ts";
 import { type BuildTotal, rowsOf, totalOf, totalRows } from "./breakdown.ts";
 import { addToGroup } from "./group.ts";
@@ -10,6 +10,8 @@ import { byTimeThenUid, type MachineSwitch, machineSwitches, projectKey } from "
 // PATCH /v9/projects/{idOrName} resourceConfig.buildMachineType (docs/ORACLE.md).
 const machineType = z.enum(["standard", "basic", "enhanced", "turbo", "elastic"]);
 const preset = "Only build previews for pull requests";
+const isAutomated = (kind: ActorKind) => kind === "bot" || kind === "coding agent";
+
 export type Fix = BuildTotal &
   (
     | { kind: "pullRequestOnly"; config: { preset: typeof preset } }
@@ -66,15 +68,14 @@ export function fixes(builds: readonly Build[], switches = machineSwitches(build
       key !== "unavailable" &&
       !protectedBranches.get(key)?.has(project);
     const actor = actorKind(b);
-    if (b.target == null && (eligibleBranch || actor === "bot" || actor === "coding agent"))
-      candidates.push(b.charge.cpuMs);
+    if (b.target == null && (eligibleBranch || isAutomated(actor))) candidates.push(b.charge.cpuMs);
     const kind = actorKind({ attribution: b.attribution });
     const login = attributeText(b.attribution?.gitUser?.login);
     if (
       login &&
       !login.includes("\0") &&
       !humanLogins.has(login.toLowerCase()) &&
-      (kind === "bot" || kind === "coding agent")
+      isAutomated(kind)
     ) {
       logins.add(login);
       bots.push(b.charge.cpuMs);
@@ -94,13 +95,13 @@ export function fixes(builds: readonly Build[], switches = machineSwitches(build
       config: { logins: [...logins].sort() },
       ...totalOf(bots),
     });
-  function projectLabel(key: string) {
+  function unambiguousProjectLabel(key: string) {
     const name = names.get(key)?.name;
     return name && ids.get(name)?.size === 1 ? name : key;
   }
   const branches = [...previews].map(
     ([key, values]): Extract<Fix, { kind: "deploymentEnabled" }> => {
-      const project = projectLabel(key);
+      const project = unambiguousProjectLabel(key);
       const top = rowsOf(values).slice(0, 5);
       return {
         kind: "deploymentEnabled",
@@ -113,7 +114,7 @@ export function fixes(builds: readonly Build[], switches = machineSwitches(build
   result.push(...branches.slice(0, 3));
   if (switches.length) result.push(...machineFixes(builds, switches));
   for (const [key, charges] of fixedTurboCharges(builds, switches)) {
-    const project = projectLabel(key);
+    const project = unambiguousProjectLabel(key);
     result.push({
       kind: "buildMachine",
       config: { project, machine: "enhanced", from: "turbo" },

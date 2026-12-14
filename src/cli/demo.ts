@@ -1,4 +1,4 @@
-import { fixtureBody } from "../../test/fixture-body.ts";
+import { fixtureBody } from "../fixture-body.ts";
 import type { Fetch } from "../vercel/client.ts";
 
 export const demoLabel =

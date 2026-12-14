@@ -1,5 +1,5 @@
 import { HttpResponse, http } from "msw";
-import { fixtureBody } from "./fixture-body.ts";
+import { fixtureBody } from "../src/fixture-body.ts";
 
 export { fixtureBody };
 export const API = "https://mock-vercel.test";
