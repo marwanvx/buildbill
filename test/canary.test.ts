@@ -1,7 +1,16 @@
 import { randomUUID } from "node:crypto";
-import { delay, HttpResponse, http } from "msw";
+import { delay, HttpResponse, http, type RequestHandler } from "msw";
 import { afterEach, describe, expect, test } from "vitest";
-import { API, listEmpty, run, tempMachine, useMockApi, whoamiOk } from "./harness.ts";
+import {
+  API,
+  detailByUid,
+  listEmpty,
+  listOf,
+  run,
+  tempMachine,
+  useMockApi,
+  whoamiOk,
+} from "./harness.ts";
 
 // Spec safe-access "Canary token": every command and error path, no output contains the token.
 const CANARY = `bb_canary_${randomUUID()}`;
@@ -30,7 +39,7 @@ const sources = {
 type Case = {
   name: string;
   argv: string[];
-  handler?: ReturnType<typeof get>;
+  handler?: RequestHandler | RequestHandler[];
   code: number;
   client?: { sleep: () => Promise<void>; timeoutMs?: number };
 };
@@ -103,6 +112,27 @@ const cases: Case[] = [
     handler: http.get(`${API}/v7/deployments`, () => new HttpResponse(null, { status: 404 })),
     code: 1,
   },
+  {
+    name: "--team carrying the token with a 403 on the list",
+    argv: ["--api", API, "--team", CANARY],
+    handler: http.get(`${API}/v7/deployments`, () => new HttpResponse(null, { status: 403 })),
+    code: 1,
+  },
+  {
+    name: "success with a detail fetch per deployment",
+    argv: ["--api", API, "--team", "acme"],
+    handler: listOf(["elastic-12-cores", "seconds-no-billing"], Date.now()),
+    code: 0,
+  },
+  {
+    name: "detail requests that keep failing",
+    argv: ["--api", API, "--team", "acme"],
+    handler: [
+      listOf(["elastic-12-cores", "seconds-no-billing"], Date.now()),
+      http.get(`${API}/v13/deployments/:uid`, () => new HttpResponse(null, { status: 503 })),
+    ],
+    code: 0,
+  },
   { name: "unknown flag", argv: ["--bogus"], code: 2 },
   { name: "unknown flag carrying the token", argv: [`--bogus=${CANARY}`], code: 2 },
   { name: "positional argument carrying the token", argv: [CANARY], code: 2 },
@@ -113,15 +143,20 @@ const cases: Case[] = [
 
 describe.each(Object.entries(sources))("token from %s", (_source, machine) => {
   test.each(cases)("$name: exit code, and the canary appears nowhere", async (c) => {
-    api.use(listEmpty);
-    if (c.handler) api.use(c.handler);
+    api.use(listEmpty, detailByUid);
+    if (c.handler) api.use(...[c.handler].flat());
     const r = await run(c.argv, machine().auth, c.client);
     expect(r.code).toBe(c.code);
     for (const [where, text] of Object.entries(r)) {
       if (typeof text === "string") expect(text, where).not.toContain(CANARY);
     }
     // the HTTP client sends the token only as the Authorization header, which msw records outside these outputs
-    for (const s of api.seen()) expect(s.url).not.toContain(CANARY);
+    // except slug: --team is sent upstream as the slug on purpose, and only the CLI's own output must not echo it
+    for (const s of api.seen()) {
+      const url = new URL(s.url);
+      url.searchParams.delete("slug");
+      expect(url.href).not.toContain(CANARY);
+    }
   });
 
   test("success: the mock saw the token as a Bearer header", async () => {
