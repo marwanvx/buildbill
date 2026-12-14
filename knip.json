@@ -1,4 +1,5 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "ignoreDependencies": ["@oxc-parser/binding-wasm32-wasi"]
+  "ignoreDependencies": ["@oxc-parser/binding-wasm32-wasi"],
+  "ignoreBinaries": ["buildbill"]
 }
