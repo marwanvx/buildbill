@@ -1,5 +1,8 @@
 import { parseArgs } from "node:util";
+import { breakdowns, ReconciliationError } from "../analysis/breakdown.ts";
+import { failedOrCanceled, machineSwitches, superseded } from "../analysis/signals.ts";
 import { coverageOf } from "../model/build.ts";
+import { renderReport } from "../report/terminal.ts";
 import { type AuthDeps, discoverToken, savedTeamId } from "../vercel/auth.ts";
 import { createClient, type TeamScope, VercelApiError, wait } from "../vercel/client.ts";
 import { fetchBuilds } from "../vercel/deployment.ts";
@@ -20,7 +23,7 @@ export interface CliDeps {
 
 const USAGE = `Usage: buildbill [options]
 
-Shows where a Vercel team's Build CPU bill went (beta: this version only counts deployments and how many have billing data).
+Shows where a Vercel team's Build CPU bill went (beta: estimates from each build's billed CPU time, not yet checked against an invoice).
 
 Options:
   --since <date>  First UTC day of the billing window, YYYY-MM-DD (default: 30 days before now)
@@ -168,9 +171,8 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
       untilMs: window.untilMs,
       sleep: deps.client?.sleep ?? wait,
     });
-    const { total, withBilling, unavailable } = coverageOf(
-      await fetchBuilds({ client, deployments: list.deployments }),
-    );
+    const builds = await fetchBuilds({ client, deployments: list.deployments });
+    const { total, withBilling, unavailable } = coverageOf(builds);
     const days = `${utcDay(window.sinceMs)} to ${utcDay(window.untilMs)} (UTC)`;
     const unreadable =
       list.unreadable > 0
@@ -180,10 +182,23 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
       `buildbill ${deps.version} (beta): ${scope}, ${days}\n` +
         (total === 0
           ? `No deployments found${unreadable}.\n`
-          : `${count(total, "deployment", "deployments")}; ${number.format(withBilling)} had billing data, ${number.format(unavailable)} unavailable${unreadable}.\n`),
+          : `${count(total, "deployment", "deployments")}; ${number.format(withBilling)} had billing data, ${number.format(unavailable)} unavailable${unreadable}.\n` +
+            renderReport({
+              builds: total,
+              breakdowns: breakdowns(builds),
+              failedOrCanceled: failedOrCanceled(builds),
+              superseded: superseded(builds),
+              machineSwitches: machineSwitches(builds),
+            })),
     );
     return 0;
   } catch (err) {
+    if (err instanceof ReconciliationError) {
+      deps.stderr(
+        "buildbill: the breakdowns do not add up to the total, so nothing is printed (a bug in buildbill).\n",
+      );
+      return 1;
+    }
     if (err instanceof DeploymentListError) {
       deps.stderr(
         "buildbill: Vercel's deployment list had an unexpected shape; try again later.\n",

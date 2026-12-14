@@ -2,6 +2,8 @@ import type { CpuMs, MicroUsd } from "../model/money.ts";
 
 const number = new Intl.NumberFormat("en-US");
 
+export const formatInteger = (n: number): string => number.format(n);
+
 /** Integer `n / divisor`, rounded half up, without leaving the safe integers. */
 function roundedQuotient(n: number, divisor: number): number {
   return Math.floor(n / divisor) + (n % divisor >= divisor / 2 ? 1 : 0);

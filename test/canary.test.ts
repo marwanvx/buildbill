@@ -6,6 +6,7 @@ import {
   detailByUid,
   listEmpty,
   listOf,
+  listPage,
   run,
   tempMachine,
   useMockApi,
@@ -122,6 +123,12 @@ const cases: Case[] = [
     name: "success with a detail fetch per deployment",
     argv: ["--api", API, "--team", "acme"],
     handler: listOf(["elastic-12-cores", "seconds-no-billing"], Date.now()),
+    code: 0,
+  },
+  {
+    name: "success with the full report: breakdowns, waste signals, machine switches",
+    argv: ["--api", API, "--team", "acme"],
+    handler: [listPage("list/attribution"), detailByUid],
     code: 0,
   },
   {

@@ -46,7 +46,7 @@ test("--version and --help exit 0 without a token", async () => {
   expect(help.stdout).toMatchInlineSnapshot(`
     "Usage: buildbill [options]
 
-    Shows where a Vercel team's Build CPU bill went (beta: this version only counts deployments and how many have billing data).
+    Shows where a Vercel team's Build CPU bill went (beta: estimates from each build's billed CPU time, not yet checked against an invoice).
 
     Options:
       --since <date>  First UTC day of the billing window, YYYY-MM-DD (default: 30 days before now)
@@ -214,7 +214,7 @@ describe("billing window", () => {
     );
     expect(r).toMatchObject({ code: 0, stderr: "" });
     expect(r.stdout).toBe(
-      "buildbill 1.2.3 (beta): your personal account, 2020-03-20 to 2020-03-20 (UTC)\n1 deployment; 0 had billing data, 1 unavailable.\n",
+      "buildbill 1.2.3 (beta): your personal account, 2020-03-20 to 2020-03-20 (UTC)\n1 deployment; 0 had billing data, 1 unavailable.\nNo billing data was available for these builds, so there is no total or breakdown.\n",
     );
     expect(api.seen().map((s) => s.url)).toEqual([
       `${API}/v2/user`,
@@ -332,9 +332,165 @@ describe("billing fields and coverage", () => {
     );
     const r = await go();
     expect(r).toMatchObject({ code: 0, stderr: "" });
-    expect(r.stdout).toBe(
-      "buildbill 1.2.3 (beta): team acme, 2020-03-02 to 2020-04-01 (UTC)\n3 deployments; 2 had billing data, 1 unavailable.\n",
+    expect(r.stdout).toMatchInlineSnapshot(`
+      "buildbill 1.2.3 (beta): team acme, 2020-03-02 to 2020-04-01 (UTC)
+      3 deployments; 2 had billing data, 1 unavailable.
+      Total: 14.0 CPU minutes, $0.05 (estimate), 2 of 3 builds had billing data.
+
+      By branch:
+        unavailable  14.0 CPU minutes, $0.05, 2 builds
+        Total        14.0 CPU minutes, $0.05, 2 builds
+
+      By author:
+        acme   14.0 CPU minutes, $0.05, 2 builds
+        Total  14.0 CPU minutes, $0.05, 2 builds
+
+      By actor:
+        unknown  14.0 CPU minutes, $0.05, 2 builds
+        Total    14.0 CPU minutes, $0.05, 2 builds
+
+      By project:
+        acme-web  14.0 CPU minutes, $0.05, 2 builds
+        Total     14.0 CPU minutes, $0.05, 2 builds
+
+      By target:
+        production  14.0 CPU minutes, $0.05, 2 builds
+        Total       14.0 CPU minutes, $0.05, 2 builds
+
+      By machine:
+        enhanced, 12 vCPU  12.0 CPU minutes, $0.04, 1 build
+        unavailable        2.0 CPU minutes, $0.01, 1 build
+        Total              14.0 CPU minutes, $0.05, 2 builds
+
+      Waste signals:
+        Failed or canceled builds: 0 builds, 0.0 CPU minutes, $0.00
+        Superseded preview builds: 0 builds, 0.0 CPU minutes, $0.00
+
+      Machine switches:
+        none
+
+      Costs are estimates at $0.0035 per CPU minute, before included usage or credits.
+      "
+    `);
+  });
+
+  // Window total: the golden build alone is 720,000 CPU ms.
+  test("Golden cost: 12.0 CPU minutes, $0.04, and the price named", async () => {
+    api.use(listOf(["elastic-12-cores"], now), detailByUid);
+    const r = await go();
+    expect(r).toMatchObject({ code: 0, stderr: "" });
+    expect(r.stdout).toContain(
+      "Total: 12.0 CPU minutes, $0.04 (estimate), 1 of 1 build had billing data.",
     );
+    expect(r.stdout).toContain(
+      "Costs are estimates at $0.0035 per CPU minute, before included usage or credits.",
+    );
+  });
+
+  test("Nothing billed: the coverage line, a no-data sentence, no total and no breakdown", async () => {
+    api.use(listOf(["seconds-no-billing", "partial-duration"], now), detailByUid);
+    const r = await go();
+    expect(r).toMatchObject({ code: 0, stderr: "" });
+    expect(r.stdout).toMatchInlineSnapshot(`
+      "buildbill 1.2.3 (beta): team acme, 2020-03-02 to 2020-04-01 (UTC)
+      2 deployments; 0 had billing data, 2 unavailable.
+      No billing data was available for these builds, so there is no total or breakdown.
+      "
+    `);
+  });
+
+  test("Attribution: six breakdowns with totals, the waste signals and no machine switch", async () => {
+    api.use(listPage("list/attribution"), detailByUid);
+    const r = await go();
+    expect(r).toMatchObject({ code: 0, stderr: "" });
+    expect(r.stdout).toMatchInlineSnapshot(`
+      "buildbill 1.2.3 (beta): team acme, 2020-03-02 to 2020-04-01 (UTC)
+      4 deployments; 2 had billing data, 2 unavailable.
+      Total: 20.0 CPU minutes, $0.07 (estimate), 2 of 4 builds had billing data.
+
+      By branch:
+        main                    12.0 CPU minutes, $0.04, 1 build
+        cursor/fix-header-1a2b  8.0 CPU minutes, $0.03, 1 build
+        Total                   20.0 CPU minutes, $0.07, 2 builds
+
+      By author:
+        acme-dev     12.0 CPU minutes, $0.04, 1 build
+        cursoragent  8.0 CPU minutes, $0.03, 1 build
+        Total        20.0 CPU minutes, $0.07, 2 builds
+
+      By actor:
+        human         12.0 CPU minutes, $0.04, 1 build
+        coding agent  8.0 CPU minutes, $0.03, 1 build
+        Total         20.0 CPU minutes, $0.07, 2 builds
+
+      By project:
+        acme-web  20.0 CPU minutes, $0.07, 2 builds
+        Total     20.0 CPU minutes, $0.07, 2 builds
+
+      By target:
+        production  12.0 CPU minutes, $0.04, 1 build
+        preview     8.0 CPU minutes, $0.03, 1 build
+        Total       20.0 CPU minutes, $0.07, 2 builds
+
+      By machine:
+        standard, 4 vCPU  12.0 CPU minutes, $0.04, 1 build
+        enhanced, 8 vCPU  8.0 CPU minutes, $0.03, 1 build
+        Total             20.0 CPU minutes, $0.07, 2 builds
+
+      Waste signals:
+        Failed or canceled builds: 0 builds, 0.0 CPU minutes, $0.00
+        Superseded preview builds: 0 builds, 0.0 CPU minutes, $0.00
+
+      Machine switches:
+        acme-web, 2020-03-20: enhanced, 8 vCPU to standard, 4 vCPU
+
+      Costs are estimates at $0.0035 per CPU minute, before included usage or credits.
+      "
+    `);
+  });
+
+  test("Elastic move: a machine switch selected by Vercel is printed with its date", async () => {
+    api.use(listOf(["machine-turbo-30-cores", "refreshed-4-cores"], now), detailByUid);
+    const r = await go();
+    expect(r.stdout).toMatchInlineSnapshot(`
+      "buildbill 1.2.3 (beta): team acme, 2020-03-02 to 2020-04-01 (UTC)
+      2 deployments; 1 had billing data, 1 unavailable.
+      Total: 4.0 CPU minutes, $0.01 (estimate), 1 of 2 builds had billing data.
+
+      By branch:
+        unavailable  4.0 CPU minutes, $0.01, 1 build
+        Total        4.0 CPU minutes, $0.01, 1 build
+
+      By author:
+        acme   4.0 CPU minutes, $0.01, 1 build
+        Total  4.0 CPU minutes, $0.01, 1 build
+
+      By actor:
+        unknown  4.0 CPU minutes, $0.01, 1 build
+        Total    4.0 CPU minutes, $0.01, 1 build
+
+      By project:
+        acme-web  4.0 CPU minutes, $0.01, 1 build
+        Total     4.0 CPU minutes, $0.01, 1 build
+
+      By target:
+        production  4.0 CPU minutes, $0.01, 1 build
+        Total       4.0 CPU minutes, $0.01, 1 build
+
+      By machine:
+        standard, 4 vCPU  4.0 CPU minutes, $0.01, 1 build
+        Total             4.0 CPU minutes, $0.01, 1 build
+
+      Waste signals:
+        Failed or canceled builds: 0 builds, 0.0 CPU minutes, $0.00
+        Superseded preview builds: 0 builds, 0.0 CPU minutes, $0.00
+
+      Machine switches:
+        acme-web, 2020-04-01: standard, 4 vCPU to turbo, 30 vCPU
+
+      Costs are estimates at $0.0035 per CPU minute, before included usage or credits.
+      "
+    `);
   });
 
   test("Empty window: says so without repeating the scope and window of the header, and exits 0", async () => {
@@ -401,6 +557,9 @@ describe("billing fields and coverage", () => {
     const r = await go();
     expect(r.code).toBe(0);
     expect(coverage(r.stdout)).toBe("1,000 deployments; 1,000 had billing data, 0 unavailable.");
+    expect(r.stdout).toContain(
+      "Total: 12,000.0 CPU minutes, $42.00 (estimate), 1,000 of 1,000 builds had billing data.",
+    );
     expect(max).toBe(4);
   });
 });
