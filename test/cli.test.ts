@@ -451,7 +451,9 @@ describe("billing fields and coverage", () => {
     );
     const r = await go();
     expect(r).toMatchObject({ code: 1, stdout: "" });
-    expect(r.stderr).toContain("Vercel rejected the token (HTTP 401)");
+    expect(r.stderr).toBe(
+      "buildbill: The server rejected the token (HTTP 401). Check VERCEL_TOKEN for that server.\n",
+    );
   });
 
   test("Billing data missing: seconds only is unavailable and the run exits 0", async () => {

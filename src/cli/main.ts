@@ -76,12 +76,15 @@ function cardCause(err: unknown): string {
   return "Error";
 }
 
-function describe(err: VercelApiError): string {
+function describe(err: VercelApiError, customApi: boolean): string {
   const { kind, status } = err;
   switch (kind) {
     case "http":
-      if (status === 401 || status === 403)
+      if (status === 401 || status === 403) {
+        if (customApi)
+          return `The server rejected the token (HTTP ${status}). Check VERCEL_TOKEN for that server.`;
         return `Vercel rejected the token (HTTP ${status}). Run \`vercel login\` again or check VERCEL_TOKEN.`;
+      }
       if (status === 429)
         return "Vercel is rate limiting requests (HTTP 429) and kept doing so after retries; try again later.";
       if (status !== undefined && status >= 500)
@@ -336,7 +339,7 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
     }
     // Only the error class name, as a stack or message of an unknown error is not known to be token-free.
     deps.stderr(
-      `buildbill: ${err instanceof VercelApiError ? describe(err) : `unexpected error (${err instanceof Error ? err.name : "unknown"})`}\n`,
+      `buildbill: ${err instanceof VercelApiError ? describe(err, values.api !== undefined) : `unexpected error (${err instanceof Error ? err.name : "unknown"})`}\n`,
     );
     return 1;
   }

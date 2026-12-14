@@ -84,7 +84,7 @@ test("HTTP 401 leaves stdout empty and reports the rejection on stderr", async (
   api.use(http.get(`${API}/v2/user`, () => new HttpResponse(null, { status: 401 })));
   const result = await json();
   expect(result).toMatchObject({ code: 1, stdout: "" });
-  expect(result.stderr).toContain("Vercel rejected the token (HTTP 401)");
+  expect(result.stderr).toContain("The server rejected the token (HTTP 401)");
 });
 
 test("invalid arguments leave stdout empty and keep exit code 2", async () => {
