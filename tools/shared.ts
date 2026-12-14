@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { hash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
@@ -15,7 +15,7 @@ export function child(v: unknown, key: string): unknown {
   return isRecord(v) && Object.hasOwn(v, key) ? v[key] : undefined;
 }
 
-export const sha256 = (b: Uint8Array) => createHash("sha256").update(b).digest("hex");
+export const sha256 = (b: Uint8Array) => hash("sha256", b);
 
 export async function readIfExists(path: string): Promise<Buffer | undefined> {
   try {
