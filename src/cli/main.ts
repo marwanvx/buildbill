@@ -283,6 +283,12 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
       unreadable: list.unreadable,
       builds,
     });
+    if (list.unreadable && fullReport.fixes.some((fix) => fix.kind === "deploymentEnabled")) {
+      fullReport.fixes = fullReport.fixes.filter((fix) => fix.kind !== "deploymentEnabled");
+      deps.stderr(
+        "buildbill: unreadable list entries may hide production branches. Skipping branch-disabling suggestions.\n",
+      );
+    }
     const report = values.redact ? redact(fullReport) : fullReport;
     deps.stdout(
       values.json

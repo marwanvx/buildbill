@@ -704,6 +704,27 @@ describe("billing fields and coverage", () => {
     );
   });
 
+  test("an unreadable production UID prevents disabling main", async () => {
+    const production = {
+      ...fixtureDeployment("", now),
+      gitSource: { type: "github", ref: "main" },
+    };
+    const preview = { ...production, uid: "dpl_git-github-production", target: null };
+    api.use(
+      http.get(`${API}/v7/deployments`, () =>
+        HttpResponse.json({ deployments: [production, preview] }),
+      ),
+      detailByUid,
+    );
+    for (const flags of [[], ["--json"]]) {
+      const { code, stdout, stderr } = await go(flags);
+      expect(code).toBe(0);
+      expect(stdout).toContain("acme-web/main");
+      expect(stdout).not.toContain("deploymentEnabled");
+      expect(stderr).toMatch(/unreadable.*production.*branch/i);
+    }
+  });
+
   test("unreadable list entries are reported next to the counts, not counted as deployments", async () => {
     api.use(
       http.get(`${API}/v7/deployments`, () =>
