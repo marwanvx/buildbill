@@ -122,6 +122,8 @@ jobs:
           expected="$(node -p "require('./package.json').version")"
           pnpm pack --pack-destination "$smoke/pack"
           cd "$smoke/app"
+          tar -tzf ../pack/buildbill-*.tgz \
+            package/dist/index.mjs package/dist/fonts/Inter-SemiBold-subset.ttf package/dist/fonts/OFL.txt
           npm init -y > /dev/null
           npm install --no-audit --no-fund ../pack/buildbill-*.tgz
           if [[ "$RUNNER_OS" == "macOS" ]]; then
