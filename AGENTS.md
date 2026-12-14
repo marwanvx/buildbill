@@ -15,7 +15,7 @@ Plan and requirements: `openspec/` (`openspec list`, `openspec show <change>`).
 | Contract check: every Vercel field the code reads is in the field registry and in a pinned oracle source, every fixture names its source (needs the oracle cache) | `pnpm contract` |
 | Fetch pinned oracle sources (verifies sha256) | `pnpm oracle:fetch` |
 | Re-fetch the upstream heads and check the registry against them (exit 10 = a field is missing at head; the weekly workflow runs it) | `pnpm oracle:drift` |
-| Run the CLI from source (against a Vercel-compatible server with `--api <url>`; tests mock the API in-process with msw) | `pnpm dev --api http://127.0.0.1:<port> --since 2026-12-01 --until 2026-12-14 --team <slug or team_id>` |
+| Run the CLI from source (local mock server, `--api` requires a nonblank `VERCEL_TOKEN` for that server) | `VERCEL_TOKEN=mock-token pnpm dev --api http://127.0.0.1:<port> --since 2026-12-01 --until 2026-12-14 --team <slug or team_id>` |
 | Print the terminal report for the README demo block and regenerate `docs/demo-card.png` from oracle fixtures | `pnpm demo` |
 | OpenSpec | `openspec list`, `openspec validate --all` |
 

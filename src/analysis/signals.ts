@@ -6,7 +6,7 @@ import {
   UNREADABLE_TARGET,
 } from "../model/build.ts";
 import { type CpuMs, type MicroUsd, microUsd, sumCpuMs } from "../model/money.ts";
-import { attributeText } from "./attributes.ts";
+import { attributeText, projectLabel } from "./attributes.ts";
 import { addToGroup } from "./group.ts";
 
 export type WasteSignal = { count: number; cpuMs: CpuMs; microUsd: MicroUsd; uids: string[] };
@@ -99,7 +99,7 @@ export function machineSwitches(builds: readonly Build[]): MachineSwitch[] {
       const to = { purchaseType, cores };
       if (prev && (prev.purchaseType !== purchaseType || prev.cores !== cores)) {
         switches.push({
-          project: attributeText(b.name) ?? key,
+          project: projectLabel(b) ?? key,
           projectKey: key,
           at: b.createdAt,
           uid: b.uid,

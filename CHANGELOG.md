@@ -9,3 +9,9 @@
 - Cost breakdowns by project, branch and author, including activity from bots and coding agents.
 - Reports of failed, canceled and superseded builds, machine changes and suggested configuration fixes.
 - JSON output, optional redaction and a PNG share card without names or deployment IDs.
+- Pacific Time billing windows, a peak CPU day, daily JSON totals and a warning when older deployments may be missing.
+- Project names on branch rows and separate counts for failed detail requests and missing billing data.
+- A pull-request-only preview suggestion before login and branch rules, and an enhanced machine suggestion for projects using fixed Turbo.
+- Early team and date information and listing progress on interactive terminals.
+- An explicit `VERCEL_TOKEN` requirement for `--api` to protect saved logins.
+- An offline `--demo` report from bundled fixtures, with no token required.

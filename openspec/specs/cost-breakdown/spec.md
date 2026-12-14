@@ -8,10 +8,15 @@ with every breakdown reconciling to the window total.
 ## Requirements
 
 ### Requirement: Breakdowns
-The CLI SHALL break the billed total down by branch, author, actor kind, project, target and build machine. Fields
-(docs/ORACLE.md OpenAPI row): branch `gitSource.ref`; author `attribution.gitUser.login`, else `creator.githubLogin`,
-else `creator.username`; project `name`, else `projectId`; target `target` (null or absent is "preview", per the
-OpenAPI enum); machine `resourceConfig.buildMachine` `purchaseType` and `cores`.
+The CLI SHALL group billed CPU and cost by branch, author, actor kind, project, target and machine.
+Per docs/ORACLE.md (OpenAPI), use `<project>/<gitSource.ref>` for branches, `name` then `projectId` then
+"unavailable" for projects, and `attribution.gitUser.login` then `creator.githubLogin` then `creator.username`
+for authors. Use `target` (null or absent means "preview") and `resourceConfig.buildMachine` fields
+`purchaseType` and `cores` for machines.
+
+#### Scenario: Shared ref
+- **WHEN** four projects each have billed builds on `main`
+- **THEN** the branch breakdown groups their CPU into four separate project-qualified rows
 
 #### Scenario: Six breakdowns
 - **WHEN** the window holds billed builds of project `web` with `target` null
@@ -22,8 +27,8 @@ A build whose breakdown attribute is missing or wrong-typed SHALL go to that bre
 guessed value.
 
 #### Scenario: Branch breakdown
-- **WHEN** two billed builds have `gitSource.ref` `main` and one has no `gitSource`
-- **THEN** the branch breakdown has a `main` row with both builds' CPU and an "unavailable" row with the third
+- **WHEN** two billed builds without a project name or ID have `gitSource.ref` `main` and one has no `gitSource`
+- **THEN** the branch breakdown has an `unavailable/main` row with both builds' CPU and an "unavailable" row with the third
 
 ### Requirement: Top rows
 Each breakdown SHALL print at most 5 rows, then one "N more" row, then the total.

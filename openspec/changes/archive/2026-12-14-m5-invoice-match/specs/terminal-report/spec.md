@@ -33,11 +33,15 @@ fixtures and Vercel's OpenAPI schema and print the same plain text as `pnpm demo
 
 ### Requirement: Retention warning
 The terminal SHALL warn once that new Pro teams keep deployments for 30 days by default and older builds may be
-missing if and only if the start is more than 30 elapsed days before now.
+missing if and only if the report is not a demo and the start is more than 30 elapsed days before now.
 
 #### Scenario: Historical report
 - **WHEN** a window starts 31 days ago and has no deployments
 - **THEN** the warning still appears
+
+#### Scenario: Offline sample
+- **WHEN** a user runs `buildbill --demo` more than 30 days after the sample window
+- **THEN** the retention warning is omitted
 
 ### Requirement: Coverage counts
 For a nonempty window the CLI SHALL print the deployment count followed by the counts that had billing data,
