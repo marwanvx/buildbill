@@ -101,3 +101,22 @@ test("a zero cpuTimeForBilling is billed", async () => {
   const [build] = await fetchBuilds({ client, deployments: [{ uid: "dpl_x", createdAt: 1 }] });
   expect(build?.charge).toEqual({ kind: "billed", cpuMs: 0 });
 });
+
+test("a worker failure stops queued requests and late progress", async () => {
+  let started = 0;
+  let completed = 0;
+  const result = fetchBuilds({
+    deployments: Array.from({ length: 10 }, (_, i) => ({ uid: `dpl_${i}`, createdAt: i })),
+    client: {
+      async request() {
+        if (++started === 1) throw new Error("worker failed");
+        return new Promise((resolve) => setImmediate(resolve));
+      },
+    },
+    onProgress: () => completed++,
+  });
+  await expect(result).rejects.toThrow("worker failed");
+  await new Promise((resolve) => setImmediate(resolve));
+  expect(started).toBe(4);
+  expect(completed).toBe(0);
+});
