@@ -30,3 +30,6 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm ci:all
+        env:
+          # empty (set, not unset) turns off the WASI default in the knip script: oxc-resolver's WASI build cannot see Windows drive paths
+          NAPI_RS_FORCE_WASI: ""
