@@ -141,8 +141,8 @@ async function load(name: string) {
   if (typeof cache === "string") {
     const text = await readIfExists(join(cacheDir, cache));
     if (text === undefined)
-      throw new Error(`oracle cache is missing ${cache}: run pnpm oracle:fetch`);
-    source = { text, spec: cache.endsWith(".json") ? JSON.parse(text) : undefined };
+      failures.push(`source file ${cache} is missing from ${cacheDir}: run pnpm oracle:fetch`);
+    else source = { text, spec: cache.endsWith(".json") ? JSON.parse(text) : undefined };
   }
   loaded.set(name, source);
   return source;
