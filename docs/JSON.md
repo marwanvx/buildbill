@@ -47,7 +47,7 @@ Each amount is rounded half up after summing CPU, so rounded rows can differ fro
 | `failedOrCanceled.cpuMs` | integer | Matching CPU |
 | `failedOrCanceled.microUsd` | integer | Estimated matching cost |
 | `failedOrCanceled.uids` | array of strings | Matching deployment IDs |
-| `superseded` | object | Billed non-production builds with a newer deployment on the same project and branch before readiness |
+| `superseded` | object | Billed non-production builds with a newer deployment on the same project and branch before readiness. Replacements after `--until` are excluded. |
 | `superseded.count` | integer | Superseded build count |
 | `superseded.cpuMs` | integer | Superseded CPU |
 | `superseded.microUsd` | integer | Estimated superseded cost |

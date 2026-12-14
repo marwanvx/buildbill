@@ -6,6 +6,7 @@ import { type Build, chargeOf } from "../src/model/build.ts";
 import { cpuMs, microUsd } from "../src/model/money.ts";
 import { renderFixes, renderFixSnippet } from "../src/report/fixes.ts";
 import { reportOf } from "../src/report/report.ts";
+import { renderReport } from "../src/report/terminal.ts";
 
 const bot = "dependabot[bot]";
 function build(createdAt: number, overrides: Partial<Build> = {}): Build {
@@ -334,4 +335,22 @@ test("control characters stay escaped without changing branch keys", () => {
   const [line] = renderFixes(fixes([build(1, branch(ref))]));
   expect(line).not.toMatch(/\p{Cc}/u);
   expect(line).toContain("feat\\u009b31m");
+});
+
+test("format characters in branches are hidden in labels and escaped in snippets", () => {
+  const ref = "feat\u202e\u{e0001}";
+  const report = reportOf({
+    version: "test",
+    scope: undefined,
+    window: { sinceMs: 0, untilMs: 5 },
+    unreadable: 0,
+    builds: [build(1, branch(ref))],
+  });
+  const text = renderReport(report);
+  expect(text).not.toMatch(/\p{Cf}/u);
+  expect(text).toContain("feat??");
+  expect(text).toContain("feat\\u202e\\udb40\\udc01");
+  expect(report.fixes.map((fix) => JSON.parse(renderFixSnippet(fix)))).toEqual([
+    { git: { deploymentEnabled: { [ref]: false } } },
+  ]);
 });

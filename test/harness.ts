@@ -128,6 +128,7 @@ export async function run(
   client: CliDeps["client"] = { sleep: async () => {} },
   now?: () => number,
   isTTY = false,
+  stderrIsTTY = false,
 ): Promise<Run> {
   let stdout = "";
   let stderr = "";
@@ -137,6 +138,7 @@ export async function run(
   try {
     const code = await main(argv, {
       version: VERSION,
+      stderrIsTTY,
       color: useColor(isTTY, auth.env.NO_COLOR),
       stdout: (t) => {
         stdout += t;

@@ -391,6 +391,16 @@ describe("billing fields and coverage", () => {
     expect(api.seen().at(-1)?.url).toBe(`${API}/v13/deployments/dpl_elastic-12-cores?slug=acme`);
   });
 
+  test("a revoked token during detail fetching fails the run", async () => {
+    api.use(
+      listOf(["elastic-12-cores"], now),
+      http.get(`${API}/v13/deployments/:uid`, () => new HttpResponse(null, { status: 401 })),
+    );
+    const r = await go();
+    expect(r).toMatchObject({ code: 1, stdout: "" });
+    expect(r.stderr).toContain("Vercel rejected the token (HTTP 401)");
+  });
+
   test("Billing data missing: seconds only is unavailable and the run exits 0", async () => {
     api.use(listOf(["seconds-no-billing"], now), detailByUid);
     const r = await go();
@@ -466,7 +476,7 @@ describe("billing fields and coverage", () => {
 
       Waste signals:
         Failed or canceled builds: 0 builds, 0.0 CPU minutes, $0.00
-        Superseded preview builds: 0 builds, 0.0 CPU minutes, $0.00
+        Superseded preview builds: 0 builds, 0.0 CPU minutes, $0.00 (excludes replacements after --until)
 
       Machine switches:
         none
@@ -545,7 +555,7 @@ describe("billing fields and coverage", () => {
 
       Waste signals:
         Failed or canceled builds: 0 builds, 0.0 CPU minutes, $0.00
-        Superseded preview builds: 0 builds, 0.0 CPU minutes, $0.00
+        Superseded preview builds: 0 builds, 0.0 CPU minutes, $0.00 (excludes replacements after --until)
 
       Machine switches:
         acme-web, 2020-03-20: enhanced, 8 vCPU to standard, 4 vCPU
@@ -594,7 +604,7 @@ describe("billing fields and coverage", () => {
 
       Waste signals:
         Failed or canceled builds: 0 builds, 0.0 CPU minutes, $0.00
-        Superseded preview builds: 0 builds, 0.0 CPU minutes, $0.00
+        Superseded preview builds: 0 builds, 0.0 CPU minutes, $0.00 (excludes replacements after --until)
 
       Machine switches:
         acme-web, 2020-04-01: standard, 4 vCPU to enhanced, 12 vCPU (selected by Vercel)
@@ -642,6 +652,31 @@ describe("billing fields and coverage", () => {
   });
 
   // Fixture-derived: each listed deployment is the page-1 fixture with only uid and createdAt changed.
+  test.each([true, false])("detail progress with stderr TTY %s", async (tty) => {
+    api.use(
+      listOf(
+        Array.from({ length: 205 }, () => "elastic-12-cores"),
+        now,
+      ),
+      detailByUid,
+    );
+    const r = await run(
+      ["--api", API, "--team", "acme", "--json"],
+      machine({ VERCEL_TOKEN: "t" }).auth,
+      undefined,
+      () => now,
+      !tty,
+      tty,
+    );
+    expect(r.code).toBe(0);
+    expect(r.stdout).not.toContain("fetched");
+    expect(r.stderr).toBe(
+      tty
+        ? "\rfetched 100 of 205 deployments\rfetched 200 of 205 deployments\rfetched 205 of 205 deployments\n"
+        : "",
+    );
+  });
+
   test("1,000 deployments: at most 4 detail requests in flight (and 4 are reached), no real sleeping, numbers with thousands separators", {
     timeout: 30_000,
   }, async () => {

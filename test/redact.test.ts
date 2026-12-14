@@ -44,6 +44,7 @@ async function output(...args: string[]) {
 
 test("terminal and JSON hide the customer branch and show branch-1 with the same CPU", async () => {
   const terminal = await output("--redact");
+  expect(terminal).toContain("(beta): a team, ");
   const json = await output("--redact", "--json");
   for (const text of [terminal, json])
     expect(text).not.toMatch(/acme|cursoragent|cursor\/fix-header|dpl_/);
