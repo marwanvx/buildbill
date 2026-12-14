@@ -11,3 +11,11 @@ test("bootstrap builds and checks the executable before publishing", () => {
     /pnpm install --frozen-lockfile && pnpm build.*npm version 0\.0\.0-bootstrap\.0 --no-git-tag-version.*npm pack --dry-run.*dist\/index\.mjs.*npm login.*npm publish --access public --tag bootstrap/s,
   );
 });
+
+test("launch posts use Pacific dates and overall bot and agent CPU", () => {
+  const posts = readFileSync(".claude/skills/buildbill/launch.md", "utf8");
+  expect(posts).toContain("Pacific Time (America/Los_Angeles)");
+  expect(posts).not.toMatch(/UTC|previews (triggered by|came from)/i);
+  expect(posts).toContain("npx buildbill --demo");
+  expect(posts).toContain("Only build previews for pull requests");
+});
