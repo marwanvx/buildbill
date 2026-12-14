@@ -79,6 +79,9 @@ export function renderReport(report: Report, color = false, redacted = false): s
     `Peak day: ${peak.date}, ${formatCpuMinutes(peak.cpuMs)} CPU minutes`,
     "",
     heading("Fixes:"),
+    ...(redacted && report.fixes.length
+      ? ["  Names are placeholders: run without --redact before copying a fix."]
+      : []),
     ...renderFixes(report.fixes),
     ...breakdowns.flatMap((b) => ["", heading(`By ${b.name}:`), ...table(b.rows, total)]),
     "",
