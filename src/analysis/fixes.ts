@@ -19,11 +19,14 @@ export type Fix = BuildTotal &
 export function fixes(builds: readonly Build[], switches = machineSwitches(builds)): Fix[] {
   const result: Fix[] = [];
   const logins = new Set<string>();
+  const humanLogins = new Set<string>();
   const bots: CpuMs[] = [];
   const previews = new Map<string, { key: string; ms: CpuMs }[]>();
   const names = new Map<string, { name: string; createdAt: number }>();
   const ids = new Map<string, Set<string>>();
   for (const b of builds) {
+    const login = attributeText(b.attribution?.gitUser?.login);
+    if (login && actorKind(b) === "human") humanLogins.add(login.toLowerCase());
     const id = attributeText(b.projectId);
     const name = attributeText(b.name);
     if (!id || !name) continue;
@@ -50,9 +53,14 @@ export function fixes(builds: readonly Build[], switches = machineSwitches(build
   }
   for (const b of builds) {
     if (!isBilled(b) || b.target === "production") continue;
-    const kind = actorKind(b);
+    const kind = actorKind({ attribution: b.attribution });
     const login = attributeText(b.attribution?.gitUser?.login);
-    if (login && !login.includes("\0") && (kind === "bot" || kind === "coding agent")) {
+    if (
+      login &&
+      !login.includes("\0") &&
+      !humanLogins.has(login.toLowerCase()) &&
+      (kind === "bot" || kind === "coding agent")
+    ) {
       logins.add(login);
       bots.push(b.charge.cpuMs);
       continue;

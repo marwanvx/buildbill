@@ -354,3 +354,19 @@ test("format characters in branches are hidden in labels and escaped in snippets
     { git: { deploymentEnabled: { [ref]: false } } },
   ]);
 });
+
+test("app redeploys, agent sources and shared human logins stay eligible for branch fixes", () => {
+  expect(
+    fixes([
+      build(1, { ...branch("feat"), creator: { type: "app" } }),
+      build(2, { ...branch("feat"), source: "v0-web" }),
+      build(3, { ...branch("feat"), attribution: { gitUser: { login: "Shared", type: "Bot" } } }),
+      build(4, { ...author("shared"), target: "production", charge: chargeOf(undefined) }),
+      build(5, { attribution: { gitUser: { login: "robot", type: "Bot" } } }),
+      build(6, author("COPILOT")),
+    ]),
+  ).toMatchObject([
+    { kind: "ignoreCommand", config: { logins: ["COPILOT", "robot"] }, builds: 2 },
+    { kind: "deploymentEnabled", config: { branches: ["feat"] }, builds: 3 },
+  ]);
+});

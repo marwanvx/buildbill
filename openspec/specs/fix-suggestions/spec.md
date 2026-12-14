@@ -8,7 +8,9 @@ fix addresses, without ever changing the user's project.
 ## Requirements
 
 ### Requirement: Bot and agent preview builds
-When billed non-production builds have actor kind bot or coding agent, the CLI SHALL suggest one vercel.json
+For billed non-production builds whose commit author has type `Bot`, a `[bot]` login suffix or a known agent login,
+exclude logins seen on any human build in the window. Compare logins case-insensitively for eligibility.
+For the remaining usable logins the CLI SHALL suggest one vercel.json
 `ignoreCommand` that exits 0 (skips the build) only when `VERCEL_ENV` is not `production` and
 `VERCEL_GIT_COMMIT_AUTHOR_LOGIN` equals one of those logins, and SHALL state the count, CPU minutes and cost of those builds.
 
