@@ -358,10 +358,17 @@ describe("refused input exits 2 with usage and no stack trace", () => {
     expect(api.seen()).toEqual([]);
   });
 
-  test("--api must be a URL", async () => {
-    const r = await run(["--api", "not a url"], machine({ VERCEL_TOKEN: "t" }).auth);
-    expect(r).toMatchObject({ code: 2, stdout: "" });
-  });
+  test.each(["not a url", "localhost:3000", "ftp://example.org", "https://"])(
+    "--api rejects %s",
+    async (url) => {
+      const r = await run(["--api", url], machine({ VERCEL_TOKEN: "t" }).auth);
+      expect(r).toMatchObject({
+        code: 2,
+        stdout: "",
+        stderr: "buildbill: --api needs a full URL such as http://127.0.0.1:3000\n",
+      });
+    },
+  );
 });
 
 describe("billing fields and coverage", () => {

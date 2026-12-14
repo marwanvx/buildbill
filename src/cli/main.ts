@@ -170,9 +170,12 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
     values.since = "2020-03-20";
     values.until = values.since;
   }
-  if (values.api !== undefined && !URL.canParse(values.api)) {
-    deps.stderr("buildbill: --api needs a full URL such as http://127.0.0.1:3000\n");
-    return 2;
+  if (values.api !== undefined) {
+    const url = URL.canParse(values.api) ? new URL(values.api) : undefined;
+    if (!url?.hostname || (url.protocol !== "http:" && url.protocol !== "https:")) {
+      deps.stderr("buildbill: --api needs a full URL such as http://127.0.0.1:3000\n");
+      return 2;
+    }
   }
 
   if (values.team === "" || values.team !== values.team?.trim()) {
