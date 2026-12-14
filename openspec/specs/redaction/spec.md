@@ -7,9 +7,10 @@ Lets a team share a report publicly without exposing team, project, branch or pe
 ## Requirements
 
 ### Requirement: Stable placeholders
-With `--redact` the CLI SHALL replace every team, project, branch and login name in the terminal, JSON and card output
-with a placeholder (`team`, `project-N`, `branch-N`, `login-N`), numbered by CPU order, the same name always getting
-the same placeholder within one run. Deployment ids SHALL be omitted. Numbers, actor kinds, targets and machines stay.
+With `--redact` the CLI SHALL hide names in terminal, JSON and card output using `team`, `project-N`, `branch-N`
+and `login-N`, stable within a run and numbered by CPU order. Branch rows SHALL use `project-N/branch-N`
+with a distinct branch number per project and ref, retaining "unavailable" for a missing project.
+Deployment ids SHALL be omitted. Numbers, actor kinds, targets and machines stay.
 
 #### Scenario: Branch names hidden
 - **WHEN** the window holds builds on `customer-acme-migration` and the user runs `buildbill --redact` and `buildbill --redact --json`
@@ -22,3 +23,7 @@ the same placeholder within one run. Deployment ids SHALL be omitted. Numbers, a
 #### Scenario: Totals unchanged
 - **WHEN** the same window is reported with and without `--redact`
 - **THEN** every CPU and money figure is identical
+
+#### Scenario: Shared branch name
+- **WHEN** two projects have a branch named `main`
+- **THEN** each gets a distinct branch placeholder reused in that project's fixes
