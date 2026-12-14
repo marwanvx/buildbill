@@ -20,13 +20,20 @@ You can combine all three flags with `pnpm dev --json --redact --card out.png`. 
 
 ## CI
 
-PRs require five checks. Ubuntu runs Node 22, 24 and 26. macOS and Windows each run Node 24.
-Pushes to main run all nine OS × Node combinations. Fix a failure specific to a main-only combination
-in a follow-up PR.
+PRs require four checks. Branches can merge without being up to date with main.
+
+- `ci (ubuntu-latest, node 22)`
+- `ci (ubuntu-latest, node 24)`
+- `ci (ubuntu-latest, node 26)`
+- `ci (windows-latest, node 24)`
+
+Hosted macOS runners can take 15 minutes to start, and personal accounts have five concurrent macOS
+slots. To keep that queue from blocking merges, pushes to main, weekly runs and manual runs test
+Ubuntu and Windows on Node 22, 24 and 26 plus macOS on Node 24. Fix macOS failures on main in a follow-up PR.
 
 Each combination verifies the pinned oracle files even on cache hits, runs tests, builds with publint,
 and installs and smoke-tests the packed CLI. Ubuntu Node 24 seeds the oracle cache and runs typecheck,
 lint, contract, knip and outdated once. Keep these steps in sync with `pnpm ci:all`.
 
-PRs changing only root `*.md` files or files under `openspec/`, `.claude/` or `.agents/` report all five
+PRs changing only root `*.md` files or files under `openspec/`, `.claude/` or `.agents/` report all four
 required checks on Linux and skip the work inside them. Changes under `docs/` run the PR matrix because tests read those files.
