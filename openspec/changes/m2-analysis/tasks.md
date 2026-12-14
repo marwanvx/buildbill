@@ -8,7 +8,7 @@
 ## 2. Analysis
 - [ ] 2.1 Six breakdowns with "unavailable" rows, top-5 + "N more" ordering and reconciliation (`ReconciliationError`); fast-check over random/missing/wrong-typed fields proves every breakdown sums to the total; verify `pnpm vitest run test/breakdown.test.ts`.
 - [ ] 2.2 Actor kind rules in spec order; coding-agent login table with one public source URL per login (researched, nothing unsourced); verify the Dependabot, Cursor agent and No attribution scenarios in test/actor.test.ts.
-- [ ] 2.3 Failed/canceled and superseded signals; verify their scenarios in test/signals.test.ts.
+- [x] 2.3 Failed/canceled and superseded signals; verify their scenarios in test/signals.test.ts.
 - [ ] 2.4 Machine switches per project; verify the Elastic move and Same machine scenarios in test/signals.test.ts.
 - [ ] 2.5 Refactor check; verify `pnpm ci:all`.
 

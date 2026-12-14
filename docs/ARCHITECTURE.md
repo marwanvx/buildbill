@@ -4,7 +4,7 @@
 ```
 src/cli          main.ts: flags (parseArgs), exit codes, the one-screen output; window.ts: --since/--until as UTC days; index.ts: process wiring
   src/report     planned (m2/m3): terminal table, JSON report, fix suggestions, share card (PNG)
-    src/analysis planned (m2): pure functions for cost per build, groupings, ghost builds, machine switches, reconciliation
+    src/analysis signals.ts in code (m2): failed/canceled and superseded builds; pure functions over Build[]
       src/model  money.ts in code (m2): domain types for the concepts below; no I/O
   src/vercel     the only module with network or disk I/O (the files below)
 ```
