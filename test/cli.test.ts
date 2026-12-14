@@ -391,6 +391,16 @@ describe("billing fields and coverage", () => {
     expect(api.seen().at(-1)?.url).toBe(`${API}/v13/deployments/dpl_elastic-12-cores?slug=acme`);
   });
 
+  test("a revoked token during detail fetching fails the run", async () => {
+    api.use(
+      listOf(["elastic-12-cores"], now),
+      http.get(`${API}/v13/deployments/:uid`, () => new HttpResponse(null, { status: 401 })),
+    );
+    const r = await go();
+    expect(r).toMatchObject({ code: 1, stdout: "" });
+    expect(r.stderr).toContain("Vercel rejected the token (HTTP 401)");
+  });
+
   test("Billing data missing: seconds only is unavailable and the run exits 0", async () => {
     api.use(listOf(["seconds-no-billing"], now), detailByUid);
     const r = await go();

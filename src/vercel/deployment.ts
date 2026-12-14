@@ -38,8 +38,8 @@ const MAX_IN_FLIGHT = 4;
 
 // One GET /v13/deployments/{uid} per deployment (the detail has the billing fields, the list has none), four at a time, one
 // Build each in input order. A deployment whose detail lacks a usable duration.cpuTimeForBilling, is unreadable or fails after
-// the client's retries is "unavailable": counted, never dropped, never estimated, its list attribution kept. Only API errors are
-// swallowed; a bug still fails the run.
+// the client's retries is "unavailable": counted, never dropped, never estimated, its list attribution kept. Authentication failures and
+// bugs still fail the run.
 export async function fetchBuilds(opts: {
   client: Client;
   deployments: readonly ListedDeployment[];
@@ -55,7 +55,8 @@ export async function fetchBuilds(opts: {
           await client.request("GET", `/v13/deployments/${encodeURIComponent(listed.uid)}`),
         );
       } catch (err) {
-        if (!(err instanceof VercelApiError)) throw err;
+        if (!(err instanceof VercelApiError) || (err.kind === "http" && err.status === 401))
+          throw err;
       }
       const machine = detail?.resourceConfig?.buildMachine;
       builds[i] = {
