@@ -1,4 +1,5 @@
-import type { BreakdownName, Breakdowns, Row } from "../analysis/breakdown.ts";
+import { styleText } from "node:util";
+import type { Breakdowns, Row } from "../analysis/breakdown.ts";
 import type { MachineSwitch, WasteSignal } from "../analysis/signals.ts";
 import { machineLabel } from "../model/build.ts";
 import { microUsd, sumCpuMs } from "../model/money.ts";
@@ -27,11 +28,7 @@ function table(title: BreakdownName, rows: readonly Row[], total: Breakdowns["to
   }
   lines.push({ label: "Total", r: total });
   const width = Math.max(...lines.map((l) => l.label.length));
-  return [
-    "",
-    `By ${title}:`,
-    ...lines.map(({ label, r }) => `  ${label.padEnd(width)}  ${money(r)}, ${builds(r.builds)}`),
-  ];
+  return lines.map(({ label, r }) => `  ${label.padEnd(width)}  ${money(r)}, ${builds(r.builds)}`);
 }
 
 const signal = (label: string, s: WasteSignal) => `  ${label}: ${builds(s.count)}, ${money(s)}`;
@@ -61,11 +58,15 @@ export function renderReport(report: Report): string {
     `Total: ${money(total)} (estimate), ${formatInteger(total.builds)} of ${builds(coverage.total)} had billing data.`,
     ...breakdowns.flatMap((b) => table(b.name, b.rows, total)),
     "",
-    "Waste signals:",
+    heading("Fixes:"),
+    "  none",
+    ...breakdowns.flatMap((b) => ["", heading(`By ${b.name}:`), ...table(b.rows, total)]),
+    "",
+    heading("Waste signals:"),
     signal("Failed or canceled builds", report.failedOrCanceled),
     signal("Superseded preview builds", report.superseded),
     "",
-    "Machine switches:",
+    heading("Machine switches:"),
     ...(shown.length === 0 ? ["  none"] : shown.map(switchLine)),
     ...(hidden > 0 ? [`  ${formatInteger(hidden)} more`] : []),
     "",

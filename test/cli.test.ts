@@ -328,6 +328,51 @@ describe("billing fields and coverage", () => {
     );
   const coverage = (stdout: string) => stdout.split("\n")[1];
 
+  test("Fixes follows the total and precedes breakdowns for a billed Dependabot preview", async () => {
+    const page = JSON.stringify(fixtureBody("list/attribution")).replace(
+      "cursoragent",
+      "dependabot[bot]",
+    );
+    api.use(
+      http.get(`${API}/v7/deployments`, () => new HttpResponse(page)),
+      detailByUid,
+    );
+    const { stdout } = await go();
+    expect(stdout).toContain("dependabot[bot]");
+    expect(stdout).toMatch(/Total: [^\n]+\n\nFixes:\n[\s\S]*\n\nBy branch:/);
+  });
+
+  test("piped output strips escape characters from the team scope", async () => {
+    api.use(listOf(["git-github-production"], now), detailByUid);
+    const { stdout } = await go(["--team", "acme\x1b[31m"]);
+    expect(stdout).toContain("team acme");
+    expect(stdout).not.toContain("\x1b");
+  });
+
+  test("Fixes prints none for a fixed production build", async () => {
+    api.use(listOf(["git-github-production"], now), detailByUid);
+    expect((await go()).stdout).toContain("\nFixes:\n  none\n");
+  });
+
+  test.each([
+    { output: "piped", tty: false, noColor: undefined, color: false },
+    { output: "TTY with NO_COLOR", tty: true, noColor: "1", color: false },
+    { output: "TTY with empty NO_COLOR", tty: true, noColor: "", color: false },
+    { output: "TTY", tty: true, noColor: undefined, color: true },
+  ])("$output has color=$color", async ({ tty, noColor, color }) => {
+    api.use(listOf(["git-github-production"], now), detailByUid);
+    const env = noColor === undefined ? {} : { NO_COLOR: noColor };
+    const { stdout } = await run(
+      ["--api", API, "--team", "acme"],
+      machine({ VERCEL_TOKEN: "t", ...env }).auth,
+      undefined,
+      () => now,
+      tty,
+    );
+    expect(stdout).toContain("By branch:");
+    expect(stdout.includes("\x1b")).toBe(color);
+  });
+
   test("Billing data present: cpuTimeForBilling 720,000 counts, and the detail is read by its uid with the team scope", async () => {
     api.use(listOf(["elastic-12-cores"], now), detailByUid);
     const r = await go();
@@ -380,6 +425,9 @@ describe("billing fields and coverage", () => {
       "buildbill 1.2.3 (beta): team acme, 2020-03-02 to 2020-04-01 (UTC)
       3 deployments; 2 had billing data, 1 unavailable.
       Total: 14.0 CPU minutes, $0.05 (estimate), 2 of 3 builds had billing data.
+
+      Fixes:
+        none
 
       By branch:
         unavailable  14.0 CPU minutes, $0.05, 2 builds
@@ -452,6 +500,9 @@ describe("billing fields and coverage", () => {
       4 deployments; 2 had billing data, 2 unavailable.
       Total: 20.0 CPU minutes, $0.07 (estimate), 2 of 4 builds had billing data.
 
+      Fixes:
+        none
+
       By branch:
         main                    12.0 CPU minutes, $0.04, 1 build
         cursor/fix-header-1a2b  8.0 CPU minutes, $0.03, 1 build
@@ -500,6 +551,9 @@ describe("billing fields and coverage", () => {
       "buildbill 1.2.3 (beta): team acme, 2020-03-02 to 2020-04-01 (UTC)
       2 deployments; 2 had billing data, 0 unavailable.
       Total: 16.0 CPU minutes, $0.06 (estimate), 2 of 2 builds had billing data.
+
+      Fixes:
+        none
 
       By branch:
         unavailable  16.0 CPU minutes, $0.06, 2 builds
