@@ -36,6 +36,7 @@ const page = z.looseObject({
 
 // A uid ends up in a request path: "..", "a/b" or "a?b" must not be able to reach another endpoint.
 const UID = /^[A-Za-z0-9_-]+$/;
+const PAGE_SIZE = 100;
 
 export type ListedDeployment = Pick<Build, "uid" | "createdAt"> & Attribution;
 type DeploymentList = { deployments: ListedDeployment[]; unreadable: number };
@@ -56,13 +57,21 @@ export async function listDeployments(
 ): Promise<DeploymentList> {
   const { client, sinceMs, untilMs, sleep } = opts;
   const deployments: ListedDeployment[] = [];
+  const seen = new Set<string>();
   let unreadable = 0;
-  let until = untilMs;
+  // GET /v7/deployments uses "created after" and "created before" for our inclusive window.
+  const since = sinceMs - 1;
+  let until = untilMs + 1;
   for (;;) {
     const body = page.safeParse(
-      await client.request("GET", `/v7/deployments?limit=100&since=${sinceMs}&until=${until}`),
+      await client.request(
+        "GET",
+        `/v7/deployments?limit=${PAGE_SIZE}&since=${since}&until=${until}`,
+      ),
     );
     if (!body.success) throw new DeploymentListError();
+    if (body.data.deployments.length >= PAGE_SIZE && !body.data.pagination)
+      throw new DeploymentListError();
     let oldest = Number.POSITIVE_INFINITY;
     for (const item of body.data.deployments) {
       const { uid, createdAt, name, projectId, target, source, creator, attribution, gitSource } =
@@ -71,7 +80,8 @@ export async function listDeployments(
       else {
         oldest = Math.min(oldest, createdAt);
         // Listed fields are picked by name, so `meta` and other unregistered keys never travel with a build.
-        if (createdAt >= sinceMs && createdAt <= untilMs)
+        if (createdAt >= sinceMs && createdAt <= untilMs && !seen.has(uid)) {
+          seen.add(uid);
           deployments.push({
             uid,
             createdAt,
@@ -83,6 +93,7 @@ export async function listDeployments(
             attribution,
             gitSource,
           });
+        }
       }
     }
     const next = body.data.pagination?.next;

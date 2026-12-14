@@ -103,7 +103,7 @@ describe("with a token", () => {
       { method: "GET", url: `${API}/v2/user`, authorization: "Bearer env-token" },
       {
         method: "GET",
-        url: `${API}/v7/deployments?limit=100&since=${now - 30 * 86_400_000}&until=${now}`,
+        url: `${API}/v7/deployments?limit=100&since=${now - 30 * 86_400_000 - 1}&until=${now + 1}`,
         authorization: "Bearer env-token",
       },
     ]);
@@ -278,7 +278,7 @@ describe("billing window", () => {
     );
     expect(api.seen().map((s) => s.url)).toEqual([
       `${API}/v2/user`,
-      `${API}/v7/deployments?limit=100&since=${Date.UTC(2020, 2, 20)}&until=${Date.UTC(2020, 2, 21) - 1}`,
+      `${API}/v7/deployments?limit=100&since=${Date.UTC(2020, 2, 20) - 1}&until=${Date.UTC(2020, 2, 21)}`,
       `${API}/v13/deployments/dpl_partial-duration`,
     ]);
   });
@@ -669,10 +669,12 @@ describe("billing fields and coverage", () => {
   test.each([true, false])("detail progress with stderr TTY %s", async (tty) => {
     api.use(
       listOf(
-        Array.from({ length: 205 }, () => "elastic-12-cores"),
+        Array.from({ length: 205 }, (_, i) => `n${i}`),
         now,
       ),
-      detailByUid,
+      http.get(`${API}/v13/deployments/:uid`, () =>
+        HttpResponse.json(fixtureBody("inspect/elastic-12-cores")),
+      ),
     );
     const r = await run(
       ["--api", API, "--team", "acme", "--json"],
