@@ -18,21 +18,26 @@
     "build": "tsdown",
     "dev": "node src/cli/index.ts",
     "oracle:fetch": "node tools/oracle/fetch.ts",
+    "contract": "NAPI_RS_FORCE_WASI=${NAPI_RS_FORCE_WASI-true} node --disable-warning=ExperimentalWarning tools/contract/index.ts",
     "typecheck": "tsc --noEmit -p .",
     "lint": "biome ci .",
-    "test": "vitest run",
+    "test": "vitest run --dir test",
     "knip": "NAPI_RS_FORCE_WASI=${NAPI_RS_FORCE_WASI-true} knip",
     "outdated": "pnpm outdated",
-    "ci:all": "pnpm typecheck && pnpm lint && pnpm test && pnpm knip && pnpm build && pnpm outdated"
+    "ci:all": "pnpm oracle:fetch && pnpm typecheck && pnpm lint && pnpm test && pnpm contract && pnpm knip && pnpm build && pnpm outdated"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
     "@oxc-parser/binding-wasm32-wasi": "0.161.0",
     "@types/node": "^26.6.12",
     "knip": "^6.55.0",
+    "oxc-parser": "0.161.0",
     "publint": "^0.3.25",
     "tsdown": "^0.23.10",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
   }
 }

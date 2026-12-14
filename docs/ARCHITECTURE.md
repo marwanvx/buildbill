@@ -34,7 +34,8 @@ is behind; Dependabot opens weekly PRs. Installed rows are the lockfile versions
 | knip | 6.55.0 (2026-12-09; 6.56.0 of 2026-12-13 waits for pnpm's release-age gate) | finds unused files, exports and dependencies (keeps agent leftovers out) | manual review |
 | @oxc-parser/binding-wasm32-wasi | 0.161.0 (2026-11-30; equals knip's oxc-parser, not npm latest) | lets knip run on CPUs without AVX2 (AGENTS.md "Rules learned") | per-machine NODE_PATH hacks |
 | @types/node | 26.6.12 (2026-12-10) | types for node: built-ins (newer than Node 22; the CI matrix catches 22-missing APIs) | none |
-| zod | planned 4.6.7 (2026-10-12) | boundary schemas that keep unknown keys (`z.looseObject`) and infer types: no hand-written guards | valibot (smaller, but zod 4 `zod/mini` closes the gap) |
+| zod | 4.6.7 (2026-10-12) | boundary schemas that keep unknown keys (`z.looseObject`) and infer types: no hand-written guards | valibot (smaller, but zod 4 `zod/mini` closes the gap) |
+| oxc-parser | 0.161.0 (2026-11-30; equals knip's, not npm latest) | parses src/vercel/*.ts for `pnpm contract` (run on its WASI build, AGENTS.md "Rules learned"); TypeScript 7 has no JS compiler API | acorn (no TypeScript), a regex over code, zod runtime introspection (no file:line) |
 | fast-check | planned 4.11.0 (2026-11-21) | property tests: random field drift, money and reconciliation invariants | hand-picked cases only |
 | msw | planned 3.0.10 (2026-12-08) | intercepts global fetch in tests; `onUnhandledRequest: 'error'` proves no real network | a local http server |
 | satori or @takumi-rs/core | planned 0.65.0 (2026-12-13) / 2.23.2 (2026-12-12) | share card PNG (m3; pick by a render test) | @resvg/resvg-js (no release since 2024-03) |

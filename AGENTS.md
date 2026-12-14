@@ -12,7 +12,7 @@ Plan and requirements: `openspec/` (`openspec list`, `openspec show <change>`).
 |---|---|
 | Everything CI checks per change (typecheck, Biome lint+format, tests, contract check, package checks) | `pnpm ci:all` |
 | Tests only / one file | `pnpm test` / `pnpm vitest run <file>` |
-| Contract check: every Vercel field the code reads is in the field registry and in a pinned oracle source | `pnpm contract` |
+| Contract check: every Vercel field the code reads is in the field registry and in a pinned oracle source, every fixture names its source (needs the oracle cache) | `pnpm contract` |
 | Fetch pinned oracle sources (verifies sha256) | `pnpm oracle:fetch` |
 | Run the CLI from source against the mock Vercel API | `pnpm dev -- --api http://127.0.0.1:<port>` |
 | OpenSpec | `openspec list`, `openspec validate --all` |
@@ -57,6 +57,6 @@ Plan and requirements: `openspec/` (`openspec list`, `openspec show <change>`).
 - knip's oxc-parser native binary needs AVX2 (SIGILL, exit 132 on the owner's i7-2600), so `pnpm knip` forces its
   WASI build: devDependency `@oxc-parser/binding-wasm32-wasi` (keep its version equal to the installed oxc-parser),
   `supportedArchitectures` wasm32 and `shellEmulator` in pnpm-workspace.yaml. The WASI default yields to an
-  already-set `NAPI_RS_FORCE_WASI` (CI sets it empty): oxc-resolver's WASI build cannot see Windows drive paths.
+  already-set `NAPI_RS_FORCE_WASI` (CI sets it empty). `pnpm contract` parses with oxc-parser the same way: devDependency `oxc-parser`, same version as knip's: oxc-resolver's WASI build cannot see Windows drive paths.
 - tsdown `attw` fails a bin-only package with "Package has no types", so it stays off; Biome 2 also formats .md, so
   biome.json excludes `**/*.md`.
