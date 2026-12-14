@@ -80,6 +80,7 @@ test("card text shows only aggregates even with unredacted names and deployment 
       { value: "1", label: "machine switch" },
     ],
     brand: "buildbill beta",
+    disclaimer: "Estimate from billed CPU time; not yet checked against a Vercel invoice.",
   });
 });
 

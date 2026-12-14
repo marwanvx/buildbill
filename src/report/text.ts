@@ -1,6 +1,8 @@
 import type { CpuMs, MicroUsd } from "../model/money.ts";
 import { type BillingWindow, pacificDay } from "../model/window.ts";
 import type { Report } from "./report.ts";
+export const disclaimer =
+  "Estimate from billed CPU time; not yet checked against a Vercel invoice.";
 
 export const formatWindow = ({ sinceMs, untilMs }: BillingWindow) =>
   `${pacificDay(sinceMs)} to ${pacificDay(untilMs)} (Pacific Time)`;

@@ -1,11 +1,13 @@
 import { pacificDay } from "../model/window.ts";
 import { renderFixSnippet } from "./fixes.ts";
 import type { Report } from "./report.ts";
+import { disclaimer } from "./text.ts";
 
 export function toJson(report: Report) {
   return {
     schemaVersion: 1,
     version: report.version,
+    disclaimer,
     scope: report.scope ?? null,
     window: {
       since: pacificDay(report.window.sinceMs),

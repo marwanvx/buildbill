@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import type { ActorKind } from "../analysis/actor.ts";
 import type { Report } from "./report.ts";
 import {
+  disclaimer,
   formatCoverage,
   formatCpuMinutes,
   formatDollars,
@@ -46,6 +47,7 @@ export function cardText(report: Report) {
       },
     ],
     brand: "buildbill beta",
+    disclaimer,
   };
 }
 
@@ -102,6 +104,7 @@ export async function renderCard(report: Report): Promise<Buffer> {
         ),
       ),
     ),
+    div("margin-top:20px;font-size:20px", card.disclaimer),
   );
   return renderer.render(markup, { width: 1200, height: 630 });
 }
