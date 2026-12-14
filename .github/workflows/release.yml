@@ -71,3 +71,6 @@ jobs:
           name: buildbill
           path: ${{ runner.temp }}/release
       - run: npm publish --provenance --access public "$RUNNER_TEMP/release/buildbill-${GITHUB_REF_NAME#v}.tgz"
+        env:
+          # Only for the first publish, before a trusted publisher can exist; delete the secret afterwards (CONTRIBUTING.md).
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
