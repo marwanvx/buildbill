@@ -173,6 +173,51 @@
       "defines": "tests for the HTTP client"
     },
     {
+      "name": "vercel-cli:cli/src/util/response-error.ts",
+      "kind": "file",
+      "url": "https://raw.githubusercontent.com/vercel/vercel/155eacfa16840e68ae54bc50ee72fc8e16733857/packages/cli/src/util/response-error.ts",
+      "pin": "vercel/vercel@155eacfa16840e68ae54bc50ee72fc8e16733857",
+      "cache": "vercel-cli/cli/src/util/response-error.ts",
+      "sha256": "c9d2a633987120b1717436cd749532bd80246a4b075e9669d0b3c3a0744839b7",
+      "defines": "builds the APIError from a failed response (no test file exists at the pin)"
+    },
+    {
+      "name": "vercel-cli:cli/src/util/errors-ts.ts",
+      "kind": "file",
+      "url": "https://raw.githubusercontent.com/vercel/vercel/155eacfa16840e68ae54bc50ee72fc8e16733857/packages/cli/src/util/errors-ts.ts",
+      "pin": "vercel/vercel@155eacfa16840e68ae54bc50ee72fc8e16733857",
+      "cache": "vercel-cli/cli/src/util/errors-ts.ts",
+      "sha256": "f0da6758fa6c9175d604d1263e354033d4ef6279c3fc77e7765818a9fa7bda6f",
+      "defines": "APIError.retryAfterMs (429 and 503 only; a 429 without a readable header is 0) and parseRetryAfterHeaderAsMillis (seconds or HTTP date)"
+    },
+    {
+      "name": "npm:async-retry@1.1.3/dist/index.js",
+      "kind": "file",
+      "url": "https://cdn.jsdelivr.net/npm/async-retry@1.1.3/dist/index.js",
+      "pin": "npm:async-retry@1.1.3 (the version in the pinned Vercel CLI lockfile, packages/cli importer)",
+      "cache": "async-retry/1.1.3/dist/index.js",
+      "sha256": "b680a0b685ab0e6a0d314a816c9ec6698b9b07c62010a1341bada80786045ba3",
+      "defines": "retry loop: bail rejects at once, any other throw is retried, the most frequent error message is the final error"
+    },
+    {
+      "name": "npm:retry@0.10.1/lib/retry.js",
+      "kind": "file",
+      "url": "https://cdn.jsdelivr.net/npm/retry@0.10.1/lib/retry.js",
+      "pin": "npm:retry@0.10.1 (the version async-retry@1.1.3 depends on in the pinned lockfile)",
+      "cache": "retry/0.10.1/lib/retry.js",
+      "sha256": "d312444bee793ddde3e1c2a412aaa1df083bd1fb6b6590bb825026cba2b406be",
+      "defines": "backoff defaults: factor 2, minTimeout 1000 ms, maxTimeout Infinity, randomize false; timeout = minTimeout * factor^attempt"
+    },
+    {
+      "name": "npm:retry@0.10.1/lib/retry_operation.js",
+      "kind": "file",
+      "url": "https://cdn.jsdelivr.net/npm/retry@0.10.1/lib/retry_operation.js",
+      "pin": "npm:retry@0.10.1 (the version async-retry@1.1.3 depends on in the pinned lockfile)",
+      "cache": "retry/0.10.1/lib/retry_operation.js",
+      "sha256": "d2c55500f0b700b5537bbdfc906cf39d8c199217c5d478c779b93ab142227610",
+      "defines": "mainError(): most frequent message wins, a tie goes to the latest error"
+    },
+    {
       "name": "vercel-cli:cli/src/commands/list/index.ts",
       "kind": "file",
       "url": "https://raw.githubusercontent.com/vercel/vercel/155eacfa16840e68ae54bc50ee72fc8e16733857/packages/cli/src/commands/list/index.ts",

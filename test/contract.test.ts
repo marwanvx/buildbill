@@ -68,6 +68,23 @@ test("registry entry missing from its source: exits non-zero naming entry and so
   expect(r.out).toContain(`registry entry "duration.noSuchField" is not in its source ${OPENAPI}`);
 });
 
+const LIST = "/v7/deployments";
+
+test("array response: fields are resolved through items", async () => {
+  const r = await contract({
+    "src/vercel/fields.ts": registry({ path: "deployments.uid", source: OPENAPI, get: LIST }),
+  });
+  expect(r).toMatchObject({ code: 0, out: expect.stringContaining("contract ok") });
+});
+
+test("planted field under an array: exits non-zero naming the field", async () => {
+  const r = await contract({
+    "src/vercel/fields.ts": registry({ path: "deployments.nope", source: OPENAPI, get: LIST }),
+  });
+  expect(r.code).toBe(1);
+  expect(r.out).toContain(`registry entry "deployments.nope" is not in its source ${OPENAPI}`);
+});
+
 test("registry entry missing from a CLI source: exits non-zero naming entry and source", async () => {
   const cli = "vercel-cli:cli/src/commands/inspect/index.ts";
   const r = await contract({
