@@ -55,6 +55,7 @@ test("--version and --help exit 0 without a token", async () => {
       --team <value>  Team id (team_...) or slug (default: the team vercel switch saved, else your default team, else your personal account)
       --api <url>     Vercel API base URL, for testing against a mock
       --json          Print the full report as JSON
+      --card <file>   Write a 1200x630 PNG without names or deployment IDs
       --version       Print the version
       --help          Print this help
 

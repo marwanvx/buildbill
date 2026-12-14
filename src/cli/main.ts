@@ -1,6 +1,8 @@
+import { writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { ReconciliationError } from "../analysis/breakdown.ts";
 import { resolveWindow } from "../model/window.ts";
+import { renderCard } from "../report/card.ts";
 import { toJson } from "../report/json.ts";
 import { reportOf } from "../report/report.ts";
 import { renderReport } from "../report/terminal.ts";
@@ -43,6 +45,7 @@ Options:
   --team <value>  Team id (team_...) or slug (default: the team vercel switch saved, else your default team, else your personal account)
   --api <url>     Vercel API base URL, for testing against a mock
   --json          Print the full report as JSON
+  --card <file>   Write a 1200x630 PNG without names or deployment IDs
   --version       Print the version
   --help          Print this help
 
@@ -89,6 +92,7 @@ function parseFlags(argv: readonly string[]) {
       args: [...argv],
       options: {
         json: { type: "boolean" },
+        card: { type: "string" },
         help: { type: "boolean" },
         version: { type: "boolean" },
         api: { type: "string" },
@@ -193,6 +197,18 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
         ? `${JSON.stringify(toJson(report), null, 2)}\n`
         : renderReport(report, deps.color),
     );
+    if (values.card !== undefined) {
+      let step = "render";
+      try {
+        const png = await renderCard(report);
+        step = "write";
+        await writeFile(values.card, png);
+      } catch (err) {
+        const cause = err instanceof Error ? err.constructor.name : "unknown";
+        deps.stderr(`buildbill: --card ${step} failed (${cause})\n`);
+        return 1;
+      }
+    }
     return 0;
   } catch (err) {
     if (err instanceof ReconciliationError) {
