@@ -5,12 +5,13 @@
 `src/cli` coordinates the run. `index.ts` connects process I/O and selects color based on stdout and NO_COLOR.
 `main.ts` parses flags, resolves the window and team, fetches builds, creates one report and returns the exit code.
 
-The report, analysis and model modules are pure. Analysis and the Vercel adapters depend on the model, which imports neither.
+Report assembly, analysis and model modules are pure. Analysis and the Vercel adapters depend on the model, which imports neither.
 
 - `src/report/report.ts` assembles the report from analysis and model values. `terminal.ts` renders it with
   optional color, a Fixes section, up to five rows per breakdown plus a combined “N more” row when needed,
   and up to ten machine switches. `fixes.ts` renders fix suggestion text and JSON snippets. `text.ts` formats counts, UTC days, CPU minutes
   and dollars. `json.ts` exports the full report in the format documented in [JSON.md](JSON.md).
+  `card.ts` selects name-free card text and lazily loads Takumi and bundled Inter to render a 1200x630 PNG.
   `redact.ts` replaces names with stable placeholders and clears deployment IDs before rendering.
 - `src/analysis/actor.ts` classifies actors. `breakdown.ts` groups and reconciles costs. `signals.ts` finds
   waste and machine switches. `fixes.ts` derives fix suggestions from builds and switches. `attributes.ts` handles missing or empty text and `group.ts` groups values by key.
@@ -64,7 +65,7 @@ is behind; Dependabot opens weekly PRs. Installed rows are the lockfile versions
 | fast-check | 4.11.0 (2026-11-21) | property tests: random field drift (test/drift.test.ts), money and reconciliation invariants, fix snippet quoting | hand-picked cases only |
 | msw | 3.0.10 (2026-12-08; devDependency) | intercepts global fetch in tests (test/harness.ts); `onUnhandledFrame: 'error'` (msw 3's name for `onUnhandledRequest`) proves no real network | a local http server |
 | @takumi-rs/core | 2.23.2 (2026-12-12; optionalDependency, pinned) | share card PNG from an HTML string, loaded lazily (like @napi-rs/keyring); a load failure fails only `--card`. Measured 2026-12-14 on the i7-2600 (no AVX2, no SIGILL) and all 9 CI jobs: 9.6 MiB install, 52 KB PNG, 13 ms median render (34 ms cold); MIT OR Apache-2.0 | satori 0.65.0 + @resvg/resvg-js 2.6.2: same layout, but 35.2 MiB install, 73 ms median, MPL-2.0; resvg-js 2.6.2 is from 2024-03-26 (only an alpha since). Maintenance: takumi released 2026-12-12 |
-| Inter SemiBold subset (font file, bundled) | wght 600, 33 KB, cut from Inter's variable TTF with fonttools (Basic Latin, Latin-1, common punctuation); SIL OFL 1.1, licence text next to it in tools/card-bench/fonts/OFL.txt | the card text; the one font file, no system fonts | takumi's built-in Geist (not our choice of look), a bigger full font |
+| Inter SemiBold subset (font file, bundled) | wght 600, 33 KB, cut from Inter's variable TTF with fonttools (Basic Latin, Latin-1, common punctuation); SIL OFL 1.1, licence text next to it in src/report/fonts/OFL.txt (shipped in dist/fonts) | the card text; the one font file, no system fonts | takumi's built-in Geist (not our choice of look), a bigger full font |
 
 Node built-ins used instead of packages: `util.parseArgs` (flags; no commander), `util.styleText` (colors on TTY stdout when `NO_COLOR` is unset; no
 picocolors, last release 2024-10), global `fetch` + `AbortSignal.timeout` (no ofetch/undici), four workers sharing one iterator for the detail requests (no p-limit).
