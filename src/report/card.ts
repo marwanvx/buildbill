@@ -1,25 +1,32 @@
 import { readFile } from "node:fs/promises";
+import type { ActorKind } from "../analysis/actor.ts";
 import type { Report } from "./report.ts";
-import { formatBuilds, formatCpuMinutes, formatDollars, formatInteger, utcDay } from "./text.ts";
+import {
+  formatCoverage,
+  formatCpuMinutes,
+  formatDollars,
+  formatInteger,
+  formatWindow,
+} from "./text.ts";
 
-const actors = [
-  { kind: "human", label: "People", color: "#6ea8fe" },
-  { kind: "bot", label: "Bots", color: "#f0b429" },
-  { kind: "coding agent", label: "Coding agents", color: "#d6409f" },
-  { kind: "unknown", label: "Unknown", color: "#abb5bf" },
-];
+const actors = {
+  human: { label: "People", color: "#6ea8fe" },
+  bot: { label: "Bots", color: "#f0b429" },
+  "coding agent": { label: "Coding agents", color: "#d6409f" },
+  unknown: { label: "Unknown", color: "#abb5bf" },
+} satisfies Record<ActorKind, { label: string; color: string }>;
 
 // Only fixed labels and formatted numbers enter the markup, even for an unredacted report.
 export function cardText(report: Report) {
   const { window, total, coverage, breakdowns, machineSwitches } = report;
   const rows = breakdowns.find((b) => b.name === "actor")?.rows;
   return {
-    window: `${utcDay(window.sinceMs)} to ${utcDay(window.untilMs)} (UTC)`,
+    window: formatWindow(window),
     title: "Build CPU minutes",
     minutes: total.builds ? formatCpuMinutes(total.cpuMs) : "Unavailable",
     cost: total.builds ? `${formatDollars(total.microUsd)} (estimate)` : "Cost unavailable",
-    coverage: `${formatInteger(coverage.withBilling)} of ${formatBuilds(coverage.total)} had billing data`,
-    split: actors.flatMap(({ kind, label, color }) => {
+    coverage: formatCoverage(coverage),
+    split: Object.entries(actors).flatMap(([kind, { label, color }]) => {
       const row = rows?.find((r) => r.label === kind);
       if (!row) return [];
       return [

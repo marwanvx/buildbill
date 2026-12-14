@@ -36,18 +36,21 @@ const DIMENSIONS = [
 
 export type BreakdownName = (typeof DIMENSIONS)[number]["name"];
 
-export type Row = {
-  kind: "key" | "unavailable";
-  label: string;
+export type BuildTotal = {
   builds: number;
   cpuMs: CpuMs;
-  /** Price of this row's CPU sum, never a sum of rounded per-build money. */
+  /** Price of the CPU sum, never a sum of rounded per-build money. */
   microUsd: MicroUsd;
 };
 
+export type Row = BuildTotal & {
+  kind: "key" | "unavailable";
+  label: string;
+};
+
 type Breakdown = { name: BreakdownName; rows: Row[] };
-export type Breakdowns = {
-  total: Pick<Row, "builds" | "cpuMs" | "microUsd">;
+type Breakdowns = {
+  total: BuildTotal;
   breakdowns: Breakdown[];
 };
 
@@ -68,20 +71,27 @@ export function checkReconciliation(
   if (sum !== totalCpuMs) throw new ReconciliationError(name, sum, totalCpuMs);
 }
 
-function row(kind: Row["kind"], label: string, builds: number, ms: CpuMs): Row {
-  return { kind, label, builds, cpuMs: ms, microUsd: microUsd(ms) };
+export function totalOf(values: readonly CpuMs[], builds = values.length): BuildTotal {
+  const cpuMs = sumCpuMs(values);
+  return { builds, cpuMs, microUsd: microUsd(cpuMs) };
+}
+
+export function totalRows(rows: readonly Row[]): BuildTotal {
+  return totalOf(
+    rows.map((r) => r.cpuMs),
+    rows.reduce((n, r) => n + r.builds, 0),
+  );
 }
 
 export function rowsOf(billed: readonly { ms: CpuMs; key: string | undefined }[]): Row[] {
   const groups = new Map<string | undefined, CpuMs[]>();
   for (const { ms, key } of billed) addToGroup(groups, key, ms);
-  const rows = [...groups].map(([key, values]) =>
-    row(
-      key === undefined ? "unavailable" : "key",
-      key ?? "unavailable",
-      values.length,
-      sumCpuMs(values),
-    ),
+  const rows = [...groups].map(
+    ([key, values]): Row => ({
+      kind: key === undefined ? "unavailable" : "key",
+      label: key ?? "unavailable",
+      ...totalOf(values),
+    }),
   );
   rows.sort((a, b) => b.cpuMs - a.cpuMs || (a.label < b.label ? -1 : a.label > b.label ? 1 : 0));
   return rows;
@@ -90,14 +100,14 @@ export function rowsOf(billed: readonly { ms: CpuMs; key: string | undefined }[]
 /** The six breakdowns over billed builds only; unavailable charges add nothing (the coverage line reports them). */
 export function breakdowns(builds: readonly Build[]): Breakdowns {
   const billed = builds.filter(isBilled);
-  const totalMs = sumCpuMs(billed.map((b) => b.charge.cpuMs));
+  const total = totalOf(billed.map((b) => b.charge.cpuMs));
   const result = DIMENSIONS.map(({ name, key }) => {
     const rows = rowsOf(billed.map((b) => ({ ms: b.charge.cpuMs, key: key(b) })));
-    checkReconciliation(name, rows, totalMs);
+    checkReconciliation(name, rows, total.cpuMs);
     return { name, rows };
   });
   return {
-    total: { builds: billed.length, cpuMs: totalMs, microUsd: microUsd(totalMs) },
+    total,
     breakdowns: result,
   };
 }

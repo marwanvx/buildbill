@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { afterAll, beforeEach, expect, test } from "vitest";
-import { cardText } from "../src/report/card.ts";
+import { afterAll, beforeEach, expect, test, vi } from "vitest";
+import * as renderer from "../src/report/card.ts";
+import { redact } from "../src/report/redact.ts";
 import { reportOf } from "../src/report/report.ts";
 import { createClient } from "../src/vercel/client.ts";
 import { fetchBuilds } from "../src/vercel/deployment.ts";
@@ -47,7 +48,9 @@ async function reportInput() {
 }
 
 test("card text shows only aggregates even with unredacted names and deployment ids", async () => {
-  const card = cardText(reportOf(await reportInput()));
+  const report = reportOf(await reportInput());
+  const card = renderer.cardText(report);
+  expect(renderer.cardText(redact(report))).toEqual(card);
   const text = JSON.stringify(card);
   for (const name of [
     "acme",
@@ -83,7 +86,7 @@ test("card text shows only aggregates even with unredacted names and deployment 
 test("missing billing data does not become a zero estimate", async () => {
   const input = await reportInput();
   const builds = input.builds.filter((b) => b.charge.kind === "unavailable");
-  expect(cardText(reportOf({ ...input, builds }))).toMatchObject({
+  expect(renderer.cardText(reportOf({ ...input, builds }))).toMatchObject({
     minutes: "Unavailable",
     cost: "Cost unavailable",
     coverage: "0 of 2 builds had billing data",
@@ -91,9 +94,23 @@ test("missing billing data does not become a zero estimate", async () => {
   });
 });
 
-test("a missing directory preserves JSON and reports only the card error class", async () => {
+test("a missing directory preserves JSON and reports only the filesystem code", async () => {
   const result = await card(join(machine.auth.homedir, token, "out.png"), "--json");
   expect(JSON.parse(result.stdout)).toMatchObject({ total: { cpuMs: 1_200_000 } });
   expect(result.code).toBe(1);
-  expect(result.stderr).toBe("buildbill: --card write failed (Error)\n");
+  expect(result.stderr).toBe("buildbill: --card write failed (ENOENT)\n");
 }, 30_000);
+
+test("a renderer error cannot print a private code, name or message", async () => {
+  const path = join(machine.auth.homedir, token, "out.png");
+  const error = Object.assign(new Error(path), { name: token, code: token });
+  const render = vi.spyOn(renderer, "renderCard").mockRejectedValueOnce(error);
+  try {
+    const result = await card(path);
+    expect(result.stdout).toContain("Total: 20.0 CPU minutes");
+    expect(result.code).toBe(1);
+    expect(result.stderr).toBe("buildbill: --card render failed (Error)\n");
+  } finally {
+    render.mockRestore();
+  }
+});

@@ -1,25 +1,20 @@
 import { z } from "zod";
 import { type Build, isBilled } from "../model/build.ts";
-import { type CpuMs, microUsd, sumCpuMs } from "../model/money.ts";
+import type { CpuMs } from "../model/money.ts";
 import { actorKind } from "./actor.ts";
 import { attributeText } from "./attributes.ts";
-import { type Breakdowns, rowsOf } from "./breakdown.ts";
+import { type BuildTotal, rowsOf, totalOf, totalRows } from "./breakdown.ts";
 import { addToGroup } from "./group.ts";
 import { byTimeThenUid, type MachineSwitch, machineSwitches, projectKey } from "./signals.ts";
 
 // PATCH /v9/projects/{idOrName} resourceConfig.buildMachineType (docs/ORACLE.md).
 const machineType = z.enum(["standard", "basic", "enhanced", "turbo", "elastic"]);
-export type Fix = Breakdowns["total"] &
+export type Fix = BuildTotal &
   (
     | { kind: "ignoreCommand"; config: { logins: string[] } }
     | { kind: "deploymentEnabled"; config: { branches: string[] } }
     | { kind: "buildMachine"; config: { project: string; machine: z.infer<typeof machineType> } }
   );
-
-function addressed(values: CpuMs[], builds = values.length) {
-  const cpuMs = sumCpuMs(values);
-  return { builds, cpuMs, microUsd: microUsd(cpuMs) };
-}
 
 export function fixes(builds: readonly Build[], switches = machineSwitches(builds)): Fix[] {
   const result: Fix[] = [];
@@ -42,17 +37,14 @@ export function fixes(builds: readonly Build[], switches = machineSwitches(build
     result.push({
       kind: "ignoreCommand",
       config: { logins: [...logins].sort() },
-      ...addressed(bots),
+      ...totalOf(bots),
     });
   const top = rowsOf(previews).slice(0, 5);
   if (top.length)
     result.push({
       kind: "deploymentEnabled",
       config: { branches: top.map((r) => r.label) },
-      ...addressed(
-        top.map((r) => r.cpuMs),
-        top.reduce((n, r) => n + r.builds, 0),
-      ),
+      ...totalRows(top),
     });
   if (switches.length) result.push(...machineFixes(builds, switches));
   return result;
@@ -83,7 +75,7 @@ function machineFixes(builds: readonly Build[], switches: readonly MachineSwitch
     result.push({
       kind: "buildMachine",
       config: { project: move.project, machine: previous.data },
-      ...addressed(charges.get(move) ?? []),
+      ...totalOf(charges.get(move) ?? []),
     });
   }
   return result;

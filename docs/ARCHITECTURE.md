@@ -36,7 +36,8 @@ Report assembly, analysis and model modules are pure. Analysis and the Vercel ad
 - **CpuMs** (model/money.ts) represents billed CPU milliseconds as a branded non-negative safe integer. `sumCpuMs` rejects unsafe totals.
 - **MicroUsd** (model/money.ts) represents whole micro-dollars. `microUsd` prices summed CPU at `PRICE_MICRO_USD_PER_CPU_MINUTE` (docs/ORACLE.md), rounds half up and rejects unsafe intermediate values.
 - **Actor** (analysis/actor.ts) uses the first matching `ActorKind` from deployment metadata and sourced logins in order of coding agent, bot, human and unknown.
-- **Row** (analysis/breakdown.ts) holds a label, build count, summed CPU and its price for a key or unavailable values. Each breakdown reconciles in CPU milliseconds.
+- **BuildTotal** (analysis/breakdown.ts) holds a build count, summed CPU and the price of that sum for the report, rows and fixes.
+- **Row** (analysis/breakdown.ts) pairs a key or unavailable label with a BuildTotal. Each breakdown reconciles in CPU milliseconds.
 - **WasteSignal** (analysis/signals.ts) counts billed builds and reports their IDs, CPU and cost separately for failures or cancellations and for superseded non-production builds.
 - **MachineSwitch** (analysis/signals.ts) records the first deployment after a project changes purchase type or core count, both machines and whether Vercel selected the new one.
 - **Fix** (analysis/fixes.ts) pairs a config suggestion with the billed build count, CPU and cost it addresses; kinds `ignoreCommand` (bot and agent previews with usable commit logins, taking priority over branches), `deploymentEnabled` (top 5 remaining preview branches) and `buildMachine` (each elastic switch to more cores, counting matching billed builds until the project switches again). `report/fixes.ts` renders them.
@@ -66,6 +67,8 @@ is behind; Dependabot opens weekly PRs. Installed rows are the lockfile versions
 | msw | 3.0.10 (2026-12-08; devDependency) | intercepts global fetch in tests (test/harness.ts); `onUnhandledFrame: 'error'` (msw 3's name for `onUnhandledRequest`) proves no real network | a local http server |
 | @takumi-rs/core | 2.23.2 (2026-12-12; optionalDependency, pinned) | share card PNG from an HTML string, loaded lazily (like @napi-rs/keyring); a load failure fails only `--card`. Measured 2026-12-14 on the i7-2600 (no AVX2, no SIGILL) and all 9 CI jobs: 9.6 MiB install, 52 KB PNG, 13 ms median render (34 ms cold); MIT OR Apache-2.0 | satori 0.65.0 + @resvg/resvg-js 2.6.2: same layout, but 35.2 MiB install, 73 ms median, MPL-2.0; resvg-js 2.6.2 is from 2024-03-26 (only an alpha since). Maintenance: takumi released 2026-12-12 |
 | Inter SemiBold subset (font file, bundled) | wght 600, 33 KB, cut from Inter's variable TTF with fonttools (Basic Latin, Latin-1, common punctuation); SIL OFL 1.1, licence text next to it in src/report/fonts/OFL.txt (shipped in dist/fonts) | the card text; the one font file, no system fonts | takumi's built-in Geist (not our choice of look), a bigger full font |
+
+With Inter and its OFL licence, `npm pack --dry-run --json` after `pnpm build` measured 34,794 bytes for the tarball and 81,998 bytes unpacked (2026-12-14).
 
 Node built-ins used instead of packages: `util.parseArgs` (flags; no commander), `util.styleText` (colors on TTY stdout when `NO_COLOR` is unset; no
 picocolors, last release 2024-10), global `fetch` + `AbortSignal.timeout` (no ofetch/undici), four workers sharing one iterator for the detail requests (no p-limit).

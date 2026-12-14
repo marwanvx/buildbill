@@ -1,6 +1,14 @@
 import type { CpuMs, MicroUsd } from "../model/money.ts";
+import type { BillingWindow } from "../model/window.ts";
+import type { Report } from "./report.ts";
 
 export const utcDay = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
+
+export const formatWindow = ({ sinceMs, untilMs }: BillingWindow) =>
+  `${utcDay(sinceMs)} to ${utcDay(untilMs)} (UTC)`;
+
+export const formatCoverage = ({ withBilling, total }: Report["coverage"]) =>
+  `${formatInteger(withBilling)} of ${formatBuilds(total)} had billing data`;
 
 export const count = (n: number, one: string, many: string) =>
   `${formatInteger(n)} ${n === 1 ? one : many}`;
