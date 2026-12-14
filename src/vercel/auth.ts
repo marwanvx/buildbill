@@ -31,7 +31,10 @@ type CredStorage = z.infer<typeof CRED_STORAGE>;
 
 // The token fields of auth.json; unknown keys are kept, wrong types count as absent.
 const authFile = z.looseObject({ token: str, refreshToken: str, expiresAt: num });
-const globalConfig = z.looseObject({ credStorage: CRED_STORAGE.optional().catch(undefined) });
+const globalConfig = z.looseObject({
+  credStorage: CRED_STORAGE.optional().catch(undefined),
+  currentTeam: str,
+});
 
 const pathFor = (d: AuthDeps) => (/^win/i.test(d.platform) ? path.win32 : path.posix);
 
@@ -80,6 +83,13 @@ function credStorage(d: AuthDeps, dir: string, p: typeof path.posix): CredStorag
   if (fromEnv.success) return fromEnv.data;
   const cfg = globalConfig.safeParse(parseJson(d.readFile(p.join(dir, "config.json"))));
   return (cfg.success ? cfg.data.credStorage : undefined) ?? "file";
+}
+
+// Vercel CLI client.ts reads `config.currentTeam` (the team `vercel switch` saved) from the same config.json.
+export function savedTeamId(d: AuthDeps = systemDeps()): string | undefined {
+  const file = pathFor(d).join(globalConfigDir(d), "config.json");
+  const cfg = globalConfig.safeParse(parseJson(d.readFile(file)));
+  return (cfg.success ? cfg.data.currentTeam : undefined) || undefined;
 }
 
 // Vercel CLI cli-auth/credentials-store.ts getKeyringAccount: "cli:" + 16 hex chars of sha256(auth.json path).

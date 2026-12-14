@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { createClient } from "./client.ts";
+import type { Client } from "./client.ts";
 import { num, str } from "./lenient.ts";
 
 // An item that is not an object, or lacks a readable uid or createdAt, is counted as unreadable, not fatal; a page that
@@ -21,10 +21,10 @@ export class DeploymentListError extends Error {
 
 // Port of Vercel CLI cli/src/util/client.ts Client.fetchPaginated (limit=100, until=pagination.next, 100 ms pause, stop at a
 // falsy next), against /v7 because the pinned OpenAPI spec no longer documents the CLI's /v6. `since` and the first `until`
-// bound the window server side; the createdAt filter is ours, as `since` is not in the CLI's tests.
-// shortcut: a cursor that does not move is not detected (the CLI does not either); add a guard if Vercel ever does that.
+// bound the window server side; the createdAt filter is ours, as `since` is not in the CLI's tests. Two guards the CLI lacks
+// keep a misbehaving server from walking the whole history: a cursor that did not move, and a page already older than the window.
 export async function listDeployments(opts: {
-  client: ReturnType<typeof createClient>;
+  client: Client;
   sinceMs: number;
   untilMs: number;
   sleep: (ms: number) => Promise<void>;
@@ -38,12 +38,16 @@ export async function listDeployments(opts: {
       await client.request("GET", `/v7/deployments?limit=100&since=${sinceMs}&until=${until}`),
     );
     if (!body.success) throw new DeploymentListError();
+    let oldest = Number.POSITIVE_INFINITY;
     for (const { uid, createdAt } of body.data.deployments) {
       if (uid === undefined || createdAt === undefined) unreadable++;
-      else if (createdAt >= sinceMs && createdAt <= untilMs) deployments.push({ uid, createdAt });
+      else {
+        oldest = Math.min(oldest, createdAt);
+        if (createdAt >= sinceMs && createdAt <= untilMs) deployments.push({ uid, createdAt });
+      }
     }
     const next = body.data.pagination?.next;
-    if (!next) return { deployments, unreadable };
+    if (!next || next >= until || oldest < sinceMs) return { deployments, unreadable };
     await sleep(100);
     until = next;
   }

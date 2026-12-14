@@ -79,6 +79,11 @@ export function tempMachine(env: Record<string, string> = {}) {
       mkdirSync(configDir, { recursive: true });
       writeFileSync(join(configDir, "auth.json"), JSON.stringify(content));
     },
+    writeConfigJson(content: object) {
+      const configDir = globalConfigDir(auth);
+      mkdirSync(configDir, { recursive: true });
+      writeFileSync(join(configDir, "config.json"), JSON.stringify(content));
+    },
     cleanup: () => rmSync(dir, { recursive: true, force: true }),
   };
 }

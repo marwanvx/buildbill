@@ -74,6 +74,30 @@ test("Deployment outside the window is not counted", async () => {
   expect(result.deployments.map((d) => d.uid)).toEqual(["dpl_partial-duration"]);
 });
 
+describe("guards against a server that ignores the window or the cursor", () => {
+  test("stops when pagination.next is not lower than until", async () => {
+    api.use(serve({ [UNTIL]: { deployments: [], pagination: { next: UNTIL } } }));
+    await list();
+    expect(api.seen()).toHaveLength(1);
+  });
+
+  test("stops when a page's oldest createdAt is already before the window start", async () => {
+    api.use(
+      serve({
+        [UNTIL]: {
+          deployments: [
+            { uid: "dpl_in", createdAt: SINCE + 1 },
+            { uid: "dpl_old", createdAt: SINCE - 1 },
+          ],
+          pagination: { next: SINCE - 1 },
+        },
+      }),
+    );
+    expect((await list()).deployments.map((d) => d.uid)).toEqual(["dpl_in"]);
+    expect(api.seen()).toHaveLength(1);
+  });
+});
+
 describe("drift never crashes an item, but a bad page fails the run", () => {
   test("items without a readable uid or createdAt are counted as unreadable", async () => {
     const good = { uid: "dpl_ok", createdAt: SINCE + 1 };
