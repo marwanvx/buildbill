@@ -151,6 +151,17 @@ describe("team scope", () => {
     expect(api.seen().every((s) => !new URL(s.url).searchParams.has("slug"))).toBe(true);
   });
 
+  test("--redact skips the team display lookup", async () => {
+    api.use(teamOk, listEmpty);
+    const r = await run(
+      ["--api", API, "--team", "team_example", "--redact", "--json"],
+      machine({ VERCEL_TOKEN: "t" }).auth,
+    );
+    expect(r.code).toBe(0);
+    expect(JSON.parse(r.stdout).scope).toBe("team");
+    expect(api.seen().map((s) => new URL(s.url).pathname)).toEqual(["/v7/deployments"]);
+  });
+
   test("Saved team: display the slug and keep currentTeam as the request scope", async () => {
     api.use(
       http.get(`${API}/v2/teams/team_123`, () =>
@@ -462,6 +473,9 @@ describe("billing fields and coverage", () => {
   test("repeated exhausted 429s stop detail requests and warn once about partial coverage", async () => {
     let attempts = 0;
     api.use(
+      http.get(`${API}/v2/teams/team_example`, () =>
+        HttpResponse.json(fixtureBody("team/example")),
+      ),
       listOf(
         Array.from({ length: 20 }, (_, i) => `limited-${i}`),
         now,
@@ -471,7 +485,14 @@ describe("billing fields and coverage", () => {
         return new HttpResponse(null, { status: 429, headers: { "Retry-After": "60" } });
       }),
     );
-    const r = await go();
+    const r = await run(
+      ["--api", API, "--team", "team_example"],
+      machine({ VERCEL_TOKEN: "t" }).auth,
+      undefined,
+      () => now,
+    );
+    expect(api.seen().some((s) => s.url.includes("/v2/teams/"))).toBe(false);
+    expect(r.stdout).toContain("(beta): team team_example, ");
     expect(attempts).toBeLessThanOrEqual(6 * 4);
     expect(attempts).toBeGreaterThanOrEqual(3 * 4);
     expect(r.code).toBe(0);

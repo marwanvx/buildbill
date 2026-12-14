@@ -253,10 +253,12 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
       },
     }).finally(endProgress);
     const total = list.deployments.length;
+    let skipTeamLookup = values.redact;
     const builds = await fetchBuilds({
       client,
       deployments: list.deployments,
       onRateLimit() {
+        skipTeamLookup = true;
         endProgress();
         deps.stderr("buildbill: Vercel rate-limited this run. Coverage is partial.\n");
       },
@@ -269,7 +271,12 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
     }).finally(endProgress);
     const fullReport = reportOf({
       version: deps.version,
-      scope: team === undefined ? undefined : await teamDisplayName(client, team),
+      scope:
+        team === undefined
+          ? undefined
+          : skipTeamLookup
+            ? teamName(team)
+            : await teamDisplayName(client, team),
       window,
       nowMs: values.demo ? window.untilMs : nowMs,
       unreadable: list.unreadable,

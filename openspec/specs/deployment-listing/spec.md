@@ -88,7 +88,9 @@ without billing data and with failed detail loads. These counts SHALL sum to the
 - **THEN** the output says no deployments were found in the window for the scope, and exits 0
 
 ### Requirement: Team shown by slug
-When requests are scoped to a team id, the CLI SHALL print the team's `slug` from `GET /v2/teams/{teamId}` (as the Vercel
+For a team ID, the CLI SHALL skip the display lookup with `--redact` or when rate limits stop detail fetching.
+It SHALL show `team` for a redacted report and keep the ID for an unredacted rate-limited report.
+Otherwise, for a team ID, the CLI SHALL print the team's `slug` from `GET /v2/teams/{teamId}` (as the Vercel
 CLI get-team-by-id-or-slug reads it) in the scope line; when that request fails or has no slug it SHALL print the id
 and continue.
 
