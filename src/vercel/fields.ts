@@ -1,0 +1,22 @@
+// The only Vercel response fields the code may read; `pnpm contract` checks each against its pinned source (docs/ORACLE.md).
+// `get` (OpenAPI sources only) is the GET path whose 200 response schema must contain the field.
+export type Field = { path: string; source: string; get?: string };
+
+const OPENAPI = "openapi:vercel-spec.json";
+const INSPECT = "vercel-cli:cli/src/commands/inspect/index.ts";
+const DEPLOYMENT = "/v13/deployments/{idOrUrl}";
+
+/** @public read by tools/contract through a dynamic import, which knip cannot follow */
+export const FIELDS: readonly Field[] = [
+  { path: "duration", source: OPENAPI, get: DEPLOYMENT },
+  { path: "duration.timeToReady", source: OPENAPI, get: DEPLOYMENT },
+  { path: "duration.timeToContainerExit", source: OPENAPI, get: DEPLOYMENT },
+  { path: "duration.timeForBilling", source: OPENAPI, get: DEPLOYMENT },
+  // the OpenAPI spec lacks it; the Vercel CLI inspect command is its only public definition
+  { path: "duration.cpuTimeForBilling", source: INSPECT },
+  { path: "resourceConfig", source: OPENAPI, get: DEPLOYMENT },
+  { path: "resourceConfig.buildMachine", source: OPENAPI, get: DEPLOYMENT },
+  { path: "resourceConfig.buildMachine.purchaseType", source: OPENAPI, get: DEPLOYMENT },
+  { path: "resourceConfig.buildMachine.machineSelectionType", source: OPENAPI, get: DEPLOYMENT },
+  { path: "resourceConfig.buildMachine.cores", source: OPENAPI, get: DEPLOYMENT },
+];

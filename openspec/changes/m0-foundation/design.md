@@ -8,8 +8,12 @@
 3. **HTTP**: global fetch with AbortSignal.timeout, a GET-only wrapper, retry on 429 honouring Retry-After (oracle: Vercel CLI client).
 4. **@vercel/sdk not used for billing fields**: its response validation follows the OpenAPI spec, which lacks them.
    Task 2.4 records proof either way; if it keeps unknown keys, it may be used for listing in m1.
-5. **Contract check** is a small TypeScript script using the compiler API to find property reads on parsed Vercel types,
-   compared with the registry; cheaper than a lint plugin and runs in `pnpm ci:all`.
+5. **Contract check** (`pnpm contract`, tools/contract/) runs in `pnpm ci:all` and checks three things. TypeScript 7 has no
+   JS compiler API, so field reads enter only through zod boundary schemas in src/vercel/, parsed with oxc-parser
+   (WASI build, see AGENTS.md): every key of a `z.object`-style call must be in the registry (src/vercel/fields.ts),
+   and the exported parsed type drops the index signature, so `tsc` rejects reads of unregistered fields elsewhere.
+   Each registry entry must exist in its cached source (OpenAPI: resolved through `$ref`/`allOf`/`oneOf`/`anyOf` to the
+   property of a GET response schema; Vercel CLI file: a textual property-access check). Each test fixture names its source.
 6. **Mock API**: msw with `onUnhandledRequest: 'error'`, so a test can never reach the real Vercel.
 7. **Package manager**: pnpm (lockfile, `pnpm outdated` gate); users run with npx.
 
