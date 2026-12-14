@@ -20,6 +20,10 @@ export function useColor(isTTY: boolean | undefined, noColor: string | undefined
   return isTTY === true && noColor === undefined;
 }
 
+export function useColor(isTTY: boolean | undefined, noColor: string | undefined): boolean {
+  return isTTY === true && noColor === undefined;
+}
+
 export interface CliDeps {
   color: boolean;
   version: string;
