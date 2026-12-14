@@ -169,7 +169,7 @@ describe("team scope", () => {
   });
 
   test.each([403, 404])(
-    "Team not accessible: HTTP %i names the team and the status, not the token",
+    "Team not accessible: HTTP %i gives the status and never echoes --team (it could be a pasted token)",
     async (status) => {
       api.use(http.get(`${API}/v7/deployments`, () => new HttpResponse(null, { status })));
       const r = await run(
@@ -177,7 +177,8 @@ describe("team scope", () => {
         machine({ VERCEL_TOKEN: "secret-tok" }).auth,
       );
       expect(r).toMatchObject({ code: 1, stdout: "" });
-      expect(r.stderr).toContain("team acme");
+      expect(r.stderr).toContain("the team given with --team");
+      expect(r.stderr).not.toContain("acme");
       expect(r.stderr).toContain(`HTTP ${status}`);
       expect(r.stderr).not.toContain("secret-tok");
     },

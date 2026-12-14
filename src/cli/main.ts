@@ -180,7 +180,7 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
       (err.status === 403 || err.status === 404)
     ) {
       deps.stderr(
-        `buildbill: team ${teamName(team)} is not accessible (HTTP ${err.status}). Check the team and that your token can read it.\n`,
+        `buildbill: ${values.team === undefined ? `team ${teamName(team)}` : "the team given with --team"} is not accessible (HTTP ${err.status}). Check the team and that your token can read it.\n`,
       );
       return 1;
     }

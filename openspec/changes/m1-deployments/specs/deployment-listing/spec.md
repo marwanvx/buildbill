@@ -46,7 +46,7 @@ else `currentTeam` from the Vercel CLI config.json, else `user.defaultTeamId` fr
 
 #### Scenario: Team not accessible
 - **WHEN** the mock API answers the list request with 403
-- **THEN** the CLI exits 1 naming the team and the HTTP status, without the token
+- **THEN** the CLI exits 1 with the HTTP status, naming a saved team but never echoing the `--team` value (it could be a mistyped token)
 
 ### Requirement: Billing fields per deployment
 The CLI SHALL read each counted deployment once with `GET /v13/deployments/{uid}` and take its billing fields as
