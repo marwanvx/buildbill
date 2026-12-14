@@ -18,8 +18,8 @@ const auth = {
   },
 };
 
-test("--demo prints a labeled offline report even on a color terminal", async () => {
-  const result = await run(["--demo"], auth, undefined, undefined, true);
+test("--demo prints a labeled offline report without TTY progress", async () => {
+  const result = await run(["--demo"], auth, undefined, undefined, true, true);
   expect(result).toMatchObject({ code: 0, stderr: "" });
   expect(result.stdout).toMatch(/^Sample data from the Vercel CLI's test fixtures/);
   expect(result.stdout).toContain("Total: 20.0 CPU minutes, $0.07 (estimate)");

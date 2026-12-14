@@ -175,7 +175,7 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
     return 2;
   }
 
-  if (values.team === "") {
+  if (values.team === "" || values.team !== values.team?.trim()) {
     deps.stderr(`buildbill: --team needs a team id (team_...) or slug\n\n${USAGE}`);
     return 2;
   }
@@ -204,7 +204,7 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
       deps.stderr(`buildbill: no Vercel token found. ${found.hint}\n`);
       return 2;
     }
-    if (values.team === found.token) {
+    if (values.team === found.token.trim()) {
       deps.stderr("buildbill: --team matches your Vercel token. Use a team id or slug.\n");
       return 2;
     }
@@ -232,7 +232,8 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
       if (defaultTeamId !== undefined) team = { teamId: defaultTeamId };
     }
     const client = createClient({ ...base, ...team });
-    if (deps.stderrIsTTY) {
+    const showProgress = deps.stderrIsTTY && !values.demo;
+    if (showProgress) {
       const scope =
         team === undefined ? "unscoped" : values.redact ? "team" : `team ${clean(teamName(team))}`;
       deps.stderr(`buildbill: ${scope} (${reason}), ${formatWindow(window)}\n`);
@@ -247,29 +248,35 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
       ...window,
       sleep: deps.client?.sleep ?? wait,
       onProgress(listed) {
-        if (!deps.stderrIsTTY) return;
+        if (!showProgress) return;
         showingProgress = true;
         deps.stderr(`\rlisted ${formatInteger(listed)} deployments`);
       },
     }).finally(endProgress);
     const total = list.deployments.length;
+    let skipTeamLookup = values.redact;
     const builds = await fetchBuilds({
       client,
       deployments: list.deployments,
       onRateLimit() {
+        skipTeamLookup = true;
         endProgress();
         deps.stderr("buildbill: Vercel rate-limited this run. Coverage is partial.\n");
       },
       onProgress(completed) {
-        if (!deps.stderrIsTTY || total < 100 || (completed % 100 !== 0 && completed !== total))
-          return;
+        if (!showProgress || total < 100 || (completed % 100 !== 0 && completed !== total)) return;
         showingProgress = true;
         deps.stderr(`\rfetched ${formatInteger(completed)} of ${formatInteger(total)} deployments`);
       },
     }).finally(endProgress);
     const fullReport = reportOf({
       version: deps.version,
-      scope: team === undefined ? undefined : await teamDisplayName(client, team),
+      scope:
+        team === undefined
+          ? undefined
+          : skipTeamLookup
+            ? teamName(team)
+            : await teamDisplayName(client, team),
       window,
       nowMs: values.demo ? window.untilMs : nowMs,
       unreadable: list.unreadable,

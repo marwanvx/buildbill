@@ -4,7 +4,7 @@
 
 `src/cli` coordinates the run. `index.ts` connects process I/O and selects color based on stdout and NO_COLOR.
 `main.ts` parses flags, resolves the window and team, fetches builds, creates one report and returns the exit code.
-Interactive stderr shows the selected scope and window before listing, then page and detail progress.
+For live scans, interactive stderr shows the selected scope and window before listing, then page and detail progress.
 A custom `--api` requires a nonblank `VERCEL_TOKEN` and bypasses saved credentials. `--demo` bypasses
 credential and team discovery and uses the sample window end for the retention check.
 

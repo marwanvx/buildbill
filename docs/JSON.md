@@ -1,7 +1,7 @@
 # JSON report, schema version 1
 
 Run `npx buildbill --json` to write one report to stdout. Errors go to stderr. A `--card` failure can occur after JSON has printed.
-When stderr is a terminal, it also shows the scope, window and scan progress. `--redact` hides the team there too.
+For live scans, an interactive terminal also shows the scope, window and scan progress. `--redact` hides the team there too.
 With `--demo --json`, the report uses fixed offline data and includes a `demo` label. The retention warning only appears in live terminal reports.
 The report includes names and deployment IDs. Review it before sharing.
 
