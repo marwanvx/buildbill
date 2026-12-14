@@ -1,15 +1,12 @@
-// Usage: node tools/card-bench/bench.ts [outDir]. Prints PNG size and median render ms over 10 renders per renderer.
+// Usage: node tools/card-bench/bench.ts [outDir]. Prints PNG size and median render ms over 10 renders.
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { renderSatori, renderTakumi } from "./card.ts";
+import { renderTakumi } from "./card.ts";
 
 const outDir = process.argv[2];
 const median = (a: number[]) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
 
-for (const [name, render] of [
-  ["satori+resvg", renderSatori],
-  ["takumi", renderTakumi],
-] as const) {
+for (const [name, render] of [["takumi", renderTakumi]] as const) {
   const t0 = performance.now();
   const first = await render();
   const coldMs = performance.now() - t0;

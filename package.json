@@ -31,8 +31,6 @@
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
     "@oxc-parser/binding-wasm32-wasi": "0.161.0",
-    "@resvg/resvg-js": "2.6.2",
-    "@takumi-rs/core": "2.23.2",
     "@types/node": "^26.6.12",
     "@vercel/sdk": "^1.28.75",
     "fast-check": "4.11.0",
@@ -40,7 +38,6 @@
     "msw": "^3.0.10",
     "oxc-parser": "0.161.0",
     "publint": "^0.3.25",
-    "satori": "0.65.0",
     "tsdown": "^0.23.10",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
@@ -49,6 +46,7 @@
     "zod": "4.6.7"
   },
   "optionalDependencies": {
-    "@napi-rs/keyring": "^2.1.2"
+    "@napi-rs/keyring": "^2.1.2",
+    "@takumi-rs/core": "2.23.2"
   }
 }

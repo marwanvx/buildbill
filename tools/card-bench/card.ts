@@ -1,4 +1,4 @@
-// Task m3-report 4.1: one card markup, rendered by satori + @resvg/resvg-js and by @takumi-rs/core.
+// Task m3-report 4.1: the card markup and its @takumi-rs/core renderer (chosen over satori + @resvg/resvg-js).
 import { readFile } from "node:fs/promises";
 
 type Style = Record<string, string | number>;
@@ -162,23 +162,6 @@ const toHtml = (n: El | string): string =>
         .join(";")}">${n.props.children.map(toHtml).join("")}</${n.type}>`;
 
 const font = await readFile(FONT_FILE);
-
-export async function renderSatori(): Promise<Buffer> {
-  const [{ default: satori }, { Resvg }] = await Promise.all([
-    import("satori"),
-    import("@resvg/resvg-js"),
-  ]);
-  const svg = await satori(card, {
-    ...CARD_SIZE,
-    fonts: [{ name: FONT_NAME, data: font, weight: FONT_WEIGHT, style: "normal" }],
-  });
-  return new Resvg(svg, {
-    fitTo: { mode: "width", value: CARD_SIZE.width },
-    font: { loadSystemFonts: false },
-  })
-    .render()
-    .asPng();
-}
 
 let takumi: import("@takumi-rs/core").Renderer | undefined;
 export async function renderTakumi(): Promise<Buffer> {
