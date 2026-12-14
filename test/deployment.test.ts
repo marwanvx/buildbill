@@ -1,3 +1,4 @@
+import { setImmediate as nextTurn } from "node:timers/promises";
 import { HttpResponse, http } from "msw";
 import { expect, test } from "vitest";
 import { createClient } from "../src/vercel/client.ts";
@@ -147,3 +148,32 @@ test.each([
     expect(rateLimited).toBe(stopped);
   },
 );
+
+test("a fatal 401 aborts a sibling's backoff without another GET", async () => {
+  let requests = 0;
+  let siblingSignal: AbortSignal | null | undefined;
+  const result = fetchBuilds({
+    client: createClient({
+      token: "t",
+      retries: 1,
+      fetch: async (url, init) => {
+        requests++;
+        if (String(url).endsWith("/dpl_retry")) {
+          siblingSignal = init?.signal;
+          return new Response(null, { status: 500 });
+        }
+        await nextTurn();
+        return new Response(null, { status: 401 });
+      },
+      sleep: () => nextTurn(),
+    }),
+    deployments: [
+      { uid: "dpl_retry", createdAt: 2 },
+      { uid: "dpl_fatal", createdAt: 1 },
+    ],
+  });
+  await expect(result).rejects.toMatchObject({ status: 401, path: "/v13/deployments/dpl_fatal" });
+  await nextTurn();
+  expect(requests).toBe(2);
+  expect(siblingSignal?.aborted).toBe(true);
+});

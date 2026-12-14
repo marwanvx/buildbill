@@ -47,18 +47,23 @@ export async function fetchBuilds(opts: {
   const builds: Build[] = [];
   let completed = 0;
   const queue = deployments.entries();
-  let stopped = false;
+  const controller = new AbortController();
+  const { signal } = controller;
   let consecutive429s = 0;
   let rateLimited = false;
   const worker = async () => {
     try {
       for (const [i, listed] of queue) {
-        if (stopped) return;
+        if (signal.aborted) return;
         let detail: DeploymentBilling | undefined;
         if (!rateLimited) {
           try {
             detail = parseDeploymentBilling(
-              await client.request("GET", `/v13/deployments/${encodeURIComponent(listed.uid)}`),
+              await client.request(
+                "GET",
+                `/v13/deployments/${encodeURIComponent(listed.uid)}`,
+                signal,
+              ),
             );
             consecutive429s = 0;
           } catch (err) {
@@ -79,10 +84,11 @@ export async function fetchBuilds(opts: {
               ? { kind: "failed" }
               : chargeOf(detail.duration?.cpuTimeForBilling),
         };
-        if (!stopped && !rateLimited) opts.onProgress?.(++completed);
+        if (!signal.aborted && !rateLimited) opts.onProgress?.(++completed);
       }
     } catch (err) {
-      stopped = true;
+      if (signal.aborted) return;
+      controller.abort();
       throw err;
     }
   };
