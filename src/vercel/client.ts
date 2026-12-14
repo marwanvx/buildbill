@@ -82,7 +82,7 @@ function mainError(errors: VercelApiError[]): VercelApiError {
 }
 
 type Attempt =
-  | { kind: "ok"; res: Response }
+  | { kind: "ok"; text: string; status: number }
   | { kind: "retry"; error: VercelApiError; waitMs: number | undefined };
 
 export type Client = ReturnType<typeof createClient>;
@@ -105,6 +105,7 @@ export function createClient(opts: ClientOptions) {
         headers: { authorization: `Bearer ${opts.token}` },
         signal: AbortSignal.timeout(timeoutMs),
       });
+      if (res.ok) return { kind: "ok", text: await res.text(), status: res.status };
     } catch (err) {
       // A dead timeout signal would only reject again, so it bails; any other network error is retried.
       const timedOut =
@@ -113,7 +114,6 @@ export function createClient(opts: ClientOptions) {
       if (timedOut) throw error;
       return { kind: "retry", error, waitMs: undefined };
     }
-    if (res.ok) return { kind: "ok", res };
     await res.body?.cancel();
     const error = new VercelApiError("http", method, path, res.status);
     const waitMs = retryAfterMs(res);
@@ -138,9 +138,9 @@ export function createClient(opts: ClientOptions) {
       const out = await attempt(url, method, path);
       if (out.kind === "ok") {
         try {
-          return await out.res.json();
+          return JSON.parse(out.text);
         } catch {
-          throw new VercelApiError("invalid-json", method, path, out.res.status);
+          throw new VercelApiError("invalid-json", method, path, out.status);
         }
       }
       errors.push(out.error);

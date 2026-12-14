@@ -198,6 +198,19 @@ test("a request that outlives timeoutMs is aborted by its signal and not retried
   expect(fetchSpy).toHaveBeenCalledTimes(1);
 });
 
+test("a dropped 200 response body retries like a network failure", async () => {
+  const dropped = new Response(
+    new ReadableStream({
+      start(controller) {
+        controller.error(new TypeError("connection closed"));
+      },
+    }),
+  );
+  const { client, sleeps } = setup([dropped, json({ ok: 1 })]);
+  expect(await client.request("GET", "/v2/user")).toEqual({ ok: 1 });
+  expect(sleeps).toEqual([1_000]);
+});
+
 test("a non-JSON 200 is an invalid-json error", async () => {
   const { client } = setup([new Response("<html>", { status: 200 })]);
   expect((await failure(client.request("GET", "/v2/user"))).kind).toBe("invalid-json");
