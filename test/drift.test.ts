@@ -6,7 +6,7 @@ import type { Client } from "../src/vercel/client.ts";
 import { parseDeploymentBilling } from "../src/vercel/deployment.ts";
 import { DeploymentListError, listDeployments } from "../src/vercel/deployments.ts";
 import { FIELDS } from "../src/vercel/fields.ts";
-import { API, fixtureBody, run, tempMachine, useMockApi } from "./harness.ts";
+import { API, fixtureBody, isRecord, run, tempMachine, useMockApi } from "./harness.ts";
 
 const api = useMockApi();
 const machine = tempMachine({ VERCEL_TOKEN: "t" });
@@ -20,10 +20,6 @@ const STRING_LEAVES = new Set([
 const leaves = FIELDS.map((f) => f.path).filter(
   (p) => !FIELDS.some((f) => f.path.startsWith(`${p}.`)),
 );
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 function at(value: unknown, path: readonly string[]): unknown {
   let current = value;

@@ -36,13 +36,15 @@ export function parseDeploymentBilling(body: unknown): DeploymentBilling | undef
 
 const MAX_IN_FLIGHT = 4;
 
+type Coverage = { total: number; withBilling: number; unavailable: number };
+
 // One GET /v13/deployments/{uid} per deployment (the detail has the billing fields, the list has none), four at a time.
 // A deployment whose detail lacks duration.cpuTimeForBilling, is unreadable or fails after the client's retries is
 // "unavailable": counted, never dropped, never estimated. Only API errors are swallowed; a bug still fails the run.
 export async function fetchCoverage(opts: {
   client: Client;
   deployments: readonly { uid: string }[];
-}) {
+}): Promise<Coverage> {
   const { client, deployments } = opts;
   let withBilling = 0;
   let unavailable = 0;

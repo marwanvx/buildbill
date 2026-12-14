@@ -3,6 +3,8 @@ const DEFAULT_BASE_URL = "https://api.vercel.com";
 
 export type Fetch = typeof fetch;
 
+export const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
 // A team is named by its id or by its slug, never both (both are documented query parameters of every endpoint we read).
 export type TeamScope = { teamId: string } | { slug: string };
 
@@ -87,7 +89,7 @@ export type Client = ReturnType<typeof createClient>;
 
 export function createClient(opts: ClientOptions) {
   const doFetch = opts.fetch ?? ((...args: Parameters<Fetch>) => globalThis.fetch(...args));
-  const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  const sleep = opts.sleep ?? wait;
   const random = opts.random ?? Math.random;
   const timeoutMs = opts.timeoutMs ?? 30_000;
   // CLI: async-retry with retries = 3, so 4 attempts.

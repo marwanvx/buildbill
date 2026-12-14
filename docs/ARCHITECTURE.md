@@ -2,22 +2,30 @@
 
 ## Modules (dependencies point downwards only)
 ```
-src/cli          argument parsing, output selection (terminal, --json, --card), exit codes
-  src/report     terminal table, JSON report, fix suggestions, share card (PNG)
-    src/analysis pure functions: cost per build, groupings, ghost-build and machine-switch detection, reconciliation
-      src/model  domain types (below); no I/O
-  src/vercel     the only module with network or disk I/O: auth discovery, read-only GET client, pagination,
-                 retry as the Vercel CLI (client.ts), zod schemas, field registry (fields.ts)
+src/cli          main.ts: flags (parseArgs), exit codes, the one-screen output; window.ts: --since/--until as UTC days; index.ts: process wiring
+  src/report     planned (m2/m3): terminal table, JSON report, fix suggestions, share card (PNG)
+    src/analysis planned (m2): pure functions for cost per build, groupings, ghost builds, machine switches, reconciliation
+      src/model  planned (m2): domain types for the concepts below that are not yet in code; no I/O
+  src/vercel     the only module with network or disk I/O (the files below)
 ```
+src/vercel files:
+- `auth.ts`: token discovery (VERCEL_TOKEN, then the Vercel CLI's auth.json or OS keyring) and the saved `currentTeam` from config.json.
+- `client.ts`: read-only GET client with the Vercel CLI's retry rules (5xx and network errors retried, Retry-After honoured, other 4xx and timeouts not) and team scope (`teamId` or `slug` on every request); `VercelApiError` carries only method, path and status.
+- `deployments.ts`: the paginated `/v7/deployments` list, filtered to the window; entries without a readable uid or createdAt count as unreadable.
+- `deployment.ts`: `/v13/deployments/{uid}` billing fields and the coverage pool (four detail requests in flight).
+- `user.ts`: `/v2/user` for the default team. `fields.ts`: the field registry. `lenient.ts`: zod fields that turn wrong types into "unavailable".
 
 ## Domain concepts (add a concept here before using it in two places)
-- **Deployment**: one Vercel deployment as parsed at the boundary; billing fields optional.
+In code now:
+- **Deployment** (`ListedDeployment`, `DeploymentBilling`): a list entry (uid, createdAt) and the billing fields of its detail, parsed at the boundary; every billing field optional.
+- **Coverage** (`Coverage` in deployment.ts): `total` deployments in the window, `withBilling` (detail has `duration.cpuTimeForBilling`) and `unavailable`; the two add up to the total.
+- **TeamScope** (client.ts): `{ teamId }` or `{ slug }`, never both.
+Planned (m2/m3), not in code:
 - **CpuMs** (branded number): billed build CPU milliseconds. **MicroUsd** (branded integer): money.
 - **BuildCharge**: a deployment's billed CPU and cost, or `unavailable` with a reason.
 - **Actor**: who triggered a build: human, bot, coding agent, or unknown (rules from git metadata only).
 - **GhostBuild**: a billed build that produced nothing anyone used (definition in the m2 spec).
 - **MachineSwitch**: a change of build machine type for a project over time (elastic moves included).
-- **Coverage**: builds with billing data / builds in the window.
 
 ## Dependencies
 Rule: latest stable only, each for a capability we use, Node built-ins first. `pnpm outdated` fails CI when anything
@@ -43,5 +51,5 @@ is behind; Dependabot opens weekly PRs. Installed rows are the lockfile versions
 | satori or @takumi-rs/core | planned 0.65.0 (2026-12-13) / 2.23.2 (2026-12-12) | share card PNG (m3; pick by a render test) | @resvg/resvg-js (no release since 2024-03) |
 
 Node built-ins used instead of packages: `util.parseArgs` (flags; no commander), `util.styleText` (colors, once the output has any; no
-picocolors, last release 2024-10), global `fetch` + `AbortSignal.timeout` (no ofetch/undici), a 5-line promise pool (no p-limit).
+picocolors, last release 2024-10), global `fetch` + `AbortSignal.timeout` (no ofetch/undici), four workers sharing one iterator for the detail requests (no p-limit).
 Not used: @vercel/sdk for billing fields (its response validation strips `duration.cpuTimeForBilling`; test/sdk-proof.test.ts proves it).

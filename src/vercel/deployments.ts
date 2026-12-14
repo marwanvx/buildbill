@@ -2,12 +2,15 @@ import { z } from "zod";
 import type { Client } from "./client.ts";
 import { num, str } from "./lenient.ts";
 
-// An item that is not an object, or lacks a readable uid or createdAt, is counted as unreadable, not fatal; a page that
+// An item that is not an object, or lacks a readable uid or createdAt, or has a uid outside UID, is counted as unreadable, not fatal; a page that
 // fails this schema fails the run (a partial list undercounts). Nested in one schema so `pnpm contract` sees the paths.
 const page = z.looseObject({
   deployments: z.array(z.looseObject({ uid: str, createdAt: num }).catch({})),
   pagination: z.looseObject({ next: z.number().nullable().optional() }).optional(),
 });
+
+// A uid ends up in a request path: "..", "a/b" or "a?b" must not be able to reach another endpoint.
+const UID = /^[A-Za-z0-9_-]+$/;
 
 type ListedDeployment = { uid: string; createdAt: number };
 export type DeploymentList = { deployments: ListedDeployment[]; unreadable: number };
@@ -40,7 +43,7 @@ export async function listDeployments(opts: {
     if (!body.success) throw new DeploymentListError();
     let oldest = Number.POSITIVE_INFINITY;
     for (const { uid, createdAt } of body.data.deployments) {
-      if (uid === undefined || createdAt === undefined) unreadable++;
+      if (uid === undefined || createdAt === undefined || !UID.test(uid)) unreadable++;
       else {
         oldest = Math.min(oldest, createdAt);
         if (createdAt >= sinceMs && createdAt <= untilMs) deployments.push({ uid, createdAt });

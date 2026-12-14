@@ -1,14 +1,11 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
+import { isRecord } from "./harness.ts";
 
 const dir = new URL("./fixtures/inspect/", import.meta.url);
 const manifest: unknown = JSON.parse(
   readFileSync(new URL("../tools/oracle/manifest.json", import.meta.url), "utf8"),
 );
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 function at(value: unknown, ...path: string[]): unknown {
   let current = value;

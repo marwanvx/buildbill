@@ -6,7 +6,7 @@ import { z } from "zod";
 import { createClient } from "../src/vercel/client.ts";
 import { fetchCoverage } from "../src/vercel/deployment.ts";
 import { DeploymentListError, listDeployments } from "../src/vercel/deployments.ts";
-import { API, fixtureBody, useMockApi } from "./harness.ts";
+import { API, detailByUid, fixtureBody, useMockApi } from "./harness.ts";
 
 const api = useMockApi();
 
@@ -123,6 +123,13 @@ describe("drift never crashes an item, but a bad page fails the run", () => {
     expect(await list()).toEqual({ deployments: [good], unreadable: 5 });
   });
 
+  test("a uid outside [A-Za-z0-9_-] is unreadable, so it never reaches a request path", async () => {
+    const good = { uid: "dpl_Ok-1", createdAt: SINCE + 1 };
+    const bad = ["..", ".", "a/b", "a?b", "a b", ""].map((uid) => ({ uid, createdAt: SINCE + 2 }));
+    api.use(serve({ [UNTIL]: { deployments: [good, ...bad], pagination: { next: null } } }));
+    expect(await list()).toEqual({ deployments: [good], unreadable: 6 });
+  });
+
   test.each([
     ["deployments is missing", { pagination: { next: null } }],
     ["deployments is not an array", { deployments: {} }],
@@ -132,6 +139,13 @@ describe("drift never crashes an item, but a bad page fails the run", () => {
     api.use(serve({ [UNTIL]: body }));
     await expect(list()).rejects.toBeInstanceOf(DeploymentListError);
   });
+});
+
+test("fetchCoverage percent-encodes a uid in the detail path", async () => {
+  api.use(http.get(`${API}/v13/deployments/*`, () => HttpResponse.json({})));
+  const client = createClient({ token: "t", baseUrl: API, sleep: async () => {} });
+  await fetchCoverage({ client, deployments: [{ uid: "a/b c?d" }] });
+  expect(api.seen().map((s) => s.url)).toEqual([`${API}/v13/deployments/a%2Fb%20c%3Fd`]);
 });
 
 describe("Coverage: billing + unavailable === total", () => {
@@ -149,9 +163,7 @@ describe("Coverage: billing + unavailable === total", () => {
     api.use(
       http.get(`${API}/v13/deployments/dpl_gone`, () => new HttpResponse(null, { status: 404 })),
       http.get(`${API}/v13/deployments/dpl_boom`, () => new HttpResponse(null, { status: 500 })),
-      http.get(`${API}/v13/deployments/:uid`, ({ params }) =>
-        HttpResponse.json(fixtureBody(`inspect/${String(params.uid).replace(/^dpl_/, "")}`)),
-      ),
+      detailByUid,
     );
     const client = createClient({ token: "t", baseUrl: API, sleep: async () => {} });
     await fc.assert(

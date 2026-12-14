@@ -10,7 +10,7 @@
 - [x] 2.2 `--since`/`--until` and the paginated list (ported `fetchPaginated`, `since` sent, client-side window filter); verify the Billing window and Every page scenarios in test/deployments.test.ts.
 - [x] 2.3 Team scope (`--team`, saved `currentTeam`, `defaultTeamId`, personal) through the client's `teamId`/`slug`; verify the Team scope scenarios in test/cli.test.ts.
 - [x] 2.4 Detail fetch per deployment (4 in flight), coverage line replacing the m0 "signed in" output; extend the canary test to every new path and the drift property test to list pages; verify the Billing fields and Coverage scenarios plus test/canary.test.ts and test/drift.test.ts.
-- [ ] 2.5 Rewrite docs/ARCHITECTURE.md module and domain sections to match the code, update CONTRIBUTING/AGENTS command rows and the --help text; refactor check; verify `pnpm ci:all`.
+- [x] 2.5 Rewrite docs/ARCHITECTURE.md module and domain sections to match the code, update CONTRIBUTING/AGENTS command rows and the --help text; refactor check; verify `pnpm ci:all`.
 
 ## Workflow follow-up
 - Archive m1-deployments once every verification passes on CI and the docs match the code.
