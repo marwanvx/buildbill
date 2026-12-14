@@ -7,7 +7,8 @@
 
 ## Work loop
 - Next work: roadmap.md and `openspec list`. Per task: brief one fresh agent, check, PR with auto-merge
-  (`gh pr create` + `gh pr merge --auto --squash --delete-branch`). main is protected: no direct pushes, even for admins.
+  (`gh pr create --title "<conventional commit>" --body ...` + `gh pr merge --auto --squash --delete-branch`; `--fill`
+  titles a branch with a merge commit by its name, and that title becomes the squash commit on main). main is protected: no direct pushes, even for admins.
   Required checks: the 9 `ci (<os>, node <n>)` jobs. A PR touching only root *.md, openspec/, .claude/ or .agents/
   passes them in seconds (ci.yml skips the steps, never the job); docs/ always runs the full CI. Add each new CI job with
   `gh api -X PUT repos/marwanvx/buildbill/branches/main/protection` (keep the existing settings in the payload).
