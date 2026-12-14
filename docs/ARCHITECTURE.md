@@ -2,12 +2,15 @@
 
 ## Modules (dependencies point downwards only)
 ```
-src/cli          main.ts: flags (parseArgs), exit codes, the one-screen output; window.ts: --since/--until as UTC days; index.ts: process wiring
-  src/report     planned (m2/m3): terminal table, JSON report, fix suggestions, share card (PNG)
-    src/analysis actor.ts (actor kind, coding-agent login table), breakdown.ts (six breakdowns, reconciliation), signals.ts (failed/canceled and superseded builds, machine switches), text.ts in code (m2): pure functions over Build[]; no I/O
-      src/model  money.ts and build.ts in code (m2): domain types for the concepts below; no I/O, imports nothing from src/vercel
-  src/vercel     the only module with network or disk I/O (the files below)
+src/cli          index.ts wires the process to main.ts (flags, team, coverage, report and exit codes). window.ts resolves inclusive UTC dates.
+  src/report     terminal.ts renders totals, six breakdowns, waste signals and machine switches. text.ts formats counts, UTC days, CPU minutes and dollars.
+    src/analysis actor.ts classifies actors. breakdown.ts groups and reconciles costs. signals.ts finds waste and machine switches. attributes.ts and group.ts handle attribute text and grouping.
+      src/model  build.ts defines builds, state and target schemas, billing and machine identity. money.ts prices CPU time.
+  src/vercel     Fetches and parses deployments into src/model builds. Owns network and disk I/O.
 ```
+The model, analysis and report modules are pure. The model has no dependency on src/vercel.
+JSON output, fix suggestions and the PNG share card are planned for m3.
+
 src/vercel files:
 - `auth.ts`: token discovery (VERCEL_TOKEN, then the Vercel CLI's auth.json or OS keyring) and the saved `currentTeam` from config.json.
 - `client.ts`: read-only GET client with the Vercel CLI's retry rules (5xx and network errors retried, Retry-After honoured, other 4xx and timeouts not) and team scope (`teamId` or `slug` on every request); `VercelApiError` carries only method, path and status.
@@ -16,17 +19,18 @@ src/vercel files:
 - `user.ts`: `/v2/user` for the default team. `fields.ts`: the field registry. `lenient.ts`: zod fields that turn wrong types into "unavailable".
 
 ## Domain concepts (add a concept here before using it in two places)
-In code now:
-- **Deployment** (`ListedDeployment`, `DeploymentBilling`): a list entry (uid, createdAt, attribution fields) and the billing, state and machine fields of its detail, parsed at the boundary; every field but uid and createdAt optional.
-- **Build** (src/model/build.ts): one per counted deployment: its list attribution (`name`, `projectId`, `target` (null is a preview), `source`, `creator`, `attribution.gitUser`, `gitSource`), `readyState`, `ready`, `machine` and a `Charge`.
-- **Charge** (build.ts): `{ kind: "billed", cpuMs }` or `{ kind: "unavailable" }`; a `cpuTimeForBilling` that is missing or not a non-negative safe integer is unavailable, never repaired.
-- **Coverage** (`coverageOf(builds)` in build.ts): `total` builds, `withBilling` (billed charge) and `unavailable`; the two add up to the total by construction.
-- **TeamScope** (client.ts): `{ teamId }` or `{ slug }`, never both.
-- **CpuMs** and **MicroUsd** (src/model/money.ts): branded non-negative safe integers, billed build CPU milliseconds and money in micro-dollars; `cpuMs()` rejects anything else, `sumCpuMs()` refuses an unsafe total. `PRICE_MICRO_USD_PER_CPU_MINUTE` (3,500, source and date in docs/ORACLE.md) is the one price; `microUsd()` is `floor((ms * 3,500 + 30,000) / 60,000)`, half up, and throws when the product is not a safe integer.
-Planned (m2/m3), not in code:
-- **Actor**: who triggered a build: human, bot, coding agent, or unknown (rules from git metadata only).
-- **GhostBuild**: a billed build that produced nothing anyone used (definition in the m2 spec).
-- **MachineSwitch**: a change of build machine type for a project over time (elastic moves included).
+### In code now
+- **Deployment** (vercel/deployments.ts and deployment.ts). `ListedDeployment` holds the uid, creation time and optional attribution. `DeploymentBilling` holds parsed detail fields.
+- **Build** (model/build.ts) combines one counted deployment with its charge and optional state, ready time and machine. Unknown target and state strings survive parsing.
+- **Charge** (model/build.ts) is billed with `cpuMs` or unavailable when `cpuTimeForBilling` is missing or invalid.
+- **Coverage** (model/build.ts) counts all builds, split into `withBilling` and `unavailable`.
+- **CpuMs** (model/money.ts) represents billed CPU milliseconds as a branded non-negative safe integer. `sumCpuMs` rejects unsafe totals.
+- **MicroUsd** (model/money.ts) represents whole micro-dollars. `microUsd` prices summed CPU at `PRICE_MICRO_USD_PER_CPU_MINUTE` (docs/ORACLE.md), rounds half up and rejects unsafe intermediate values.
+- **Actor** (analysis/actor.ts) uses the first matching `ActorKind` from deployment metadata and sourced logins in order of coding agent, bot, human and unknown.
+- **Row** (analysis/breakdown.ts) holds a label, build count, summed CPU and its price for a key, unavailable values or the remaining groups after the top five. Each breakdown reconciles in CPU milliseconds.
+- **WasteSignal** (analysis/signals.ts) counts billed builds and reports their IDs, CPU and cost separately for failures or cancellations and for superseded non-production builds.
+- **MachineSwitch** (analysis/signals.ts) records the first deployment after a project changes purchase type or core count, both machines and whether Vercel selected the new one.
+- **TeamScope** (vercel/client.ts) identifies a team by id or slug.
 
 ## Dependencies
 Rule: latest stable only, each for a capability we use, Node built-ins first. `pnpm outdated` fails CI when anything
@@ -47,7 +51,7 @@ is behind; Dependabot opens weekly PRs. Installed rows are the lockfile versions
 | oxc-parser | 0.161.0 (2026-11-30; equals knip's, not npm latest) | parses src/vercel/*.ts for `pnpm contract` (run on its WASI build, AGENTS.md "Rules learned"); TypeScript 7 has no JS compiler API | acorn (no TypeScript), a regex over code, zod runtime introspection (no file:line) |
 | @napi-rs/keyring | 2.1.2 (2026-10-19; optionalDependency) | reads the token the Vercel CLI stored in the OS keyring (service `com.vercel.vercel-cli`), loaded lazily; any load or read failure means "unavailable" and discovery falls back to auth.json. The pinned Vercel CLI uses 1.2.0 (the same `Entry` API); its Linux default is Secret Service, then the kernel keyring | shelling out to `security`/`secret-tool`/PowerShell (three per-OS parsers) |
 | @vercel/sdk | 1.28.75 (devDependency) | only test/sdk-proof.test.ts, which proves the SDK strips `duration.cpuTimeForBilling`; not used at runtime | our own fetch + zod for billing fields |
-| fast-check | 4.11.0 (2026-11-21) | property tests: random field drift (test/drift.test.ts), later money and reconciliation invariants | hand-picked cases only |
+| fast-check | 4.11.0 (2026-11-21) | property tests: random field drift (test/drift.test.ts), money and reconciliation invariants | hand-picked cases only |
 | msw | 3.0.10 (2026-12-08; devDependency) | intercepts global fetch in tests (test/harness.ts); `onUnhandledFrame: 'error'` (msw 3's name for `onUnhandledRequest`) proves no real network | a local http server |
 | satori or @takumi-rs/core | planned 0.65.0 (2026-12-13) / 2.23.2 (2026-12-12) | share card PNG (m3; pick by a render test) | @resvg/resvg-js (no release since 2024-03) |
 
