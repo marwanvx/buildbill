@@ -26,12 +26,13 @@ export function at(value: unknown, path: readonly string[]): unknown {
 
 const VERSION = "1.2.3";
 
+const [deploymentTemplate] = z
+  .looseObject({ deployments: z.array(z.looseObject({})).min(1) })
+  .parse(fixtureBody("list/page-1")).deployments;
+
 // Fixture-derived: the first deployment of list/page-1 with only uid and createdAt changed, newest first from newestMs.
 export function fixtureDeployment(uid: string, createdAt: number) {
-  const [base] = z
-    .looseObject({ deployments: z.array(z.looseObject({})).min(1) })
-    .parse(fixtureBody("list/page-1")).deployments;
-  return { ...base, uid, createdAt };
+  return { ...structuredClone(deploymentTemplate), uid, createdAt };
 }
 
 export function listOf(names: readonly string[], newestMs: number, base = API) {
