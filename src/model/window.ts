@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 const DAY_MS = 86_400_000;
+export const RETENTION_DAYS = 30;
 
 export type BillingWindow = { sinceMs: number; untilMs: number };
 
@@ -32,7 +33,7 @@ export function windowDates({ sinceMs, untilMs }: BillingWindow): string[] {
 }
 
 export const retentionRisk = (window: BillingWindow, nowMs: number) =>
-  nowMs - window.sinceMs > 30 * DAY_MS;
+  nowMs - window.sinceMs > RETENTION_DAYS * DAY_MS;
 
 export function resolveWindow(
   flags: { since: string | undefined; until: string | undefined },

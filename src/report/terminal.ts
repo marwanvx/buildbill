@@ -2,7 +2,7 @@ import { styleText } from "node:util";
 import { type BuildTotal, type Row, totalRows } from "../analysis/breakdown.ts";
 import type { MachineSwitch, WasteSignal } from "../analysis/signals.ts";
 import { machineLabel } from "../model/build.ts";
-import { pacificDay } from "../model/window.ts";
+import { pacificDay, RETENTION_DAYS } from "../model/window.ts";
 import { renderFixes } from "./fixes.ts";
 import type { Report } from "./report.ts";
 import {
@@ -52,7 +52,7 @@ export function renderReport(report: Report, color = false, redacted = false): s
         ? "a team"
         : `team ${clean(report.scope)}`;
   const note = report.retentionRisk
-    ? "New Pro teams keep 30 days of deployments by default, so older builds may be missing.\n"
+    ? `New Pro teams keep ${RETENTION_DAYS} days of deployments by default, so older builds may be missing.\n`
     : "";
   const header = `buildbill ${report.version} (beta): ${scope}, ${formatWindow(window)}\n${note}`;
   const unreadable =
