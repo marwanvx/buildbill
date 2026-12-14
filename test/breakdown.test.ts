@@ -8,6 +8,15 @@ import {
 } from "../src/analysis/breakdown.ts";
 import type { Build } from "../src/model/build.ts";
 import { cpuMs, microUsd } from "../src/model/money.ts";
+import { reportOf } from "../src/report/report.ts";
+import { renderReport } from "../src/report/terminal.ts";
+
+const context = {
+  version: "0.1.0",
+  scope: "acme",
+  window: { sinceMs: 0, untilMs: 86_399_999 },
+  unreadable: 0,
+};
 
 let n = 0;
 function billed(ms: number, over: Partial<Build> = {}): Build {
@@ -95,8 +104,10 @@ describe("breakdowns", () => {
     expect(named(r, "machine")).toHaveLength(1);
     expect(named(r, "machine")[0]?.label).toBe("unavailable");
   });
+});
 
-  test("Top rows: 5 by CPU (ties by name), one 'N more' row, then the total", () => {
+describe("report", () => {
+  test("only the terminal collapses rows after the top five, ties by name", () => {
     const refs: [string, number][] = [
       ["b", 10],
       ["a", 10],
@@ -107,18 +118,33 @@ describe("breakdowns", () => {
       ["g", 5],
       ["h", 5],
     ];
-    const r = breakdowns(refs.map(([ref, ms]) => billed(ms, { gitSource: { ref } })));
+    const r = reportOf({
+      ...context,
+      builds: refs.map(([ref, minutes]) => billed(minutes * 60_000, { gitSource: { ref } })),
+    });
+    const output = renderReport(r);
+    expect(output).toContain("  3 more  20.0 CPU minutes, $0.07, 3 builds");
+    const branch = output.split("By branch:\n")[1]?.split("\n\n")[0];
+    expect(branch?.split("\n").map((line) => line.trim().split("  ")[0])).toEqual([
+      "c",
+      "d",
+      "e",
+      "f",
+      "a",
+      "3 more",
+      "Total",
+    ]);
     const rows = named(r, "branch");
-    expect(rows.map((x) => x.label)).toEqual(["c", "d", "e", "f", "a", "3 more"]);
-    expect(rows.at(-1)).toMatchObject({ kind: "more", builds: 3, cpuMs: 20 });
+    expect(rows.map((x) => x.label)).toEqual(["c", "d", "e", "f", "a", "b", "g", "h"]);
     expect(rows.reduce((s, x) => s + x.cpuMs, 0)).toBe(r.total.cpuMs);
   });
 
   test("exactly six rows print as 5 plus '1 more'", () => {
-    const r = breakdowns(
-      ["a", "b", "c", "d", "e", "f"].map((ref) => billed(1, { gitSource: { ref } })),
-    );
-    expect(named(r, "branch").map((x) => x.label)).toEqual(["a", "b", "c", "d", "e", "1 more"]);
+    const r = reportOf({
+      ...context,
+      builds: ["a", "b", "c", "d", "e", "f"].map((ref) => billed(1, { gitSource: { ref } })),
+    });
+    expect(renderReport(r)).toContain("  1 more  0.0 CPU minutes, $0.00, 1 build");
   });
 });
 
@@ -173,7 +199,7 @@ describe("reconciliation", () => {
         const r = breakdowns(builds);
         expect(r.breakdowns).toHaveLength(6);
         for (const b of r.breakdowns) {
-          expect(b.rows.length).toBeLessThanOrEqual(6);
+          expect(b.rows.length).toBeLessThanOrEqual(r.total.builds);
           expect(b.rows.reduce((s, x) => s + x.cpuMs, 0)).toBe(r.total.cpuMs);
           expect(b.rows.reduce((s, x) => s + x.builds, 0)).toBe(r.total.builds);
         }
