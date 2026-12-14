@@ -12,7 +12,7 @@ export const API = "https://mock-vercel.test";
 const VERSION = "1.2.3";
 
 const fixtureFile = z.looseObject({ source: z.string(), body: z.json() });
-function fixtureBody(name: string) {
+export function fixtureBody(name: string) {
   const raw: unknown = JSON.parse(
     readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), "utf8"),
   );
@@ -22,6 +22,10 @@ function fixtureBody(name: string) {
 export const whoamiOk = http.get(`${API}/v2/user`, () =>
   HttpResponse.json(fixtureBody("user/whoami")),
 );
+
+export const listPage = (name: string) =>
+  http.get(`${API}/v7/deployments`, () => HttpResponse.json(fixtureBody(name)));
+export const listEmpty = listPage("list/empty");
 
 interface Seen {
   method: string;
@@ -91,6 +95,7 @@ export async function run(
   argv: string[],
   auth: AuthDeps,
   client: CliDeps["client"] = { sleep: async () => {} },
+  now?: () => number,
 ): Promise<Run> {
   let stdout = "";
   let stderr = "";
@@ -108,6 +113,7 @@ export async function run(
       },
       auth,
       client,
+      ...(now === undefined ? {} : { now }),
     });
     const consoleOutput = spies
       .flatMap((s) => s.mock.calls.flat())

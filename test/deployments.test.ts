@@ -1,0 +1,107 @@
+import { HttpResponse, http, type JsonBodyType } from "msw";
+import { describe, expect, test } from "vitest";
+import { createClient } from "../src/vercel/client.ts";
+import { DeploymentListError, listDeployments } from "../src/vercel/deployments.ts";
+import { API, fixtureBody, useMockApi } from "./harness.ts";
+
+const api = useMockApi();
+
+// The window the list fixtures (all created in March 2020, except one in February) are read through.
+const SINCE = Date.UTC(2020, 2, 1);
+const UNTIL = Date.UTC(2020, 2, 31, 23, 59, 59, 999);
+
+function list(sleeps: number[] = []) {
+  return listDeployments({
+    client: createClient({ token: "t", baseUrl: API, sleep: async () => {} }),
+    sinceMs: SINCE,
+    untilMs: UNTIL,
+    sleep: async (ms) => {
+      sleeps.push(ms);
+    },
+  });
+}
+
+const listUrl = (until: number) => `${API}/v7/deployments?limit=100&since=${SINCE}&until=${until}`;
+
+// Serves the page whose request carries that `until`, as the real API serves the page that ends there.
+function serve(pages: Record<string, JsonBodyType>) {
+  return http.get(`${API}/v7/deployments`, ({ request }) =>
+    HttpResponse.json(pages[new URL(request.url).searchParams.get("until") ?? ""]),
+  );
+}
+
+describe("Three pages", () => {
+  test("requests three pages, each next one with until = the previous pagination.next, pausing 100 ms between", async () => {
+    api.use(
+      serve({
+        [UNTIL]: fixtureBody("list/page-1"),
+        1584722246178: fixtureBody("list/page-2"),
+        1584722236178: fixtureBody("list/page-3"),
+      }),
+    );
+    const sleeps: number[] = [];
+    const result = await list(sleeps);
+    expect(result.deployments.map((d) => d.uid)).toEqual([
+      "dpl_elastic-12-cores",
+      "dpl_refreshed-4-cores",
+      "dpl_seconds-no-billing",
+      "dpl_server-cpu-value-only",
+    ]);
+    expect(result.unreadable).toBe(0);
+    expect(api.seen().map((s) => s.url)).toEqual([
+      listUrl(UNTIL),
+      listUrl(1584722246178),
+      listUrl(1584722236178),
+    ]);
+    expect(sleeps).toEqual([100, 100]);
+  });
+
+  test("an absent pagination object ends the list like a null next", async () => {
+    api.use(serve({ [UNTIL]: { deployments: [] } }));
+    expect(await list()).toEqual({ deployments: [], unreadable: 0 });
+    expect(api.seen()).toHaveLength(1);
+  });
+
+  test("an empty window", async () => {
+    api.use(serve({ [UNTIL]: fixtureBody("list/empty") }));
+    expect(await list()).toEqual({ deployments: [], unreadable: 0 });
+  });
+});
+
+test("Deployment outside the window is not counted", async () => {
+  api.use(serve({ [UNTIL]: fixtureBody("list/before-window") }));
+  const result = await list();
+  expect(result.deployments.map((d) => d.uid)).toEqual(["dpl_partial-duration"]);
+});
+
+describe("drift never crashes an item, but a bad page fails the run", () => {
+  test("items without a readable uid or createdAt are counted as unreadable", async () => {
+    const good = { uid: "dpl_ok", createdAt: SINCE + 1 };
+    api.use(
+      serve({
+        [UNTIL]: {
+          deployments: [
+            good,
+            { createdAt: SINCE + 2 },
+            { uid: "dpl_no-time" },
+            { uid: 7, createdAt: SINCE + 3 },
+            { uid: "dpl_text-time", createdAt: "yesterday" },
+            null,
+          ],
+          pagination: { next: null },
+        },
+      }),
+    );
+    expect(await list()).toEqual({ deployments: [good], unreadable: 5 });
+  });
+
+  test.each([
+    ["deployments is missing", { pagination: { next: null } }],
+    ["deployments is not an array", { deployments: {} }],
+    ["the body is not an object", []],
+    ["pagination.next is a string", { deployments: [], pagination: { next: "x" } }],
+  ])("%s", async (_name, body) => {
+    api.use(serve({ [UNTIL]: body }));
+    await expect(list()).rejects.toBeInstanceOf(DeploymentListError);
+  });
+});
