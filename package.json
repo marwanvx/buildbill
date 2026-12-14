@@ -23,6 +23,7 @@
     "typecheck": "tsc --noEmit -p .",
     "lint": "biome ci .",
     "test": "vitest run",
+    "card:bench": "node tools/card-bench/bench.ts",
     "knip": "NAPI_RS_FORCE_WASI=${NAPI_RS_FORCE_WASI-true} knip",
     "outdated": "pnpm outdated",
     "ci:all": "pnpm oracle:fetch && pnpm typecheck && pnpm lint && pnpm test && pnpm contract && pnpm knip && pnpm build && pnpm outdated"
@@ -45,6 +46,7 @@
     "zod": "4.6.7"
   },
   "optionalDependencies": {
-    "@napi-rs/keyring": "^2.1.2"
+    "@napi-rs/keyring": "^2.1.2",
+    "@takumi-rs/core": "2.23.2"
   }
 }
