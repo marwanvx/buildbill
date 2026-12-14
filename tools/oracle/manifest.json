@@ -110,6 +110,42 @@
       "defines": "tests for token storage"
     },
     {
+      "name": "vercel-cli:cli/src/index.ts",
+      "kind": "file",
+      "url": "https://raw.githubusercontent.com/vercel/vercel/155eacfa16840e68ae54bc50ee72fc8e16733857/packages/cli/src/index.ts",
+      "pin": "vercel/vercel@155eacfa16840e68ae54bc50ee72fc8e16733857",
+      "cache": "vercel-cli/cli/src/index.ts",
+      "sha256": "c2f1ccd3e1a064b816903e070c9317003bbfc30cb0155cb7f26c865837a65128",
+      "defines": "token precedence: --token flag, then VERCEL_TOKEN (tokenSource), then stored auth config"
+    },
+    {
+      "name": "vercel-cli:cli-config/src/cli-config.ts",
+      "kind": "file",
+      "url": "https://raw.githubusercontent.com/vercel/vercel/155eacfa16840e68ae54bc50ee72fc8e16733857/packages/cli-config/src/cli-config.ts",
+      "pin": "vercel/vercel@155eacfa16840e68ae54bc50ee72fc8e16733857",
+      "cache": "vercel-cli/cli-config/src/cli-config.ts",
+      "sha256": "8cd65c707aa5fa6f4e8aab56f4eedc2455f440c797f44f1daf7870735baa99b1",
+      "defines": "reading auth.json and config.json (BOM strip, JSON, schema parse)"
+    },
+    {
+      "name": "npm:xdg-app-paths@5.1.0/index.js",
+      "kind": "file",
+      "url": "https://cdn.jsdelivr.net/npm/xdg-app-paths@5.1.0/index.js",
+      "pin": "npm:xdg-app-paths@5.1.0 (the version in the pinned Vercel CLI lockfile)",
+      "cache": "xdg-app-paths/5.1.0/index.js",
+      "sha256": "2bd6b78a98f47b816935aa381b0b8edbfbe0b0550e33a59c31727046b0059652",
+      "defines": "dataDirs(name) per OS for the config dir, including XDG_DATA_DIRS"
+    },
+    {
+      "name": "npm:xdg-portable@7.3.0/src/lib/index.js",
+      "kind": "file",
+      "url": "https://cdn.jsdelivr.net/npm/xdg-portable@7.3.0/src/lib/index.js",
+      "pin": "npm:xdg-portable@7.3.0 (the version in the pinned Vercel CLI lockfile)",
+      "cache": "xdg-portable/7.3.0/src/lib/index.js",
+      "sha256": "9a40fa9e6ce53baff8ef2f2560970b5cfc4cbb32f01c3581fa7b31c36accabbe",
+      "defines": "base data directory per OS (XDG_DATA_HOME, ~/.local/share, ~/Library/Application Support, %APPDATA%)"
+    },
+    {
       "name": "vercel-cli:cli/src/util/get-scope.ts",
       "kind": "file",
       "url": "https://raw.githubusercontent.com/vercel/vercel/155eacfa16840e68ae54bc50ee72fc8e16733857/packages/cli/src/util/get-scope.ts",
