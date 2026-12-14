@@ -306,7 +306,7 @@ test("unreadable targets are unavailable in terminal and JSON and protect previe
   const project = { name: "web", gitSource: { ref: "main" } };
   api.use(
     serve({
-      [UNTIL]: {
+      [FIRST_UNTIL]: {
         deployments: [
           { ...project, uid: "a", createdAt: SINCE + 1, target: 5 },
           { ...project, uid: "b", createdAt: SINCE + 2, target: null },
