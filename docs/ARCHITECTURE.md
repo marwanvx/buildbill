@@ -35,8 +35,6 @@ Report assembly, analysis and model modules are pure. Analysis and the Vercel ad
 - `tools/oracle` fetches pinned sources and checks upstream drift. `tools/contract` checks registry coverage and fixture sources against the [oracle](ORACLE.md).
 - `tools/demo` runs `--demo`, which uses a local fetch function in `src/cli/demo.ts` and the shared fixture reader in `src/fixture-body.ts`. `pnpm demo` prints the README report and writes `docs/demo-card.png`. `test/readme.test.ts` uses the same `runDemo` function to compare stdout with the README block.
 - [CI](../.github/workflows/ci.yml) tests and packages the CLI on the [supported matrix](../CONTRIBUTING.md#ci).
-- On a `v*` tag, [release.yml](../.github/workflows/release.yml) runs `tools/release/check-tag.ts` before installation to require `v` followed by the exact package version. The read-only build job runs checks and packs the CLI. A separate job without a checkout publishes that tarball to npm with OIDC and provenance.
-
 ## Domain concepts
 - **BillingWindow** (model/window.ts) gives the deployment list and report the same inclusive bounds in epoch milliseconds, `sinceMs` and `untilMs`.
 - **Deployment** (vercel/deployments.ts and deployment.ts). `ListedDeployment` holds the uid, creation time and optional attribution. `DeploymentBilling` holds parsed detail fields.

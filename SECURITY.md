@@ -17,6 +17,4 @@ Examples that are in scope:
 
 ## Supported versions
 
-Only the latest release gets fixes. Releases are published from GitHub Actions with
-[npm provenance](https://docs.npmjs.com/generating-provenance-statements), so you can confirm that a tarball was built
-from this repository with `npm audit signatures`.
+Only the latest release gets fixes.
