@@ -34,8 +34,8 @@ export function fixtureDeployment(uid: string, createdAt: number) {
   return { ...base, uid, createdAt };
 }
 
-export function listOf(names: readonly string[], newestMs: number) {
-  return http.get(`${API}/v7/deployments`, () =>
+export function listOf(names: readonly string[], newestMs: number, base = API) {
+  return http.get(`${base}/v7/deployments`, () =>
     HttpResponse.json({
       deployments: names.map((name, i) => fixtureDeployment(`dpl_${name}`, newestMs - i)),
       pagination: { count: names.length, next: null, prev: null },

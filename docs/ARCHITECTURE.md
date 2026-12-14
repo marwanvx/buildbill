@@ -38,8 +38,8 @@ Report assembly, analysis and model modules are pure. Analysis and the Vercel ad
 - **BillingWindow** (model/window.ts) gives the deployment list and report the same inclusive bounds in epoch milliseconds, `sinceMs` and `untilMs`.
 - **Deployment** (vercel/deployments.ts and deployment.ts). `ListedDeployment` holds the uid, creation time and optional attribution. `DeploymentBilling` holds parsed detail fields.
 - **Build** (model/build.ts) combines one counted deployment with its charge and optional state, ready time and machine. Unknown target and state strings survive parsing.
-- **Charge** (model/build.ts) is billed with `cpuMs` or unavailable when `cpuTimeForBilling` is missing or invalid.
-- **Coverage** (model/build.ts) counts all builds, split into `withBilling` and `unavailable`.
+- **Charge** (model/build.ts) is billed with `cpuMs`, unavailable when a loaded detail lacks valid `cpuTimeForBilling`, or failed when the detail could not be loaded.
+- **Coverage** (model/build.ts) counts all builds, split into `withBilling`, `unavailable` and `failed`.
 - **CpuMs** (model/money.ts) represents billed CPU milliseconds as a branded non-negative safe integer. `sumCpuMs` rejects unsafe totals.
 - **MicroUsd** (model/money.ts) represents whole micro-dollars. `microUsd` prices summed CPU at `PRICE_MICRO_USD_PER_CPU_MINUTE` (docs/ORACLE.md), rounds half up and rejects unsafe intermediate values.
 - **Actor** (analysis/actor.ts) uses the first matching `ActorKind` from deployment metadata and sourced logins in order of coding agent, bot, human and unknown.

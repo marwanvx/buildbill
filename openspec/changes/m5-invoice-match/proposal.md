@@ -17,11 +17,11 @@ only" Ignored Build Step preset, 2026-11-17) is not suggested. Trust and first-r
 - `--demo`: the report from bundled oracle fixtures, no token, no network.
 
 ## Capabilities
-Modified: deployment-listing, terminal-report, json-report, fix-suggestions, cost-breakdown, safe-access, cli-skeleton.
+Modified: deployment-listing, terminal-report, json-report, fix-suggestions, cost-breakdown, build-cost, redaction, safe-access, cli-skeleton.
 
 ## Impact
 src/model/window.ts, src/analysis, src/report, src/cli, src/vercel/auth.ts; docs/JSON.md (schemaVersion stays 1,
-fields only added), README. Oracle: Vercel docs "Manage and optimize usage" (Pacific Time), changelog 2026-11-17 PR-only
+adds coverage.failed and changes branch keys and coverage.unavailable semantics), README. Oracle: Vercel docs "Manage and optimize usage" (Pacific Time), changelog 2026-11-17 PR-only
 preset, changelog new Pro teams 30-day retention; rows in docs/ORACLE.md.
 
 ## Out of scope
