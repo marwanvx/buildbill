@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 
-function requiredIds(form: string) {
+function requiredIds(form: "invoice-match" | "bug") {
   const yaml = readFileSync(`.github/ISSUE_TEMPLATE/${form}.yml`, "utf8");
   return yaml
     .split(/^ +- type: /m)
