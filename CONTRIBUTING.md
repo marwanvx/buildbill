@@ -7,3 +7,12 @@
    `source` is the `name` of an entry in `tools/oracle/manifest.json`, optionally followed by `#` and the name of the test
    or section it was ported from, or else a URL; `pnpm contract` fails on any other fixture.
 5. Bugs about wrong totals: share the billing window, coverage, estimated total and corresponding invoice amount. Remove identifying details before sharing output.
+
+## Report flags
+
+You can combine both flags with `pnpm dev --json --redact`. Review the output before sharing it.
+
+| Flag | Effect |
+|---|---|
+| `--json` | Print the full [JSON report](docs/JSON.md) to stdout. Errors go to stderr. |
+| `--redact` | Replace team, project, branch and login names with placeholders and remove deployment IDs in terminal and JSON reports. |
