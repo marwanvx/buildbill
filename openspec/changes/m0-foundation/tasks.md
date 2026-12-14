@@ -1,7 +1,7 @@
 # Tasks
 
 ## 1. Tooling
-- [ ] 1.1 Scaffold with `npx create-tsdown@latest -t minimal` (read the generated files, keep only what we use), pnpm, TypeScript 7 strict flags from AGENTS.md, Node >= 22; verify `pnpm build && node dist/index.mjs --version`.
+- [x] 1.1 Scaffold with `npx create-tsdown@latest -t minimal` (read the generated files, keep only what we use), pnpm, TypeScript 7 strict flags from AGENTS.md, Node >= 22; verify `pnpm build && node dist/index.mjs --version`.
 - [ ] 1.2 Add Vitest, Biome, knip with configs; `pnpm ci:all` = tsc --noEmit, biome ci, vitest run, knip, pnpm contract, tsdown build with publint/attw at error level, `pnpm outdated`; verify it passes and that each step fails on a planted error (log the failures in the PR).
 - [ ] 1.3 GitHub Actions ci.yml: matrix ubuntu/macos/windows x Node 22/24/26, pinned action SHAs, pnpm cache; Dependabot weekly for npm and actions; verify a green run link.
 - [ ] 1.4 Fill docs/ARCHITECTURE.md Dependencies rows from the installed lockfile; verify each version equals npm latest.
