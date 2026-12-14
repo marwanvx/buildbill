@@ -6,8 +6,9 @@
    TypeScript 7's native compiler makes `tsc --noEmit` cheap enough for an edit hook.
 2. **No CLI framework**: `node:util` parseArgs and styleText cover one command with flags. Revisit only if m3 adds subcommands.
 3. **HTTP**: global fetch with AbortSignal.timeout, a GET-only wrapper, retry on 429 honouring Retry-After (oracle: Vercel CLI client).
-4. **@vercel/sdk not used for billing fields**: its response validation follows the OpenAPI spec, which lacks them.
-   Task 2.4 records proof either way; if it keeps unknown keys, it may be used for listing in m1.
+4. **@vercel/sdk not used for billing fields**: its response validation follows the OpenAPI spec and strips unknown keys,
+   so `duration.cpuTimeForBilling` never reaches the caller (proved on SDK 1.28.75 by test/sdk-proof.test.ts). m1 decides
+   whether it is still worth using for listing.
 5. **Contract check** (`pnpm contract`, tools/contract/) runs in `pnpm ci:all` and checks three things. TypeScript 7 has no
    JS compiler API, so field reads enter only through zod boundary schemas in src/vercel/, parsed with oxc-parser
    (WASI build, see AGENTS.md): every key of a `z.object`-style call must be in the registry (src/vercel/fields.ts),

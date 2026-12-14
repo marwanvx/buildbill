@@ -179,6 +179,9 @@ importers:
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
+      '@vercel/sdk':
+        specifier: ^1.28.75
+        version: 1.28.75
       knip:
         specifier: ^6.55.0
         version: 6.55.0
@@ -980,6 +983,9 @@ packages:
     engines: {node: '>=16.20.0'}
     cpu: [x64]
     os: [win32]
+
+  '@vercel/sdk@1.28.75':
+    resolution: {integrity: sha512-ZOhcL2XfMTy3XUZQZ2ZegrnSRQzlbfo1kAmQdqXIG1IwwwknL6+DFDsYZoBnmLrIK8/MxB+jlY/cDCeF4k2o+A==}
 
   '@vitest/mocker@5.1.2':
     resolution: {integrity: sha512-UGc97wUIy0Ji2+9GxzHEJiOhiwkaukgE7VYcUNnjpX3sWnwQ8XogmNXX4WyOukxYgKb8Nh2XFa7KId0ZjpmVhQ==}
@@ -1977,6 +1983,10 @@ snapshots:
 
   '@typescript/typescript-win32-x64@7.0.2':
     optional: true
+
+  '@vercel/sdk@1.28.75':
+    dependencies:
+      zod: 4.6.7
 
   '@vitest/mocker@5.1.2(vite@8.4.2(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))':
     dependencies:

@@ -30,6 +30,7 @@
     "@biomejs/biome": "2.6.11",
     "@oxc-parser/binding-wasm32-wasi": "0.161.0",
     "@types/node": "^26.6.12",
+    "@vercel/sdk": "^1.28.75",
     "knip": "^6.55.0",
     "oxc-parser": "0.161.0",
     "publint": "^0.3.25",
