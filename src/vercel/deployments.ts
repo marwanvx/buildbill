@@ -5,7 +5,7 @@ import type { Client } from "./client.ts";
 import { num, str } from "./lenient.ts";
 
 // An item that is not an object, or lacks a readable uid or createdAt, or has a uid outside UID, is counted as unreadable, not fatal; a page that
-// fails this schema fails the run (a partial list undercounts). A wrong-typed attribution field is just unavailable (undefined): the item
+// fails this schema fails the run (a partial list undercounts). A wrong-typed attribution field is unavailable: the item
 // is still counted. Nested in one schema so `pnpm contract` sees the paths.
 const page = z.looseObject({
   deployments: z.array(
@@ -15,7 +15,7 @@ const page = z.looseObject({
         createdAt: num,
         name: str,
         projectId: str,
-        target: targetSchema.optional().catch(undefined),
+        target: targetSchema.optional(),
         source: str,
         creator: z
           .looseObject({ type: str, username: str, githubLogin: str })

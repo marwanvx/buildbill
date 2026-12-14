@@ -8,7 +8,9 @@ fix addresses, without ever changing the user's project.
 ## Requirements
 
 ### Requirement: Bot and agent preview builds
-When billed non-production builds have actor kind bot or coding agent, the CLI SHALL suggest one vercel.json
+For billed non-production builds whose commit author has type `Bot`, a `[bot]` login suffix or a known agent login,
+exclude logins seen on any human build in the window. Compare logins case-insensitively for eligibility.
+For the remaining usable logins the CLI SHALL suggest one vercel.json
 `ignoreCommand` that exits 0 (skips the build) only when `VERCEL_ENV` is not `production` and
 `VERCEL_GIT_COMMIT_AUTHOR_LOGIN` equals one of those logins, and SHALL state the count, CPU minutes and cost of those builds.
 
@@ -23,7 +25,7 @@ When billed non-production builds have actor kind bot or coding agent, the CLI S
 ### Requirement: Costly preview branches
 The CLI SHALL name each project and suggest a vercel.json `git.deploymentEnabled` map setting up to 5 branches
 to `false` per project, ranked by billed non-production CPU remaining after the bot fix. Exclude "unavailable"
-and branches with a production build in that project during the window, even without billing. Show only the
+and branches with a production build or an unreadable target in that project during the window, even without billing. Show only the
 3 projects with the most CPU addressed and give each suggestion's billed build count, CPU minutes and cost.
 
 #### Scenario: Two feature branches
@@ -35,9 +37,10 @@ and branches with a production build in that project during the window, even wit
 - **THEN** only the `Project "docs" vercel.json` suggestion lists `main` and counts only the `docs` previews
 
 ### Requirement: Elastic machine move
-For each machine switch selected by Vercel (elastic) to a machine with more cores, the CLI SHALL suggest the project's
-fixed build machine (`resourceConfig.buildMachineSelection` `fixed`, `buildMachineType` the previous purchase type
-when it is in the OpenAPI enum) and SHALL state the CPU and cost of that project's builds on the new machine.
+For each project with elastic switches to more cores, the CLI SHALL suggest one fixed build machine
+(`resourceConfig.buildMachineSelection` `fixed`, `buildMachineType` the previous machine type before the first elastic increase
+when supported by the OpenAPI enum). Sum billed CPU on each increased machine until the next
+switch and price the combined total once per project.
 
 #### Scenario: Elastic move to enhanced
 - **WHEN** a project moved elastically from `standard` 4 cores to `enhanced` 12 cores and then billed 24 CPU minutes

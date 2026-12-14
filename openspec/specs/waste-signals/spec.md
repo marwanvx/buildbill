@@ -15,7 +15,7 @@ The CLI SHALL list the count, CPU minutes and cost of billed builds whose `ready
 - **THEN** the failed-or-canceled line counts 1 build and 1.0 CPU minutes
 
 ### Requirement: Superseded preview builds
-The CLI SHALL count a billed build as superseded when its target is not `production`, it has a branch, and another
+The CLI SHALL count a billed build as superseded when its target is neither unreadable nor `production`, it has a branch, and another
 deployment of the same project and branch was created after it but before its `ready` time (detail). A build without
 `ready` is never superseded.
 

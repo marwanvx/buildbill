@@ -4,11 +4,14 @@ import { type CpuMs, cpuMs } from "./money.ts";
 /** What a build cost: its own billed CPU, or no usable figure (never estimated). */
 type Charge = { kind: "billed"; cpuMs: CpuMs } | { kind: "unavailable" };
 
+export const UNREADABLE_TARGET = Symbol("unreadable target");
+
 // Keep future API strings intact without allowing arbitrary strings in code constructing builds.
 export const targetSchema = z
   .enum(["production", "staging"])
-  .or(z.string().brand<"OtherTarget">())
-  .nullable();
+  .or(z.string().min(1).brand<"OtherTarget">())
+  .nullable()
+  .or(z.transform((): typeof UNREADABLE_TARGET => UNREADABLE_TARGET));
 export const readyStateSchema = z
   .enum(["BLOCKED", "BUILDING", "CANCELED", "ERROR", "INITIALIZING", "QUEUED", "READY"])
   .or(z.string().brand<"OtherReadyState">());
@@ -19,7 +22,7 @@ export function machineLabel(machine: Machine): string {
   return `${machine.purchaseType}, ${machine.cores} vCPU`;
 }
 
-/** Every field optional: a missing or wrong-typed value is "unavailable". `target` null is a preview deployment. */
+/** Every field optional: a missing or wrong-typed value is "unavailable". Null or absent target means preview. */
 export type Attribution = {
   name?: string | undefined;
   projectId?: string | undefined;

@@ -199,31 +199,13 @@ test("Move chosen by the team", () => {
   ).toEqual([]);
 });
 
-test("each elastic increase counts only its own run and needs a supported previous type", () => {
-  const machines = [
-    standard,
-    enhanced,
-    { ...standard, machineSelectionType: "elastic" },
-    enhanced,
-    { ...enhanced, purchaseType: "future", cores: 4 },
-    enhanced,
-  ];
-  expect(fixes(machines.map((machine, i) => build(i, { machine })))).toEqual([
-    {
-      kind: "buildMachine",
-      config: { project: "web", machine: "standard" },
-      builds: 1,
-      cpuMs: 60_000,
-      microUsd: 3_500,
-    },
-    {
-      kind: "buildMachine",
-      config: { project: "web", machine: "standard" },
-      builds: 1,
-      cpuMs: 60_000,
-      microUsd: 3_500,
-    },
-  ]);
+test("an unsupported previous machine cannot become a fixed machine", () => {
+  expect(
+    fixes([
+      build(1, { machine: { ...standard, purchaseType: "future" } }),
+      build(2, { machine: enhanced }),
+    ]),
+  ).toEqual([]);
 });
 
 test("report keeps the three fixes in order for rendering as JSON", () => {
@@ -352,5 +334,42 @@ test("format characters in branches are hidden in labels and escaped in snippets
   expect(text).toContain("feat\\u202e\\udb40\\udc01");
   expect(report.fixes.map((fix) => JSON.parse(renderFixSnippet(fix)))).toEqual([
     { git: { deploymentEnabled: { [ref]: false } } },
+  ]);
+});
+
+test("app redeploys, agent sources and shared human logins stay eligible for branch fixes", () => {
+  expect(
+    fixes([
+      build(1, { ...branch("feat"), creator: { type: "app" } }),
+      build(2, { ...branch("feat"), source: "v0-web" }),
+      build(3, { ...branch("feat"), attribution: { gitUser: { login: "Shared", type: "Bot" } } }),
+      build(4, { ...author("shared"), target: "production", charge: chargeOf(undefined) }),
+      build(5, { attribution: { gitUser: { login: "robot", type: "Bot" } } }),
+      build(6, author("COPILOT")),
+    ]),
+  ).toMatchObject([
+    { kind: "ignoreCommand", config: { logins: ["COPILOT", "robot"] }, builds: 2 },
+    { kind: "deploymentEnabled", config: { branches: ["feat"] }, builds: 3 },
+  ]);
+});
+
+test("one fix pins the machine before the first elastic increase and prices all increases", () => {
+  const turbo = { ...enhanced, purchaseType: "turbo", cores: 24 };
+  expect(
+    fixes([
+      build(1, { machine: standard }),
+      build(3, { machine: turbo, charge: chargeOf(4) }),
+      build(2, { machine: enhanced, charge: chargeOf(5) }),
+      build(4, { machine: standard }),
+      build(5, { machine: enhanced, charge: chargeOf(1) }),
+    ]),
+  ).toEqual([
+    {
+      kind: "buildMachine",
+      config: { project: "web", machine: "standard" },
+      builds: 3,
+      cpuMs: 10,
+      microUsd: 1,
+    },
   ]);
 });

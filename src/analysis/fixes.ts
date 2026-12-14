@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { type Build, isBilled } from "../model/build.ts";
+import { type Build, isBilled, UNREADABLE_TARGET } from "../model/build.ts";
 import type { CpuMs } from "../model/money.ts";
 import { actorKind } from "./actor.ts";
 import { attributeText } from "./attributes.ts";
@@ -19,11 +19,14 @@ export type Fix = BuildTotal &
 export function fixes(builds: readonly Build[], switches = machineSwitches(builds)): Fix[] {
   const result: Fix[] = [];
   const logins = new Set<string>();
+  const humanLogins = new Set<string>();
   const bots: CpuMs[] = [];
   const previews = new Map<string, { key: string; ms: CpuMs }[]>();
   const names = new Map<string, { name: string; createdAt: number }>();
   const ids = new Map<string, Set<string>>();
   for (const b of builds) {
+    const login = attributeText(b.attribution?.gitUser?.login);
+    if (login && actorKind(b) === "human") humanLogins.add(login.toLowerCase());
     const id = attributeText(b.projectId);
     const name = attributeText(b.name);
     if (!id || !name) continue;
@@ -40,26 +43,37 @@ export function fixes(builds: readonly Build[], switches = machineSwitches(build
   }
 
   // A name shared by multiple IDs protects all matches but cannot identify a preview safely.
-  const production = new Map<string, Set<string>>();
+  const protectedBranches = new Map<string, Set<string>>();
   for (const b of builds) {
     const ref = attributeText(b.gitSource?.ref);
-    if (b.target !== "production" || !ref) continue;
-    const projects = production.get(ref) ?? new Set<string>();
+    if ((b.target !== "production" && b.target !== UNREADABLE_TARGET) || !ref) continue;
+    const projects = protectedBranches.get(ref) ?? new Set<string>();
     for (const project of projectsFor(b)) projects.add(project);
-    production.set(ref, projects);
+    protectedBranches.set(ref, projects);
   }
   for (const b of builds) {
-    if (!isBilled(b) || b.target === "production") continue;
-    const kind = actorKind(b);
+    if (!isBilled(b) || b.target === "production" || b.target === UNREADABLE_TARGET) continue;
+    const kind = actorKind({ attribution: b.attribution });
     const login = attributeText(b.attribution?.gitUser?.login);
-    if (login && !login.includes("\0") && (kind === "bot" || kind === "coding agent")) {
+    if (
+      login &&
+      !login.includes("\0") &&
+      !humanLogins.has(login.toLowerCase()) &&
+      (kind === "bot" || kind === "coding agent")
+    ) {
       logins.add(login);
       bots.push(b.charge.cpuMs);
       continue;
     }
     const key = attributeText(b.gitSource?.ref);
     const [project, ambiguous] = projectsFor(b);
-    if (!project || ambiguous || !key || key === "unavailable" || production.get(key)?.has(project))
+    if (
+      !project ||
+      ambiguous ||
+      !key ||
+      key === "unavailable" ||
+      protectedBranches.get(key)?.has(project)
+    )
       continue;
     addToGroup(previews, project, { key, ms: b.charge.cpuMs });
   }
@@ -90,7 +104,12 @@ export function fixes(builds: readonly Build[], switches = machineSwitches(build
 function machineFixes(builds: readonly Build[], switches: readonly MachineSwitch[]): Fix[] {
   const starts = new Map(switches.map((s) => [s.uid, s]));
   const active = new Map<string, MachineSwitch>();
-  const charges = new Map<MachineSwitch, CpuMs[]>();
+  const charges = new Map<string, CpuMs[]>();
+  const firstIncrease = new Map<string, MachineSwitch>();
+  for (const move of switches) {
+    if (!move.elastic || move.to.cores <= move.from.cores) continue;
+    if (!firstIncrease.has(move.projectKey)) firstIncrease.set(move.projectKey, move);
+  }
   for (const b of [...builds].sort(byTimeThenUid)) {
     const start = starts.get(b.uid);
     if (start) active.set(start.projectKey, start);
@@ -98,21 +117,21 @@ function machineFixes(builds: readonly Build[], switches: readonly MachineSwitch
     if (key === undefined || !isBilled(b)) continue;
     const move = active.get(key);
     if (
-      move &&
+      move?.elastic &&
+      move.to.cores > move.from.cores &&
       b.machine?.purchaseType === move.to.purchaseType &&
       b.machine.cores === move.to.cores
     )
-      addToGroup(charges, move, b.charge.cpuMs);
+      addToGroup(charges, key, b.charge.cpuMs);
   }
   const result: Fix[] = [];
-  for (const move of switches) {
-    if (!move.elastic || move.to.cores <= move.from.cores) continue;
-    const previous = machineType.safeParse(move.from.purchaseType);
-    if (!previous.success) continue;
+  for (const [key, move] of firstIncrease) {
+    const target = machineType.safeParse(move.from.purchaseType);
+    if (!target.success) continue;
     result.push({
       kind: "buildMachine",
-      config: { project: move.project, machine: previous.data },
-      ...totalOf(charges.get(move) ?? []),
+      config: { project: move.project, machine: target.data },
+      ...totalOf(charges.get(key) ?? []),
     });
   }
   return result;

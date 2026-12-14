@@ -1,5 +1,12 @@
-import { type BilledBuild, type Build, isBilled, type Machine } from "../model/build.ts";
+import {
+  type BilledBuild,
+  type Build,
+  isBilled,
+  type Machine,
+  UNREADABLE_TARGET,
+} from "../model/build.ts";
 import { type CpuMs, type MicroUsd, microUsd, sumCpuMs } from "../model/money.ts";
+import { attributeText } from "./attributes.ts";
 import { addToGroup } from "./group.ts";
 
 export type WasteSignal = { count: number; cpuMs: CpuMs; microUsd: MicroUsd; uids: string[] };
@@ -29,7 +36,7 @@ export const byTimeThenUid = (a: Build, b: Build) =>
 
 /** Without a projectId or name a build cannot be tied to a project: never guessed. */
 export function projectKey(b: Build): string | undefined {
-  return b.projectId ?? b.name;
+  return attributeText(b.projectId) ?? attributeText(b.name);
 }
 
 function branchKey(b: Build): string | undefined {
@@ -55,7 +62,13 @@ export function superseded(builds: readonly Build[]): WasteSignal {
 
   const hit = builds.filter(isBilled).filter((a) => {
     const key = branchKey(a);
-    if (key === undefined || a.target === "production" || a.ready === undefined) return false;
+    if (
+      key === undefined ||
+      a.target === "production" ||
+      a.target === UNREADABLE_TARGET ||
+      a.ready === undefined
+    )
+      return false;
     const times = created.get(key) ?? [];
     // first createdAt strictly after A's: binary search
     let lo = 0;
@@ -86,7 +99,7 @@ export function machineSwitches(builds: readonly Build[]): MachineSwitch[] {
       const to = { purchaseType, cores };
       if (prev && (prev.purchaseType !== purchaseType || prev.cores !== cores)) {
         switches.push({
-          project: b.name ?? key,
+          project: attributeText(b.name) ?? key,
           projectKey: key,
           at: b.createdAt,
           uid: b.uid,

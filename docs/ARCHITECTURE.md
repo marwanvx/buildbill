@@ -22,7 +22,7 @@ Report assembly, analysis and model modules are pure. Analysis and the Vercel ad
 
 - `auth.ts`: token discovery (VERCEL_TOKEN, then the Vercel CLI's auth.json or OS keyring) and the saved `currentTeam` from config.json.
 - `client.ts`: read-only GET client with the Vercel CLI's retry rules (5xx and network errors retried, Retry-After honoured, other 4xx and timeouts not) and optional team scope (`teamId` or `slug` query parameter); `VercelApiError` carries the error kind, method, query-free path and optional status.
-- `deployments.ts`: the paginated `/v7/deployments` list, filtered to the window; entries without a readable uid or createdAt count as unreadable; each kept entry carries only the registered attribution fields (a wrong-typed one is undefined).
+- `deployments.ts`: the paginated `/v7/deployments` list, filtered to the window; entries without a readable uid or createdAt count as unreadable; each kept entry carries only the registered attribution fields (wrong types become undefined except for the explicit unreadable target marker).
 - `deployment.ts`: `/v13/deployments/{uid}` billing, state and machine fields; `fetchBuilds` (four detail requests in flight) returns one `Build` per listed deployment, in order.
 - `user.ts`: `/v2/user` for the default team. `team.ts`: resolves a team ID to a display slug, keeping the ID on failure. `fields.ts`: the field registry. `lenient.ts`: zod fields that turn wrong types into "unavailable".
 
@@ -47,7 +47,7 @@ Report assembly, analysis and model modules are pure. Analysis and the Vercel ad
 - **Row** (analysis/breakdown.ts) pairs a key or unavailable label with a BuildTotal. Each breakdown reconciles in CPU milliseconds.
 - **WasteSignal** (analysis/signals.ts) counts billed builds and reports their IDs, CPU and cost separately for failures or cancellations and for superseded non-production builds.
 - **MachineSwitch** (analysis/signals.ts) records the first deployment after a project changes purchase type or core count, both machines and whether Vercel selected the new one.
-- **Fix** (analysis/fixes.ts) pairs a config suggestion with the billed build count, CPU and cost it addresses; kinds `ignoreCommand` (bot and agent previews with usable commit logins, taking priority over branches), `deploymentEnabled` (top 5 remaining preview branches per project, excluding branches used in production during the window, for the 3 projects with the most CPU addressed) and `buildMachine` (each elastic switch to more cores, counting matching billed builds until the project switches again). `report/fixes.ts` renders them.
+- **Fix** (analysis/fixes.ts) pairs a config suggestion with the billed build count, CPU and cost it addresses; kinds `ignoreCommand` (bot and agent previews with usable commit logins, taking priority over branches), `deploymentEnabled` (top 5 remaining preview branches per project, excluding branches with production or unreadable targets during the window, for the 3 projects with the most CPU addressed) and `buildMachine` (one per project for elastic increases, pinning the machine before the first increase and combining all increased runs). `report/fixes.ts` renders them.
 - **Report** (report/report.ts) carries the version, scope, window, coverage including unreadable list entries, price and source, total, all six breakdowns with every row, waste signals, machine switches and fixes.
 - **TeamScope** (vercel/client.ts) identifies a team by id or slug.
 

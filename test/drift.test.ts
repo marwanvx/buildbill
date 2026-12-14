@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import fc from "fast-check";
 import { HttpResponse, http } from "msw";
 import { afterEach, describe, expect, test } from "vitest";
+import { UNREADABLE_TARGET } from "../src/model/build.ts";
 import type { Client } from "../src/vercel/client.ts";
 import { parseDeploymentBilling } from "../src/vercel/deployment.ts";
 import { DeploymentListError, listDeployments } from "../src/vercel/deployments.ts";
@@ -157,6 +158,8 @@ describe.each(
           const same = matches.some((r) =>
             LIST_LEAVES.every((p) => {
               const x = at(r, p.split("."));
+              if (p === "target" && x != null && (typeof x !== "string" || x === ""))
+                return d.target === UNREADABLE_TARGET;
               const want = typeof x === "string" || (p === "target" && x === null) ? x : undefined;
               return at(d, p.split(".")) === want;
             }),
