@@ -1,6 +1,7 @@
 import { parseArgs } from "node:util";
 import { ReconciliationError } from "../analysis/breakdown.ts";
 import { resolveWindow } from "../model/window.ts";
+import { toJson } from "../report/json.ts";
 import { reportOf } from "../report/report.ts";
 import { renderReport } from "../report/terminal.ts";
 import { type AuthDeps, discoverToken, savedTeamId } from "../vercel/auth.ts";
@@ -41,6 +42,7 @@ Options:
   --until <date>  Last UTC day of the billing window, inclusive, YYYY-MM-DD (default: now)
   --team <value>  Team id (team_...) or slug (default: the team vercel switch saved, else your default team, else your personal account)
   --api <url>     Vercel API base URL, for testing against a mock
+  --json          Print the full report as JSON
   --version       Print the version
   --help          Print this help
 
@@ -86,6 +88,7 @@ function parseFlags(argv: readonly string[]) {
     return parseArgs({
       args: [...argv],
       options: {
+        json: { type: "boolean" },
         help: { type: "boolean" },
         version: { type: "boolean" },
         api: { type: "string" },
@@ -185,7 +188,11 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
       unreadable: list.unreadable,
       builds,
     });
-    deps.stdout(renderReport(report, deps.color));
+    deps.stdout(
+      values.json
+        ? `${JSON.stringify(toJson(report), null, 2)}\n`
+        : renderReport(report, deps.color),
+    );
     return 0;
   } catch (err) {
     if (err instanceof ReconciliationError) {
