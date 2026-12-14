@@ -21,7 +21,7 @@ redaction and the canary test covering every output.
   fix snippets.
 - **Fixes** (src/analysis/fixes.ts, pure): rules in the spec order; each returns `{ kind, config, builds, cpuMs,
   microUsd }` where `config` is data (logins, branches, project + machine), and the snippet text is rendered by the
-  report layer: `ignoreCommand` as `[ "$VERCEL_GIT_COMMIT_AUTHOR_LOGIN" = "a" ] || [ … = "b" ]` (exit 0 skips the
+  report layer: `ignoreCommand` guards the grouped login checks with `[ "$VERCEL_ENV" != "production" ] &&` (exit 0 skips the
   build, per the ignored-build-step reference page), with each login shell-quoted and JSON-escaped; branches as a
   `git.deploymentEnabled` object (exact names: the pinned `GitDeploymentConfig` is `{ [branch]: boolean }` and no
   pinned source documents patterns). The machine fix prints the two OpenAPI `PATCH /v9/projects` fields and the

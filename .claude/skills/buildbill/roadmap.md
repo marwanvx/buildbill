@@ -3,8 +3,8 @@
 Plan: archive/PLAN.md (milestones, why, risks). Evidence: archive/RESEARCH.md. Requirements: openspec/.
 
 ## Now
-m3-report is proposed (openspec/changes/m3-report: terminal-report, fix-suggestions, json-report, redaction,
-share-card, plus the team slug in deployment-listing). Next: apply task 1.1, one PR per task.
+m3-report (openspec/changes/m3-report): tasks 1.1-1.4, 2.1 and 2.2 done. Next: 2.3 (Fixes section in the terminal:
+`renderFixes` in src/report/fixes.ts exists, wire it in place of the "none" placeholder), then 2.4, groups 3 and 4.
 
 Open from m2 (not in m3):
 - Branch comes only from `gitSource.ref`; git `meta` keys (`githubCommitRef`) are undocumented in the pinned spec. If real

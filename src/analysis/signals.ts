@@ -24,11 +24,11 @@ function signalOf(builds: readonly BilledBuild[]): WasteSignal {
   };
 }
 
-const byTimeThenUid = (a: Build, b: Build) =>
+export const byTimeThenUid = (a: Build, b: Build) =>
   a.createdAt - b.createdAt || (a.uid < b.uid ? -1 : a.uid > b.uid ? 1 : 0);
 
 /** Without a projectId or name a build cannot be tied to a project: never guessed. */
-function projectKey(b: Build): string | undefined {
+export function projectKey(b: Build): string | undefined {
   return b.projectId ?? b.name;
 }
 

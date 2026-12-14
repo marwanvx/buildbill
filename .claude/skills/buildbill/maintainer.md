@@ -12,6 +12,9 @@
   `gh api -X PUT repos/marwanvx/buildbill/branches/main/protection` (keep the existing settings in the payload).
 - main requires branches up to date: parallel PRs turn BEHIND after each merge; `gh pr update-branch <n>` (a merge
   commit, no force-push) and the auto-merge proceeds. Two PRs ticking adjacent tasks.md lines conflict: merge and tick both.
+- Stacked PRs: auto-merge only on a PR whose base is already on main, else the top PR merges first and swallows its
+  bases. After a squash merge, merge origin/main into a branch whose base predates it with a plain merge (`-X ours`
+  reverts main's newer hunks), then check `git diff origin/main --stat` shows only the task's files.
 - Force-push is denied by the permission system: never rebase a pushed branch. Merge origin/main into it, or push
   the rebased work to a new branch and close the old PR. Briefs say so.
 - Two agents in parallel slots conflict on tasks.md, AGENTS.md, docs/ARCHITECTURE.md and the lockfile: the lead merges
@@ -30,9 +33,8 @@
 - Codex reads AGENTS.md and the skills in .agents/skills automatically. Codex worktrees need the main repo's .git
   in `writable_roots` to commit.
 - Check `~/.local/bin/agent-usage` before launching; "out of credits" needs a top-up, not a wait.
-- Codex's workspace-write sandbox blocks localhost (msw-backed tests fail there) and may leave the worktree index read-only, so
-  it commits on a temp worktree branch: the lead runs `pnpm ci:all` outside the sandbox, moves the commits to the slot,
-  removes the temp worktree, then pushes. Brief Codex to commit but not push.
+- Codex's workspace-write sandbox blocks localhost (msw-backed tests fail there) and cannot write a slot's git index even
+  with writable_roots: brief Codex to neither commit nor push; the lead commits, runs `pnpm ci:all` outside the sandbox, pushes.
 
 ## Machine rules
 - typescript-language-server (bun global) needs a TypeScript 6 next to it (`bun add -g typescript@6`): the project's

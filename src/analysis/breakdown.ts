@@ -72,7 +72,7 @@ function row(kind: Row["kind"], label: string, builds: number, ms: CpuMs): Row {
   return { kind, label, builds, cpuMs: ms, microUsd: microUsd(ms) };
 }
 
-function rowsOf(billed: readonly { ms: CpuMs; key: string | undefined }[]): Row[] {
+export function rowsOf(billed: readonly { ms: CpuMs; key: string | undefined }[]): Row[] {
   const groups = new Map<string | undefined, CpuMs[]>();
   for (const { ms, key } of billed) addToGroup(groups, key, ms);
   const rows = [...groups].map(([key, values]) =>
