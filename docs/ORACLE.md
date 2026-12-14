@@ -18,5 +18,8 @@ Rules:
   manifest sha256; `node tools/oracle/fetch.ts --pin` fills empty sha256 values for a new pin. `reference` entries
   (HTML pages) are not fetched or hashed.
 - A change to a pin is its own commit: re-fetch, diff the field registry, update fixtures, note it in CHANGELOG.
-- A weekly CI job re-fetches the unpinned heads and opens an issue when a registry field changes or disappears.
+- `.github/workflows/oracle-drift.yml` (Mondays, or a manual dispatch) runs `pnpm oracle:drift`: it re-fetches every pinned file at its
+  upstream head (GitHub raw `HEAD`, jsDelivr latest), re-runs the contract's registry check against those heads, and
+  lists files whose sha256 moved. A registry field missing at head (or a source file gone) opens one issue, or comments
+  on the open one; changed files with every field intact appear only in the job summary.
 - Never "fix" a test by editing an oracle fixture.

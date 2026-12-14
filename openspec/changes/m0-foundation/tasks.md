@@ -19,5 +19,5 @@
 - [x] 3.2 GET-only client with timeout and 429 retry; zod boundary schemas with unknown keys kept; verify read-only and shape-drift scenarios (fast-check).
 - [ ] 3.3 CLI skeleton (--version, --help, no-token exit 2); canary-token test over all outputs; verify cli-skeleton and secret scenarios.
 - [x] 3.4 Packed-tarball smoke job (`pnpm pack`, install in a temp dir, `npx buildbill --version`) in the CI matrix; verify the run link.
-- [ ] 3.5 Weekly oracle drift workflow (re-fetch heads, diff the registry, open an issue on change); verify one manual dispatch.
+- [x] 3.5 Weekly oracle drift workflow (re-fetch heads, diff the registry, open an issue on change); verify one manual dispatch.
 - [ ] 3.6 Refactor check; update docs that changed; verify `pnpm ci:all`.
