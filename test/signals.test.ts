@@ -160,3 +160,32 @@ test("switches are per project, ordered by project then time, with ties broken b
     ["web", "b"],
   ]);
 });
+
+test("empty project IDs cannot merge unrelated builds", () => {
+  const a = build({
+    uid: "a",
+    createdAt: 0,
+    ready: 10,
+    cpu: 1,
+    projectId: "",
+    machine: { purchaseType: "standard", cores: 4 },
+  });
+  const b = build({
+    uid: "b",
+    createdAt: 1,
+    name: "docs",
+    projectId: "",
+    machine: { purchaseType: "enhanced", cores: 12 },
+  });
+  for (const pair of [
+    [a, b],
+    [
+      { ...a, name: "" },
+      { ...b, name: "" },
+    ],
+  ]) {
+    expect.soft(superseded(pair).count).toBe(0);
+    expect.soft(machineSwitches(pair)).toEqual([]);
+  }
+  expect(superseded([a, { ...b, name: a.name }]).count).toBe(1);
+});
