@@ -18,7 +18,7 @@
 - [ ] 3.3 Extend test/canary.test.ts to `--json` and `--redact`; refactor check; README/CONTRIBUTING rows for the new flags; verify `pnpm ci:all`.
 
 ## 4. Share card
-- [ ] 4.1 Render test: the same card with satori + @resvg/resvg-js and with @takumi-rs/core (latest versions from npm, docs via context7) on the owner's machine and one CI run of the 9 jobs; record install size, tarball size, PNG size and render time; pick one, update the docs/ARCHITECTURE.md "Dependencies" row (version, date, why, alternative) and drop the other; verify the decision table in the PR description and `pnpm ci:all`.
+- [x] 4.1 Render test: the same card with satori + @resvg/resvg-js and with @takumi-rs/core (latest versions from npm, docs via context7) on the owner's machine and one CI run of the 9 jobs; record install size, tarball size, PNG size and render time; pick one, update the docs/ARCHITECTURE.md "Dependencies" row (version, date, why, alternative) and drop the other; verify the decision table in the PR description and `pnpm ci:all`.
 - [ ] 4.2 `--card <file>`: 1200x630 PNG, bundled OFL font with its licence, lazy optional load, card text from one function; verify the share-card scenarios in test/card.test.ts (PNG signature and IHDR size, no names in card text, unwritable path exits 1 after printing the report).
 - [ ] 4.3 Refactor check; README section for `--card`; `npm pack` size noted in docs/ARCHITECTURE.md; verify `pnpm ci:all`.
 
