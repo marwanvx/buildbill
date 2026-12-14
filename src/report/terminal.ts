@@ -42,10 +42,14 @@ function switchLine(s: MachineSwitch): string {
   return `  ${clean(s.project)}, ${day}: ${clean(machineLabel(s.from))} to ${clean(machineLabel(s.to))}${s.elastic ? " (selected by Vercel)" : ""}`;
 }
 
-export function renderReport(report: Report, color = false): string {
+export function renderReport(report: Report, color = false, redacted = false): string {
   const { total, breakdowns, coverage, window, price } = report;
   const scope =
-    report.scope === undefined ? "your personal account" : `team ${clean(report.scope)}`;
+    report.scope === undefined
+      ? "your personal account"
+      : redacted
+        ? "a team"
+        : `team ${clean(report.scope)}`;
   const header = `buildbill ${report.version} (beta): ${scope}, ${formatWindow(window)}\n`;
   const unreadable =
     coverage.unreadable > 0

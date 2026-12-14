@@ -232,7 +232,7 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
     deps.stdout(
       values.json
         ? `${JSON.stringify(toJson(report), null, 2)}\n`
-        : renderReport(report, deps.color),
+        : renderReport(report, deps.color, values.redact),
     );
     if (values.card !== undefined) {
       let step: "render" | "write" = "render";
