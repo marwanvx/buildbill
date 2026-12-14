@@ -7,7 +7,7 @@ import { renderCard } from "../report/card.ts";
 import { toJson } from "../report/json.ts";
 import { redact } from "../report/redact.ts";
 import { reportOf } from "../report/report.ts";
-import { renderReport } from "../report/terminal.ts";
+import { clean, renderReport } from "../report/terminal.ts";
 import { formatInteger } from "../report/text.ts";
 import { type AuthDeps, discoverToken, savedTeamId } from "../vercel/auth.ts";
 import {
@@ -182,6 +182,10 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
     deps.stderr(`buildbill: no Vercel token found. ${found.hint}\n`);
     return 2;
   }
+  if (values.team === found.token) {
+    deps.stderr("buildbill: --team matches your Vercel token. Use a team id or slug.\n");
+    return 2;
+  }
   if (found.expired) {
     deps.stderr("buildbill: your Vercel login has expired. Run `vercel login` again.\n");
     return 2;
@@ -270,7 +274,7 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
           ? "the team given with --team"
           : values.redact
             ? "the selected team"
-            : `team ${teamName(team)}`;
+            : `team ${clean(teamName(team))}`;
       deps.stderr(
         `buildbill: ${selected} is not accessible (HTTP ${err.status}). Check the team and that your token can read it.\n`,
       );

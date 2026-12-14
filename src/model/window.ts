@@ -4,6 +4,7 @@ export type BillingWindow = { sinceMs: number; untilMs: number };
 
 function parseDay(text: string): number | undefined {
   const ms = Date.parse(`${text}T00:00:00Z`);
+  if (!Number.isFinite(ms)) return undefined;
   // The round trip rejects what Date.parse repairs, such as 2026-02-30.
   return /^\d{4}-\d{2}-\d{2}$/.test(text) && new Date(ms).toISOString().startsWith(text)
     ? ms

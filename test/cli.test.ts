@@ -244,6 +244,19 @@ describe("team scope", () => {
     },
   );
 
+  test("sanitizes an inaccessible defaultTeamId on stderr", async () => {
+    const whoami = fixtureBody("user/whoami");
+    if (!isRecord(whoami) || !isRecord(whoami.user)) throw new Error("expected a user fixture");
+    const user = { ...whoami.user, defaultTeamId: "team_a\n\u001b[31m" };
+    api.use(
+      http.get(`${API}/v2/user`, () => HttpResponse.json({ user })),
+      http.get(`${API}/v7/deployments`, () => new HttpResponse(null, { status: 403 })),
+    );
+    const r = await run(["--api", API], machine({ VERCEL_TOKEN: "t" }).auth);
+    expect(r).toMatchObject({ code: 1, stdout: "" });
+    expect(r.stderr).toContain("team team_a??[31m is not accessible (HTTP 403)");
+  });
+
   test("an empty --team exits 2 and makes no request", async () => {
     const r = await run(["--api", API, "--team", ""], machine({ VERCEL_TOKEN: "t" }).auth);
     expect(r).toMatchObject({ code: 2, stdout: "" });
@@ -283,6 +296,7 @@ describe("billing window", () => {
   test.each([
     ["--since is not a date", ["--since", "yesterday"]],
     ["--until is not a date", ["--until", "2020-3-1"]],
+    ["--since has an invalid month", ["--since", "2026-13-01"]],
     ["--since is a day that does not exist", ["--since", "2020-02-30"]],
     ["--since is after --until", ["--since", "2020-03-02", "--until", "2020-03-01"]],
     ["--since is after the default until (now)", ["--since", "2999-01-01"]],

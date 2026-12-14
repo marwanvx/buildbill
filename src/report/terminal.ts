@@ -17,7 +17,7 @@ import {
 const TOP_ROWS = 5;
 const MAX_SWITCHES = 10;
 // branch and author names come from the API: control and format characters never reach the screen
-const clean = (s: string) => s.replace(/[\p{Cc}\p{Cf}]/gu, "?");
+export const clean = (s: string) => s.replace(/[\p{Cc}\p{Cf}]/gu, "?");
 
 function table(rows: readonly Row[], total: BuildTotal): string[] {
   const lines: { label: string; r: BuildTotal }[] = rows
