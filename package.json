@@ -1,8 +1,22 @@
 {
   "name": "buildbill",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Read-only CLI that shows where a Vercel team's Build CPU bill went",
+  "author": "marwanvx",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/marwanvx/buildbill.git"
+  },
+  "homepage": "https://github.com/marwanvx/buildbill#readme",
+  "bugs": "https://github.com/marwanvx/buildbill/issues",
+  "keywords": [
+    "vercel",
+    "build",
+    "cost",
+    "billing",
+    "cli"
+  ],
   "type": "module",
   "packageManager": "pnpm@12.15.0",
   "bin": {
