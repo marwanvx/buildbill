@@ -1,17 +1,5 @@
 # Architecture
 
-<<<<<<< HEAD
-## Modules (dependencies point downwards only)
-```
-src/cli          index.ts wires the process to main.ts (flags, team, report and exit codes). window.ts resolves inclusive UTC dates.
-  src/report     report.ts assembles the report. fixes.ts renders suggestion text and JSON snippets. terminal.ts renders it and groups rows after the top five into one “N more” row. text.ts formats counts, UTC days, CPU minutes and dollars.
-    src/analysis actor.ts classifies actors. breakdown.ts groups and reconciles costs. signals.ts finds waste and machine switches. fixes.ts derives suggestions from builds and switches. attributes.ts and group.ts handle attribute text and grouping.
-      src/model  build.ts defines builds, state and target schemas, billing and machine identity. money.ts prices CPU time.
-  src/vercel     Fetches and parses deployments into src/model builds. Owns network and disk I/O.
-```
-The model, analysis and report modules are pure. The model has no dependency on src/vercel.
-JSON output and the PNG share card are planned for m3.
-=======
 ## Modules
 
 `src/cli` coordinates the run. `index.ts` connects process I/O and selects color based on stdout and NO_COLOR.
@@ -21,14 +9,14 @@ The report, analysis and model modules are pure. Analysis and the Vercel adapter
 
 - `src/report/report.ts` assembles the report from analysis and model values. `terminal.ts` renders it with
   optional color, a Fixes placeholder, up to five rows per breakdown plus a combined “N more” row when needed,
-  and up to ten machine switches. `text.ts` formats counts, UTC days, CPU minutes and dollars.
+  and up to ten machine switches. `fixes.ts` renders fix suggestion text and JSON snippets. `text.ts` formats counts, UTC days, CPU minutes
+  and dollars.
 - `src/analysis/actor.ts` classifies actors. `breakdown.ts` groups and reconciles costs. `signals.ts` finds
-  waste and machine switches. `attributes.ts` handles missing or empty text and `group.ts` groups values by key.
+  waste and machine switches. `fixes.ts` derives fix suggestions from builds and switches. `attributes.ts` handles missing or empty text and `group.ts` groups values by key.
 - `src/model/build.ts` defines builds, state and target schemas, billing coverage and machine identity.
   `money.ts` prices CPU time. `window.ts` resolves UTC dates and default bounds.
 
 `src/vercel` handles network and credential I/O and parses deployments into builds.
->>>>>>> origin/main
 
 - `auth.ts`: token discovery (VERCEL_TOKEN, then the Vercel CLI's auth.json or OS keyring) and the saved `currentTeam` from config.json.
 - `client.ts`: read-only GET client with the Vercel CLI's retry rules (5xx and network errors retried, Retry-After honoured, other 4xx and timeouts not) and optional team scope (`teamId` or `slug` query parameter); `VercelApiError` carries the error kind, method, query-free path and optional status.

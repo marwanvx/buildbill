@@ -8,11 +8,7 @@
 
 ## 2. Fix suggestions
 - [x] 2.1 Pin `packages/config/src/types.ts` (`GitConfig.deploymentEnabled`, `GitDeploymentConfig`, `ignoreCommand`) at the same commit; add reference rows with quotes for `VERCEL_GIT_COMMIT_AUTHOR_LOGIN` (system environment variables page) and the ignored build step exit codes; cite `PATCH /v9/projects/{idOrName}` `resourceConfig.buildMachineSelection`/`buildMachineType`; verify `pnpm oracle:fetch` and docs/ORACLE.md rows.
-<<<<<<< HEAD
 - [x] 2.2 Fix rules (bot/agent `ignoreCommand`, top-5 `git.deploymentEnabled` excluding bot-fixed builds and unavailable branches, elastic machine move to more cores) with CPU, cost and build count addressed; logins and branches safely quoted (fast-check: any string yields valid JSON and a shell word that round-trips); verify every fix-suggestions scenario in test/fixes.test.ts.
-=======
-- [ ] 2.2 Fix rules (bot/agent `ignoreCommand`, top-5 `git.deploymentEnabled` excluding bot-fixed builds and unavailable branches, elastic machine move to more cores) with CPU, cost and build count addressed; logins and branches safely quoted (fast-check: any string yields valid JSON and a shell word that round-trips); verify every fix-suggestions scenario in test/fixes.test.ts.
->>>>>>> origin/main
 - [ ] 2.3 Fixes section in the terminal ("addresses", overlap note, "buildbill changes nothing"); verify inline snapshots in test/cli.test.ts and test/canary.test.ts.
 - [ ] 2.4 Refactor check; docs/ARCHITECTURE.md domain concept **Fix**; verify `pnpm ci:all`.
 

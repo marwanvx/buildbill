@@ -15,11 +15,7 @@ billing comes from one of these pinned sources. `tools/oracle/manifest.json` hol
 | Vercel OpenAPI `PATCH /v9/projects/{idOrName}` request body | same SDK snapshot | `resourceConfig.buildMachineSelection` enum `["elastic", "fixed"]` and `resourceConfig.buildMachineType` enum `[null, "standard", "basic", "enhanced", "turbo", "elastic"]` |
 | Changelog "Deployments now show billable duration and CPU minutes" (2026-09-21) | `kind: reference`, URL and quote in the manifest, checked 2026-12-14 | billable duration = build + post-build, rounded up to a whole minute; CPU minutes = billable minutes x vCPUs |
 | Vercel pricing docs `https://vercel.com/docs/pricing` | `kind: reference`, checked 2026-12-14 | the one price constant: "For paid teams, build usage starts at $0.0035 per CPU minute." (= 3,500 micro-dollars) |
-<<<<<<< HEAD
 | Vercel System Environment Variables `https://vercel.com/docs/environment-variables/system-environment-variables` | `kind: reference`, checked 2026-12-14 | `VERCEL_GIT_COMMIT_AUTHOR_LOGIN` at build time and runtime. "The username attached to the author of the commit that the project was deployed by." `VERCEL_ENV` at build time and runtime. "The environment that the app is deployed and running on. The value can be either `production`, `preview`, or `development`." |
-=======
-| Vercel System Environment Variables `https://vercel.com/docs/environment-variables/system-environment-variables#vercel_git_commit_author_login` | `kind: reference`, checked 2026-12-14 | `VERCEL_GIT_COMMIT_AUTHOR_LOGIN` at build time and runtime. "The username attached to the author of the commit that the project was deployed by." |
->>>>>>> origin/main
 | Vercel Ignored Build Step `https://vercel.com/docs/project-configuration/project-settings#ignored-build-step` | `kind: reference`, checked 2026-12-14 | "If the command exits with code 1, the build continues as normal" and "If the command exits with code 0, the build is immediately aborted" |
 
 Rules:
