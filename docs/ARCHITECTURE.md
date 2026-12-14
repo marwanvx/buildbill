@@ -4,6 +4,9 @@
 
 `src/cli` coordinates the run. `index.ts` connects process I/O and selects color based on stdout and NO_COLOR.
 `main.ts` parses flags, resolves the window and team, fetches builds, creates one report and returns the exit code.
+Interactive stderr shows the selected scope and window before listing, then page and detail progress.
+A custom `--api` requires a nonblank `VERCEL_TOKEN` and bypasses saved credentials. `--demo` bypasses
+credential and team discovery and uses the sample window end for the retention check.
 
 Report assembly, analysis and model modules are pure. Analysis and the Vercel adapters depend on the model, which imports neither.
 
@@ -14,7 +17,8 @@ Report assembly, analysis and model modules are pure. Analysis and the Vercel ad
   `card.ts` selects name-free card text and lazily loads Takumi and bundled Inter to render a 1200x630 PNG.
   `redact.ts` replaces names with stable placeholders and clears deployment IDs before rendering.
 - `src/analysis/actor.ts` classifies actors. `breakdown.ts` groups and reconciles costs. `signals.ts` finds
-  waste and machine switches. `fixes.ts` derives fix suggestions from builds and switches. `attributes.ts` handles missing or empty text and `group.ts` groups values by key.
+  waste and machine switches. `fixes.ts` derives fix suggestions from builds and switches. `attributes.ts` normalizes empty attributes and formats project and branch labels.
+  `group.ts` groups values by key.
 - `src/model/build.ts` defines builds, state and target schemas, billing coverage and machine identity.
   `money.ts` prices CPU time. `window.ts` resolves Pacific dates and default bounds.
 
@@ -29,7 +33,7 @@ Report assembly, analysis and model modules are pure. Analysis and the Vercel ad
 ## Tooling and CI
 
 - `tools/oracle` fetches pinned sources and checks upstream drift. `tools/contract` checks registry coverage and fixture sources against the [oracle](ORACLE.md).
-- `tools/demo` runs `--demo`, which uses a local fetch function in `src/cli/demo.ts` and the shared fixture reader in `test/fixture-body.ts`. `pnpm demo` prints the README report and writes `docs/demo-card.png`. `test/readme.test.ts` uses the same `runDemo` function to compare stdout with the README block.
+- `tools/demo` runs `--demo`, which uses a local fetch function in `src/cli/demo.ts` and the shared fixture reader in `src/fixture-body.ts`. `pnpm demo` prints the README report and writes `docs/demo-card.png`. `test/readme.test.ts` uses the same `runDemo` function to compare stdout with the README block.
 - [CI](../.github/workflows/ci.yml) tests and packages the CLI on the [supported matrix](../CONTRIBUTING.md#ci).
 - On a `v*` tag, [release.yml](../.github/workflows/release.yml) runs `tools/release/check-tag.ts` before installation to require `v` followed by the exact package version. The read-only build job runs checks and packs the CLI. A separate job without a checkout publishes that tarball to npm with OIDC and provenance.
 
@@ -74,7 +78,7 @@ Rule: latest stable only, each for a capability we use, Node built-ins first. De
 | @takumi-rs/core | 2.23.2 (2026-12-12; optionalDependency, pinned) | share card PNG from an HTML string, loaded lazily (like @napi-rs/keyring); a load failure fails only `--card`. Measured 2026-12-14 on the i7-2600 (no AVX2, no SIGILL) and all 9 CI jobs: 9.6 MiB install, 52 KB PNG, 13 ms median render (34 ms cold); MIT OR Apache-2.0 | satori 0.65.0 + @resvg/resvg-js 2.6.2: same layout, but 35.2 MiB install, 73 ms median, MPL-2.0; resvg-js 2.6.2 is from 2024-03-26 (only an alpha since). Maintenance: takumi released 2026-12-12 |
 | Inter SemiBold subset (font file, bundled) | wght 600, 33 KB, cut from Inter's variable TTF with fonttools (Basic Latin, Latin-1, common punctuation); SIL OFL 1.1, licence text next to it in src/report/fonts/OFL.txt (shipped in dist/fonts) | the card text; the one font file, no system fonts | takumi's built-in Geist (not our choice of look), a bigger full font |
 
-With Inter and its OFL licence, `npm pack --dry-run --json` after `pnpm build` measured 37,974 bytes for the 0.1.0 tarball and 91,156 bytes unpacked (2026-12-14).
+The package ships Inter and its OFL licence in `dist/fonts` and the sample list and four detail fixtures in `dist/fixtures`.
 
 Node built-ins used instead of packages: `util.parseArgs` (flags; no commander), `util.styleText` (colors on TTY stdout when `NO_COLOR` is unset; no
 picocolors, last release 2024-10), global `fetch` + `AbortSignal.timeout` (no ofetch/undici), four workers sharing one iterator for the detail requests (no p-limit).

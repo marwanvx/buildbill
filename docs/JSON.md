@@ -1,7 +1,8 @@
 # JSON report, schema version 1
 
-Run `npx buildbill --json` to write one report to stdout. Report errors go to stderr and leave stdout empty.
+Run `npx buildbill --json` to write one report to stdout. Errors go to stderr. A `--card` failure can occur after JSON has printed.
 When stderr is a terminal, it also shows the scope, window and scan progress. `--redact` hides the team there too.
+With `--demo --json`, the report uses fixed offline data and includes a `demo` label. The retention warning only appears in live terminal reports.
 The report includes names and deployment IDs. Review it before sharing.
 
 With `--redact`, a team `scope` becomes `"team"` (a personal account stays null). Project names and IDs, branches and author logins become
@@ -16,7 +17,7 @@ Redaction assigns a branch number per project and branch pair. For example, `web
 might become `project-1/branch-1` and `project-2/branch-2`. Fixes reuse those branch numbers within each project.
 
 `coverage.withBilling + coverage.unavailable + coverage.failed` equals `coverage.total`.
-Only `withBilling` contributes to costs.
+Only `withBilling` contributes to costs. If it is zero, a zero total means there was no measured CPU data.
 
 Paths use `[]` for each array element. Only `scope` and row `key` can be null.
 Each fix includes only the config fields for its kind. CPU is measured in whole milliseconds.
@@ -89,7 +90,7 @@ Each amount is rounded half up after summing CPU, so rounded rows can differ fro
 | `fixes[].config` | object | Inputs for this suggestion |
 | `fixes[].config.preset` | string | Ignored Build Step dashboard label for `pullRequestOnly` (GitHub/GitLab only) |
 | `fixes[].config.logins` | array of strings | Bot or agent commit logins for `ignoreCommand` |
-| `fixes[].config.branches` | array of strings | Up to five preview branches per project for `deploymentEnabled`, excluding branches with production builds in the window. Only the three projects with the most CPU addressed appear. |
+| `fixes[].config.branches` | array of strings | Up to five preview branches per project for `deploymentEnabled`, excluding branches with production builds or unreadable targets in the window. Only the three projects with the most CPU addressed appear. |
 | `fixes[].config.project` | string | Project name or ID for `deploymentEnabled` and `buildMachine` |
 | `fixes[].config.machine` | string | Suggested fixed type, either the previous machine before an elastic increase or `enhanced` for fixed Turbo |
 | `fixes[].config.from` | string | `turbo` only for fixed Turbo suggestions. Totals describe historical use. Builds may take longer on enhanced. |
