@@ -56,33 +56,38 @@ const { doc, files } = parseManifest(JSON.parse(await readFile(manifestPath, "ut
 const failures: string[] = [];
 let pinned = 0;
 
-for (const f of files) {
+async function verify(f: FileEntry) {
   const path = join(cacheDir, f.cache);
   let body = pinMode && f.sha256 === "" ? undefined : await readIfExists(path);
   const cached = body !== undefined;
   try {
     body ??= await download(f.url);
   } catch (err) {
-    failures.push(`${f.cache}: download failed (${err instanceof Error ? err.message : err})`);
-    continue;
+    return `${f.cache}: download failed (${err instanceof Error ? err.message : err})`;
   }
   const actual = sha256(body);
   if (f.sha256 === "" && pinMode) {
     f.sha256 = actual;
     pinned++;
   } else if (f.sha256 === "") {
-    failures.push(`${f.cache}: manifest has no sha256 (run with --pin to record one)`);
-    continue;
+    return `${f.cache}: manifest has no sha256 (run with --pin to record one)`;
   } else if (actual !== f.sha256) {
-    failures.push(
+    return (
       `${f.cache}: ${cached ? "cached file differs from" : "download differs from"} manifest sha256 ` +
-        `(expected ${f.sha256}, got ${actual}); delete it only if the pin was changed on purpose`,
+      `(expected ${f.sha256}, got ${actual}); delete it only if the pin was changed on purpose`
     );
-    continue;
   }
   if (!cached) {
     await mkdir(dirname(path), { recursive: true });
     await writeFile(path, body);
+  }
+}
+
+const batchSize = 6;
+for (let i = 0; i < files.length; i += batchSize) {
+  const results = await Promise.all(files.slice(i, i + batchSize).map(verify));
+  for (const failure of results) {
+    if (failure) failures.push(failure);
   }
 }
 

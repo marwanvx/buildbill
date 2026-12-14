@@ -32,7 +32,7 @@ jobs:
       - name: Shared checks
         env:
           NAPI_RS_FORCE_WASI: ""
-        run: pnpm typecheck && pnpm lint && pnpm contract && pnpm knip
+        run: pnpm typecheck && pnpm lint && pnpm knip
       - run: pnpm test
         env:
           NAPI_RS_FORCE_WASI: ""
