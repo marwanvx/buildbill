@@ -33,7 +33,7 @@ Ubuntu and Windows on Node 22, 24 and 26 plus macOS on Node 24. Fix macOS failur
 
 Each combination verifies the pinned oracle files even on cache hits, runs tests, builds with publint,
 and installs and smoke-tests the packed CLI. Ubuntu Node 24 seeds the oracle cache and runs typecheck,
-lint, contract, knip and outdated once. Keep these steps in sync with `pnpm ci:all`.
+lint, contract and knip once. Keep these steps in sync with `pnpm ci:all`.
 
 PRs changing only root `*.md` files or files under `openspec/`, `.claude/` or `.agents/` report all four
 required checks on Linux and skip the work inside them. Changes under `docs/` run the PR matrix because tests read those files.
