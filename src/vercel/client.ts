@@ -26,6 +26,7 @@ export class VercelApiError extends Error {
   readonly method: string;
   readonly path: string;
   readonly status: number | undefined;
+  finalStatus: number | undefined;
 
   constructor(kind: VercelErrorKind, method: string, path: string, status?: number) {
     const bare = path.split("?")[0] ?? path;
@@ -35,6 +36,7 @@ export class VercelApiError extends Error {
     this.method = method;
     this.path = bare;
     this.status = status;
+    this.finalStatus = status;
   }
 }
 
@@ -144,7 +146,11 @@ export function createClient(opts: ClientOptions) {
         }
       }
       errors.push(out.error);
-      if (n >= retries) throw mainError(errors);
+      if (n >= retries) {
+        const error = mainError(errors);
+        error.finalStatus = out.error.status;
+        throw error;
+      }
       // CLI order: Retry-After plus skew first, then async-retry's own backoff.
       if (out.waitMs !== undefined) await sleep(out.waitMs + SKEW_MS * random());
       await sleep(MIN_TIMEOUT_MS * FACTOR ** n);

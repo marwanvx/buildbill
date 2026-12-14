@@ -8,7 +8,7 @@ and states how many had billing data.
 ## Requirements
 
 ### Requirement: Billing window
-The CLI SHALL accept `--since` and `--until` as Pacific Time dates (America/Los_Angeles, YYYY-MM-DD, both days inclusive)
+The CLI SHALL accept `--since` and `--until` as dates on or after 2000-01-01 in Pacific Time (America/Los_Angeles, YYYY-MM-DD, both days inclusive)
 and print the window it used. It SHALL use local midnight through the millisecond before the next local midnight,
 defaulting the end to now and the start to midnight 29 calendar dates before the end date.
 
@@ -17,7 +17,7 @@ defaulting the end to now and the start to midnight 29 calendar dates before the
 - **THEN** the deployment list request asks for deployments created from Pacific midnight 29 dates before today through now, and the output names that window
 
 #### Scenario: Invalid window
-- **WHEN** `--since` is not a YYYY-MM-DD date, or is later than `--until`
+- **WHEN** either date is malformed or before 2000-01-01, or `--since` is later than `--until`
 - **THEN** the CLI exits 2 with a usage message and makes no request
 
 #### Scenario: Daylight saving changes

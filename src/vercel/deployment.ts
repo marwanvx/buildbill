@@ -64,7 +64,7 @@ export async function fetchBuilds(opts: {
           } catch (err) {
             if (!(err instanceof VercelApiError) || (err.kind === "http" && err.status === 401))
               throw err;
-            consecutive429s = err.status === 429 ? consecutive429s + 1 : 0;
+            consecutive429s = err.finalStatus === 429 ? consecutive429s + 1 : 0;
             if (consecutive429s >= 3) rateLimited = true;
           }
         }
