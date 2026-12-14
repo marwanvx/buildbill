@@ -72,7 +72,15 @@ describe("Three pages", () => {
     ]);
   });
 
-  test("an absent pagination object ends the list like a null next", async () => {
+  test("rejects a full page without pagination", async () => {
+    const deployments = Array.from({ length: 100 }, (_, i) =>
+      fixtureDeployment(`dpl_${i}`, UNTIL - i),
+    );
+    api.use(serve({ [FIRST_UNTIL]: { deployments } }));
+    await expect(list()).rejects.toBeInstanceOf(DeploymentListError);
+  });
+
+  test("a short page without pagination ends the list like a null next", async () => {
     api.use(serve({ [FIRST_UNTIL]: { deployments: [] } }));
     expect(await list()).toEqual({ deployments: [], unreadable: 0 });
     expect(api.seen()).toHaveLength(1);
