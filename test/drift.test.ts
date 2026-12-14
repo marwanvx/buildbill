@@ -16,10 +16,16 @@ const dir = new URL("./fixtures/inspect/", import.meta.url);
 const STRING_LEAVES = new Set([
   "resourceConfig.buildMachine.purchaseType",
   "resourceConfig.buildMachine.machineSelectionType",
+  "readyState",
 ]);
 const leaves = FIELDS.map((f) => f.path).filter(
   (p) => !FIELDS.some((f) => f.path.startsWith(`${p}.`)),
 );
+// The registered list-item leaves (target is a string or null, the others strings); uid and createdAt have their own tests.
+const LIST_LEAVES = leaves
+  .filter((p) => p.startsWith("deployments."))
+  .map((p) => p.slice("deployments.".length))
+  .filter((p) => p !== "uid" && p !== "createdAt");
 
 function at(value: unknown, path: readonly string[]): unknown {
   let current = value;
@@ -133,6 +139,38 @@ describe.each(
           );
         } catch (err) {
           expect(err).toBeInstanceOf(DeploymentListError);
+        }
+      }),
+      { numRuns: 300 },
+    );
+  });
+
+  test("registered attribution leaves are the intact string (or null target) or unavailable, never wrong-typed", async () => {
+    await fc.assert(
+      fc.asyncProperty(fc.array(op, { maxLength: 8 }), async (ops) => {
+        const { copy } = drift(body, ops);
+        const client: Client = { request: async () => copy };
+        const list = await listDeployments({
+          client,
+          sinceMs: 0,
+          untilMs: 1e15,
+          sleep: async () => {},
+        }).catch((err: unknown) => {
+          expect(err).toBeInstanceOf(DeploymentListError);
+        });
+        const raws = isRecord(copy) && Array.isArray(copy.deployments) ? copy.deployments : [];
+        for (const d of list?.deployments ?? []) {
+          const matches = raws.filter(
+            (r) => at(r, ["uid"]) === d.uid && at(r, ["createdAt"]) === d.createdAt,
+          );
+          const same = matches.some((r) =>
+            LIST_LEAVES.every((p) => {
+              const x = at(r, p.split("."));
+              const want = typeof x === "string" || (p === "target" && x === null) ? x : undefined;
+              return at(d, p.split(".")) === want;
+            }),
+          );
+          expect(same).toBe(true);
         }
       }),
       { numRuns: 300 },

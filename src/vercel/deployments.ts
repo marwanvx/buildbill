@@ -1,18 +1,42 @@
 import { z } from "zod";
+import type { Attribution } from "../model/build.ts";
 import type { Client } from "./client.ts";
 import { num, str } from "./lenient.ts";
 
 // An item that is not an object, or lacks a readable uid or createdAt, or has a uid outside UID, is counted as unreadable, not fatal; a page that
-// fails this schema fails the run (a partial list undercounts). Nested in one schema so `pnpm contract` sees the paths.
+// fails this schema fails the run (a partial list undercounts). A wrong-typed attribution field is just unavailable (undefined): the item
+// is still counted. Nested in one schema so `pnpm contract` sees the paths.
 const page = z.looseObject({
-  deployments: z.array(z.looseObject({ uid: str, createdAt: num }).catch({})),
+  deployments: z.array(
+    z
+      .looseObject({
+        uid: str,
+        createdAt: num,
+        name: str,
+        projectId: str,
+        target: z.string().nullable().optional().catch(undefined),
+        source: str,
+        creator: z
+          .looseObject({ type: str, username: str, githubLogin: str })
+          .optional()
+          .catch(undefined),
+        attribution: z
+          .looseObject({
+            gitUser: z.looseObject({ login: str, type: str }).optional().catch(undefined),
+          })
+          .optional()
+          .catch(undefined),
+        gitSource: z.looseObject({ type: str, ref: str }).optional().catch(undefined),
+      })
+      .catch({}),
+  ),
   pagination: z.looseObject({ next: z.number().nullable().optional() }).optional(),
 });
 
 // A uid ends up in a request path: "..", "a/b" or "a?b" must not be able to reach another endpoint.
 const UID = /^[A-Za-z0-9_-]+$/;
 
-type ListedDeployment = { uid: string; createdAt: number };
+export type ListedDeployment = { uid: string; createdAt: number } & Attribution;
 export type DeploymentList = { deployments: ListedDeployment[]; unreadable: number };
 
 export class DeploymentListError extends Error {
@@ -42,11 +66,25 @@ export async function listDeployments(opts: {
     );
     if (!body.success) throw new DeploymentListError();
     let oldest = Number.POSITIVE_INFINITY;
-    for (const { uid, createdAt } of body.data.deployments) {
+    for (const item of body.data.deployments) {
+      const { uid, createdAt, name, projectId, target, source, creator, attribution, gitSource } =
+        item;
       if (uid === undefined || createdAt === undefined || !UID.test(uid)) unreadable++;
       else {
         oldest = Math.min(oldest, createdAt);
-        if (createdAt >= sinceMs && createdAt <= untilMs) deployments.push({ uid, createdAt });
+        // Listed fields are picked by name, so `meta` and other unregistered keys never travel with a build.
+        if (createdAt >= sinceMs && createdAt <= untilMs)
+          deployments.push({
+            uid,
+            createdAt,
+            name,
+            projectId,
+            target,
+            source,
+            creator,
+            attribution,
+            gitSource,
+          });
       }
     }
     const next = body.data.pagination?.next;

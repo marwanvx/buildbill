@@ -38,6 +38,10 @@ const cases = [
   { name: "seconds-no-billing", expected: "unavailable" },
   { name: "partial-duration", expected: "unavailable" },
   { name: "running-no-cores", expected: "unavailable" },
+  { name: "git-github-production", expected: 720_000 },
+  { name: "cursor-origin-preview", expected: 480_000 },
+  { name: "v0-web-no-billing", expected: "unavailable" },
+  { name: "cli-staging-minimal", expected: "unavailable" },
 ];
 
 test("every fixture file is covered by a case", () => {
