@@ -1,9 +1,11 @@
 # buildbill maintainer workflow (owner's machine and agents)
 
 ## Who builds (owner's limits; rewrite when the owner changes the plan)
-- Codex builds: `codex exec -m gpt-6.3-astra -c model_reasoning_effort="medium"` (exact id in "Codex" below). Claude
-  (Opus) plans, briefs, checks and merges, and saves its own limit: no hands-on work an agent can do. When Codex hits
-  its limit, Claude continues with Sonnet subagents.
+- Codex builds every task, including installs, benchmarks and CI watching. Claude (Opus) plans, briefs, checks and
+  merges, and saves its own limit: no hands-on work an agent can do.
+- Which agent: run `~/.local/bin/agent-usage` before each launch and obey it, never assume. `codex: AVAILABLE` means
+  Codex builds. Sonnet subagents only when it reports Codex at its 5-hour or weekly limit. `has_credits:false` is
+  normal (no paid top-up), not a limit.
 
 ## Work loop
 - Next work: roadmap.md and `openspec list`. Per task: brief one fresh agent, check, PR with auto-merge
@@ -34,9 +36,10 @@
 - Model: GPT-6.3 Astra, effort medium. Id: `gpt-6.3-astra` (probe OK on codex-cli 0.177.4, 2026-12-13).
 - Codex reads AGENTS.md and the skills in .agents/skills automatically. Codex worktrees need the main repo's .git
   in `writable_roots` to commit.
-- Check `~/.local/bin/agent-usage` before launching; "out of credits" needs a top-up, not a wait.
-- Codex's workspace-write sandbox blocks localhost (msw-backed tests fail there) and cannot write a slot's git index even
-  with writable_roots: brief Codex to neither commit nor push; the lead commits, runs `pnpm ci:all` outside the sandbox, pushes.
+- Launch: `codex exec -m gpt-6.3-astra -c model_reasoning_effort="medium" -c approval_policy="never" -s workspace-write
+  -c sandbox_workspace_write.network_access=true -o <last.md> - < brief.md`. Without `network_access=true` the sandbox
+  has no DNS and no localhost bind (EPERM: msw tests fail); with it both work (probe 2026-12-14), so Codex runs
+  `pnpm ci:all` itself. The lead commits and pushes, then runs `pnpm ci:all` again before the PR.
 
 ## Machine rules
 - typescript-language-server (bun global) needs a TypeScript 6 next to it (`bun add -g typescript@6`): the project's
