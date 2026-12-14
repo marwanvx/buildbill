@@ -12,6 +12,7 @@ Report assembly, analysis and model modules are pure. Analysis and the Vercel ad
   and up to ten machine switches. `fixes.ts` renders fix suggestion text and JSON snippets. `text.ts` formats counts, UTC days, CPU minutes
   and dollars. `json.ts` exports the full report in the format documented in [JSON.md](JSON.md).
   `card.ts` selects name-free card text and lazily loads Takumi and bundled Inter to render a 1200x630 PNG.
+  `redact.ts` replaces names with stable placeholders and clears deployment IDs before rendering.
 - `src/analysis/actor.ts` classifies actors. `breakdown.ts` groups and reconciles costs. `signals.ts` finds
   waste and machine switches. `fixes.ts` derives fix suggestions from builds and switches. `attributes.ts` handles missing or empty text and `group.ts` groups values by key.
 - `src/model/build.ts` defines builds, state and target schemas, billing coverage and machine identity.
