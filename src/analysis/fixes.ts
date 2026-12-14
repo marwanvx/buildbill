@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { type Build, isBilled } from "../model/build.ts";
+import { type Build, isBilled, UNREADABLE_TARGET } from "../model/build.ts";
 import type { CpuMs } from "../model/money.ts";
 import { actorKind } from "./actor.ts";
 import { attributeText } from "./attributes.ts";
@@ -46,13 +46,13 @@ export function fixes(builds: readonly Build[], switches = machineSwitches(build
   const protectedBranches = new Map<string, Set<string>>();
   for (const b of builds) {
     const ref = attributeText(b.gitSource?.ref);
-    if ((b.target !== "production" && b.target !== "") || !ref) continue;
+    if ((b.target !== "production" && b.target !== UNREADABLE_TARGET) || !ref) continue;
     const projects = protectedBranches.get(ref) ?? new Set<string>();
     for (const project of projectsFor(b)) projects.add(project);
     protectedBranches.set(ref, projects);
   }
   for (const b of builds) {
-    if (!isBilled(b) || b.target === "production" || b.target === "") continue;
+    if (!isBilled(b) || b.target === "production" || b.target === UNREADABLE_TARGET) continue;
     const kind = actorKind({ attribution: b.attribution });
     const login = attributeText(b.attribution?.gitUser?.login);
     if (

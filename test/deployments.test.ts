@@ -3,10 +3,10 @@ import fc from "fast-check";
 import { HttpResponse, http, type JsonBodyType } from "msw";
 import { describe, expect, test } from "vitest";
 import { z } from "zod";
-import { breakdowns } from "../src/analysis/breakdown.ts";
-import { fixes } from "../src/analysis/fixes.ts";
-import { superseded } from "../src/analysis/signals.ts";
 import { chargeOf, coverageOf } from "../src/model/build.ts";
+import { toJson } from "../src/report/json.ts";
+import { reportOf } from "../src/report/report.ts";
+import { renderReport } from "../src/report/terminal.ts";
 import { createClient } from "../src/vercel/client.ts";
 import { fetchBuilds } from "../src/vercel/deployment.ts";
 import { DeploymentListError, listDeployments } from "../src/vercel/deployments.ts";
@@ -196,7 +196,7 @@ describe("attribution fields of a list item", () => {
     expect(deployments).toEqual([
       {
         uid: "dpl_drift",
-        target: "",
+        target: expect.any(Symbol),
         createdAt: SINCE + 1,
         attribution: { gitUser: { type: "Bot" } },
         gitSource: { type: "github" },
@@ -268,7 +268,7 @@ describe("Coverage: billing + unavailable === total", () => {
   });
 });
 
-test("unreadable targets protect branches and never count as superseded previews", async () => {
+test("unreadable targets are unavailable in terminal and JSON and protect previews", async () => {
   const project = { name: "web", gitSource: { ref: "main" } };
   api.use(
     serve({
@@ -283,9 +283,18 @@ test("unreadable targets protect branches and never count as superseded previews
   );
   const { deployments } = await list();
   const builds = deployments.map((d) => ({ ...d, charge: chargeOf(1), ready: UNTIL }));
-  expect.soft(fixes(builds)).toEqual([]);
-  expect.soft(superseded(builds).count).toBe(0);
-  expect(breakdowns(builds).breakdowns.find((b) => b.name === "target")?.rows).toContainEqual(
-    expect.objectContaining({ kind: "unavailable", builds: 1 }),
-  );
+  const report = reportOf({
+    version: "1.2.3",
+    scope: undefined,
+    window: { sinceMs: SINCE, untilMs: UNTIL },
+    unreadable: 0,
+    builds,
+  });
+  expect(report.fixes).toEqual([]);
+  expect(report.superseded.count).toBe(0);
+  expect(renderReport(report)).toMatch(/By target:\n {2}preview .*\n {2}unavailable /);
+  expect(toJson(report).breakdowns.find((b) => b.name === "target")?.rows).toMatchObject([
+    { kind: "key", key: "preview", builds: 1 },
+    { kind: "unavailable", key: null, builds: 1 },
+  ]);
 });

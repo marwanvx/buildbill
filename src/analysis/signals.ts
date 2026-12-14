@@ -1,4 +1,10 @@
-import { type BilledBuild, type Build, isBilled, type Machine } from "../model/build.ts";
+import {
+  type BilledBuild,
+  type Build,
+  isBilled,
+  type Machine,
+  UNREADABLE_TARGET,
+} from "../model/build.ts";
 import { type CpuMs, type MicroUsd, microUsd, sumCpuMs } from "../model/money.ts";
 import { attributeText } from "./attributes.ts";
 import { addToGroup } from "./group.ts";
@@ -56,7 +62,12 @@ export function superseded(builds: readonly Build[]): WasteSignal {
 
   const hit = builds.filter(isBilled).filter((a) => {
     const key = branchKey(a);
-    if (key === undefined || a.target === "production" || a.target === "" || a.ready === undefined)
+    if (
+      key === undefined ||
+      a.target === "production" ||
+      a.target === UNREADABLE_TARGET ||
+      a.ready === undefined
+    )
       return false;
     const times = created.get(key) ?? [];
     // first createdAt strictly after A's: binary search
