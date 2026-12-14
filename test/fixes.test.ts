@@ -22,7 +22,8 @@ function build(createdAt: number, overrides: Partial<Build> = {}): Build {
 const author = (login: string) => ({ attribution: { gitUser: { login } } });
 
 test("Dependabot previews", () => {
-  expect(fixes([build(1, author(bot)), build(2, author(bot))])).toEqual([
+  const suggestions = fixes([build(1, author(bot)), build(2, author(bot))]);
+  expect(suggestions).toEqual([
     {
       kind: "ignoreCommand",
       config: { logins: [bot] },
@@ -31,6 +32,10 @@ test("Dependabot previews", () => {
       microUsd: 7_000,
     },
   ]);
+  const [line] = renderFixes(suggestions);
+  expect(line).toContain("ignoreCommand");
+  expect(line).toContain("dependabot[bot]");
+  expect(line).toContain("addresses 2 builds, 2.0 CPU minutes");
 });
 
 test("Production bot build", () => {
@@ -41,12 +46,11 @@ test("Production bot build", () => {
 
 const branch = (ref: string) => ({ ...author("alice"), gitSource: { ref } });
 test("Two feature branches", () => {
-  expect(
-    fixes([
-      build(1, branch("feat-b")),
-      build(2, { ...branch("feat-a"), charge: chargeOf(180_000) }),
-    ]),
-  ).toEqual([
+  const suggestions = fixes([
+    build(1, branch("feat-b")),
+    build(2, { ...branch("feat-a"), charge: chargeOf(180_000) }),
+  ]);
+  expect(suggestions).toEqual([
     {
       kind: "deploymentEnabled",
       config: { branches: ["feat-a", "feat-b"] },
@@ -55,6 +59,9 @@ test("Two feature branches", () => {
       microUsd: 14_000,
     },
   ]);
+  const [line] = renderFixes(suggestions);
+  expect(line).toContain('{"git":{"deploymentEnabled":{"feat-a":false,"feat-b":false}}}');
+  expect(line).toContain("addresses 2 builds, 4.0 CPU minutes");
 });
 
 test("top five aggregate remaining previews after bots and agents, with no unavailable branches", () => {
@@ -90,15 +97,14 @@ test("top five aggregate remaining previews after bots and agents, with no unava
 const standard = { purchaseType: "standard", cores: 4 };
 const enhanced = { purchaseType: "enhanced", cores: 12, machineSelectionType: "elastic" };
 test("Elastic move to enhanced", () => {
-  expect(
-    fixes([
-      build(3, { machine: enhanced, charge: chargeOf(720_000), target: "production" }),
-      build(1, { machine: standard }),
-      build(2, { machine: enhanced, charge: chargeOf(720_000) }),
-      build(4, { machine: enhanced, projectId: "other" }),
-      build(5, { machine: enhanced, charge: chargeOf(undefined) }),
-    ]),
-  ).toEqual([
+  const suggestions = fixes([
+    build(3, { machine: enhanced, charge: chargeOf(720_000), target: "production" }),
+    build(1, { machine: standard }),
+    build(2, { machine: enhanced, charge: chargeOf(720_000) }),
+    build(4, { machine: enhanced, projectId: "other" }),
+    build(5, { machine: enhanced, charge: chargeOf(undefined) }),
+  ]);
+  expect(suggestions).toEqual([
     {
       kind: "buildMachine",
       config: { project: "web", machine: "standard" },
@@ -107,6 +113,10 @@ test("Elastic move to enhanced", () => {
       microUsd: 84_000,
     },
   ]);
+  const [line] = renderFixes(suggestions);
+  expect(line).toContain('Project "web"');
+  expect(line).toContain('"buildMachineSelection":"fixed","buildMachineType":"standard"');
+  expect(line).toContain("addresses 2 builds, 24.0 CPU minutes");
 });
 
 test("Move chosen by the team", () => {

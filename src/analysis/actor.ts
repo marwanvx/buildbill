@@ -1,7 +1,7 @@
 import type { Attribution } from "../model/build.ts";
 import { attributeText } from "./attributes.ts";
 
-type ActorKind = "coding agent" | "bot" | "human" | "unknown";
+export type ActorKind = "coding agent" | "bot" | "human" | "unknown";
 
 type CodingAgentLogin = { readonly login: string; readonly source: string };
 

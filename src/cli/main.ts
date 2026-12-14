@@ -1,4 +1,5 @@
 import { writeFile } from "node:fs/promises";
+import { constants } from "node:os";
 import { parseArgs } from "node:util";
 import { ReconciliationError } from "../analysis/breakdown.ts";
 import { resolveWindow } from "../model/window.ts";
@@ -53,6 +54,23 @@ Options:
 
 The token comes from VERCEL_TOKEN or from \`vercel login\`. It is never accepted as a flag.
 `;
+
+// Only emit known codes, never a renderer-supplied message, path or arbitrary code.
+function cardCause(err: unknown): string {
+  if (!(err instanceof Error)) return "unknown";
+  if ("code" in err && typeof err.code === "string") {
+    const { code } = err;
+    if (
+      Object.hasOwn(constants.errno, code) ||
+      code === "ERR_MODULE_NOT_FOUND" ||
+      code === "MODULE_NOT_FOUND"
+    )
+      return code;
+  }
+  if (err instanceof TypeError) return "TypeError";
+  if (err instanceof RangeError) return "RangeError";
+  return "Error";
+}
 
 function describe(err: VercelApiError): string {
   const { kind, status } = err;
@@ -202,14 +220,13 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
         : renderReport(report, deps.color),
     );
     if (values.card !== undefined) {
-      let step = "render";
+      let step: "render" | "write" = "render";
       try {
         const png = await renderCard(report);
         step = "write";
         await writeFile(values.card, png);
       } catch (err) {
-        const cause = err instanceof Error ? err.constructor.name : "unknown";
-        deps.stderr(`buildbill: --card ${step} failed (${cause})\n`);
+        deps.stderr(`buildbill: --card ${step} failed (${cardCause(err)})\n`);
         return 1;
       }
     }

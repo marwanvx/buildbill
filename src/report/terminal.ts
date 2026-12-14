@@ -1,28 +1,31 @@
 import { styleText } from "node:util";
-import type { Breakdowns, Row } from "../analysis/breakdown.ts";
+import { type BuildTotal, type Row, totalRows } from "../analysis/breakdown.ts";
 import type { MachineSwitch, WasteSignal } from "../analysis/signals.ts";
 import { machineLabel } from "../model/build.ts";
-import { microUsd, sumCpuMs } from "../model/money.ts";
 import { renderFixes } from "./fixes.ts";
 import type { Report } from "./report.ts";
-import { count, formatBuilds, formatCost, formatInteger, utcDay } from "./text.ts";
+import {
+  count,
+  formatBuilds,
+  formatCost,
+  formatCoverage,
+  formatInteger,
+  formatWindow,
+  utcDay,
+} from "./text.ts";
 
 const TOP_ROWS = 5;
 const MAX_SWITCHES = 10;
 // branch and author names come from the API: control characters (terminal escapes) never reach the screen
 const clean = (s: string) => s.replace(/\p{Cc}/gu, "?");
 
-function table(rows: readonly Row[], total: Breakdowns["total"]): string[] {
-  const lines: { label: string; r: Breakdowns["total"] }[] = rows
+function table(rows: readonly Row[], total: BuildTotal): string[] {
+  const lines: { label: string; r: BuildTotal }[] = rows
     .slice(0, TOP_ROWS)
     .map((r) => ({ label: clean(r.label), r }));
   if (rows.length > TOP_ROWS) {
     const rest = rows.slice(TOP_ROWS);
-    const cpuMs = sumCpuMs(rest.map((r) => r.cpuMs));
-    lines.push({
-      label: `${rest.length} more`,
-      r: { builds: rest.reduce((n, r) => n + r.builds, 0), cpuMs, microUsd: microUsd(cpuMs) },
-    });
+    lines.push({ label: `${rest.length} more`, r: totalRows(rest) });
   }
   lines.push({ label: "Total", r: total });
   const width = Math.max(...lines.map((l) => l.label.length));
@@ -43,8 +46,7 @@ export function renderReport(report: Report, color = false): string {
   const { total, breakdowns, coverage, window, price } = report;
   const scope =
     report.scope === undefined ? "your personal account" : `team ${clean(report.scope)}`;
-  const days = `${utcDay(window.sinceMs)} to ${utcDay(window.untilMs)} (UTC)`;
-  const header = `buildbill ${report.version} (beta): ${scope}, ${days}\n`;
+  const header = `buildbill ${report.version} (beta): ${scope}, ${formatWindow(window)}\n`;
   const unreadable =
     coverage.unreadable > 0
       ? `, ${count(coverage.unreadable, "list entry", "list entries")} unreadable`
@@ -59,9 +61,7 @@ export function renderReport(report: Report, color = false): string {
   const heading = (text: string) =>
     color ? styleText("cyan", text, { validateStream: false }) : text;
   return `${prefix}${[
-    heading(
-      `Total: ${formatCost(total)} (estimate), ${formatInteger(total.builds)} of ${formatBuilds(coverage.total)} had billing data.`,
-    ),
+    heading(`Total: ${formatCost(total)} (estimate), ${formatCoverage(coverage)}.`),
     "",
     heading("Fixes:"),
     ...renderFixes(report.fixes),
