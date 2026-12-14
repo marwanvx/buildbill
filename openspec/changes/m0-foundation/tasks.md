@@ -5,7 +5,7 @@
 - [x] 1.2 Add Vitest, Biome, knip with configs; `pnpm ci:all` = tsc --noEmit, biome ci, vitest run, knip, (pnpm contract: added by 2.2), tsdown build with publint at error level (attw off: bin-only, "Package has no types"), `pnpm outdated`; verify it passes and that each step fails on a planted error (log the failures in the PR).
 - [x] 1.3 GitHub Actions ci.yml: matrix ubuntu/macos/windows x Node 22/24/26, pinned action SHAs, pnpm cache; Dependabot weekly for npm and actions; verify a green run link.
 - [x] 1.4 Fill docs/ARCHITECTURE.md Dependencies rows from the installed lockfile; verify each version equals npm latest.
-- [ ] 1.5 Refactor check; verify `pnpm ci:all`.
+- [x] 1.5 Refactor check; verify `pnpm ci:all`.
 
 ## 2. Oracle and contract
 - [ ] 2.1 tools/oracle/manifest.json with the docs/ORACLE.md sources (vercel/vercel commit, file paths for inspect, auth file location, team scope, list pagination; OpenAPI snapshot sha256); `pnpm oracle:fetch`; verify a changed byte fails.
