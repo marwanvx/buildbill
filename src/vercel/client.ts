@@ -3,16 +3,18 @@ const DEFAULT_BASE_URL = "https://api.vercel.com";
 
 export type Fetch = typeof fetch;
 
+// A team is named by its id or by its slug, never both (both are documented query parameters of every endpoint we read).
+export type TeamScope = { teamId: string } | { slug: string };
+
 export type ClientOptions = {
   token: string;
   baseUrl?: string;
-  teamId?: string;
   fetch?: Fetch;
   sleep?: (ms: number) => Promise<void>;
   random?: () => number;
   timeoutMs?: number;
   retries?: number;
-};
+} & ({ teamId?: string; slug?: never } | { slug?: string; teamId?: never });
 
 export type VercelErrorKind = "http" | "timeout" | "network" | "invalid-json" | "method" | "path";
 
@@ -124,8 +126,9 @@ export function createClient(opts: ClientOptions) {
     // A path like "https://evil" or "//evil" would send the token to another host.
     if (!/^\/(?!\/)/.test(path)) throw new VercelApiError("path", method, "(invalid)");
     const url = new URL(path, baseUrl);
-    if (opts.teamId !== undefined && !url.searchParams.has("teamId")) {
-      url.searchParams.set("teamId", opts.teamId);
+    if (!url.searchParams.has("teamId") && !url.searchParams.has("slug")) {
+      if (opts.teamId !== undefined) url.searchParams.set("teamId", opts.teamId);
+      else if (opts.slug !== undefined) url.searchParams.set("slug", opts.slug);
     }
     const errors: VercelApiError[] = [];
     for (let n = 0; ; n++) {

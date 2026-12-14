@@ -1,8 +1,8 @@
 import { parseArgs } from "node:util";
-import { type AuthDeps, discoverToken } from "../vercel/auth.ts";
-import { type ClientOptions, createClient, VercelApiError } from "../vercel/client.ts";
+import { type AuthDeps, discoverToken, savedTeamId } from "../vercel/auth.ts";
+import { createClient, type TeamScope, VercelApiError } from "../vercel/client.ts";
 import { DeploymentListError, listDeployments } from "../vercel/deployments.ts";
-import { fetchUsername } from "../vercel/user.ts";
+import { fetchUser } from "../vercel/user.ts";
 import { resolveWindow, utcDay } from "./window.ts";
 
 export interface CliDeps {
@@ -11,7 +11,7 @@ export interface CliDeps {
   stderr(text: string): void;
   auth: AuthDeps;
   /** test seams of the HTTP client: no real sleeping or waiting */
-  client?: Pick<ClientOptions, "sleep" | "timeoutMs" | "retries">;
+  client?: { sleep?: (ms: number) => Promise<void>; timeoutMs?: number; retries?: number };
   /** milliseconds since the epoch; tests fix the default window */
   now?: () => number;
 }
@@ -23,6 +23,7 @@ Shows where a Vercel team's Build CPU bill went (beta: this version only counts 
 Options:
   --since <date>  First UTC day of the billing window, YYYY-MM-DD (default: 30 days before now)
   --until <date>  Last UTC day of the billing window, inclusive, YYYY-MM-DD (default: now)
+  --team <value>  Team id (team_...) or slug (default: the team vercel switch saved, else your default team, else your personal account)
   --api <url>     Vercel API base URL, for testing against a mock
   --version       Print the version
   --help          Print this help
@@ -57,6 +58,13 @@ function describe(err: VercelApiError): string {
   }
 }
 
+// Vercel CLI client.ts _fetch: an id starting with team_ is a teamId; anything else we send as a slug (documented on every endpoint).
+const flagScope = (value: string): TeamScope =>
+  value.startsWith("team_") ? { teamId: value } : { slug: value };
+const teamName = (team: TeamScope) => ("teamId" in team ? team.teamId : team.slug);
+const savedScope = (id: string | undefined): TeamScope | undefined =>
+  id === undefined ? undefined : { teamId: id };
+
 function parseFlags(argv: readonly string[]) {
   try {
     return parseArgs({
@@ -67,6 +75,7 @@ function parseFlags(argv: readonly string[]) {
         api: { type: "string" },
         since: { type: "string" },
         until: { type: "string" },
+        team: { type: "string" },
         // declared only to refuse it with a clear message
         token: { type: "string" },
       },
@@ -106,6 +115,11 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
     return 2;
   }
 
+  if (values.team === "") {
+    deps.stderr(`buildbill: --team needs a team id (team_...) or slug\n\n${USAGE}`);
+    return 2;
+  }
+
   const window = resolveWindow(
     { since: values.since, until: values.until },
     (deps.now ?? Date.now)(),
@@ -127,28 +141,46 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
     return 2;
   }
 
-  const client = createClient({
+  const base = {
     token: found.token,
     ...(values.api === undefined ? {} : { baseUrl: values.api }),
     ...deps.client,
-  });
+  };
+  // Vercel CLI get-scope.ts order: the flag, the saved team, the northstar default team, else the personal account.
+  let team: TeamScope | undefined =
+    values.team === undefined ? savedScope(savedTeamId(deps.auth)) : flagScope(values.team);
   try {
-    // The team scope of task 2.3 comes from this call (user.defaultTeamId).
-    await fetchUsername(client);
+    // /v2/user is sent without a team, as in the CLI.
+    if (team === undefined) {
+      const { defaultTeamId } = await fetchUser(createClient(base));
+      if (defaultTeamId !== undefined) team = { teamId: defaultTeamId };
+    }
+    const scope = team === undefined ? "your personal account" : `team ${teamName(team)}`;
     const list = await listDeployments({
-      client,
+      client: createClient({ ...base, ...team }),
       sinceMs: window.sinceMs,
       untilMs: window.untilMs,
       sleep: deps.client?.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms))),
     });
     deps.stdout(
-      `buildbill ${deps.version} (beta): ${list.deployments.length} deployments from ${utcDay(window.sinceMs)} to ${utcDay(window.untilMs)} (UTC).\n`,
+      `buildbill ${deps.version} (beta): ${list.deployments.length} deployments for ${scope} from ${utcDay(window.sinceMs)} to ${utcDay(window.untilMs)} (UTC).\n`,
     );
     return 0;
   } catch (err) {
     if (err instanceof DeploymentListError) {
       deps.stderr(
         "buildbill: Vercel's deployment list had an unexpected shape; try again later.\n",
+      );
+      return 1;
+    }
+    if (
+      team !== undefined &&
+      err instanceof VercelApiError &&
+      err.kind === "http" &&
+      (err.status === 403 || err.status === 404)
+    ) {
+      deps.stderr(
+        `buildbill: ${values.team === undefined ? `team ${teamName(team)}` : "the team given with --team"} is not accessible (HTTP ${err.status}). Check the team and that your token can read it.\n`,
       );
       return 1;
     }

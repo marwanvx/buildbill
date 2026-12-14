@@ -39,6 +39,7 @@ test("--version and --help exit 0 without a token", async () => {
     Options:
       --since <date>  First UTC day of the billing window, YYYY-MM-DD (default: 30 days before now)
       --until <date>  Last UTC day of the billing window, inclusive, YYYY-MM-DD (default: now)
+      --team <value>  Team id (team_...) or slug (default: the team vercel switch saved, else your default team, else your personal account)
       --api <url>     Vercel API base URL, for testing against a mock
       --version       Print the version
       --help          Print this help
@@ -78,7 +79,7 @@ describe("with a token", () => {
     );
     expect(r).toMatchObject({ code: 0, stderr: "" });
     expect(r.stdout).toMatchInlineSnapshot(`
-      "buildbill 1.2.3 (beta): 0 deployments from 2020-03-02 to 2020-04-01 (UTC).
+      "buildbill 1.2.3 (beta): 0 deployments for your personal account from 2020-03-02 to 2020-04-01 (UTC).
       "
     `);
     expect(api.seen()).toEqual([
@@ -104,6 +105,92 @@ describe("with a token", () => {
   });
 });
 
+describe("team scope", () => {
+  const list = (s: ReturnType<typeof api.seen>) =>
+    s.filter((r) => r.url.includes("/v7/deployments"));
+  const query = (url: string) => Object.fromEntries(new URL(url).searchParams);
+
+  test("--team with a slug sends slug and no teamId, and skips /v2/user", async () => {
+    api.use(listEmpty);
+    const r = await run(["--api", API, "--team", "acme"], machine({ VERCEL_TOKEN: "t" }).auth);
+    expect(r).toMatchObject({ code: 0, stderr: "" });
+    expect(r.stdout).toContain("0 deployments for team acme from");
+    expect(api.seen().map((s) => new URL(s.url).pathname)).toEqual(["/v7/deployments"]);
+    expect(query(api.seen()[0]?.url ?? "")).toMatchObject({ slug: "acme" });
+    expect(api.seen()[0]?.url).not.toContain("teamId");
+  });
+
+  test("--team team_... sends teamId and no slug, and wins over the saved team", async () => {
+    api.use(listEmpty);
+    const m = machine({ VERCEL_TOKEN: "t" });
+    m.writeConfigJson({ currentTeam: "team_saved" });
+    const r = await run(["--api", API, "--team", "team_flag"], m.auth);
+    expect(r.stdout).toContain("for team team_flag from");
+    expect(query(api.seen()[0]?.url ?? "")).toMatchObject({ teamId: "team_flag" });
+    expect(api.seen()[0]?.url).not.toContain("slug");
+  });
+
+  test("Saved team: currentTeam of the Vercel CLI config.json is the teamId of every list request, /v2/user is sent without it", async () => {
+    api.use(listEmpty);
+    const m = machine({ VERCEL_TOKEN: "t" });
+    m.writeConfigJson({ currentTeam: "team_saved" });
+    const r = await run(["--api", API], m.auth);
+    expect(r.stdout).toContain("for team team_saved from");
+    expect(list(api.seen()).map((s) => query(s.url).teamId)).toEqual(["team_saved"]);
+  });
+
+  test("with neither, user.defaultTeamId from /v2/user (sent without a team) scopes the list", async () => {
+    api.use(
+      http.get(`${API}/v2/user`, () =>
+        HttpResponse.json({ user: { username: "jdoe", defaultTeamId: "team_default" } }),
+      ),
+      listEmpty,
+    );
+    const r = await run(["--api", API], machine({ VERCEL_TOKEN: "t" }).auth);
+    expect(r.stdout).toContain("for team team_default from");
+    const [user, ...rest] = api.seen();
+    expect(user?.url).toBe(`${API}/v2/user`);
+    expect(rest.map((s) => query(s.url).teamId)).toEqual(["team_default"]);
+  });
+
+  test("a null defaultTeamId and no saved team is the personal account: no team parameter", async () => {
+    api.use(whoamiOk, listEmpty);
+    const r = await run(["--api", API], machine({ VERCEL_TOKEN: "t" }).auth);
+    expect(r.stdout).toContain("for your personal account from");
+    for (const s of api.seen()) expect(new URL(s.url).search).not.toMatch(/teamId|slug/);
+  });
+
+  test("a config.json without a usable currentTeam falls through to the user call", async () => {
+    api.use(whoamiOk, listEmpty);
+    const m = machine({ VERCEL_TOKEN: "t" });
+    m.writeConfigJson({ currentTeam: 5 });
+    const r = await run(["--api", API], m.auth);
+    expect(r.stdout).toContain("your personal account");
+  });
+
+  test.each([403, 404])(
+    "Team not accessible: HTTP %i gives the status and never echoes --team (it could be a pasted token)",
+    async (status) => {
+      api.use(http.get(`${API}/v7/deployments`, () => new HttpResponse(null, { status })));
+      const r = await run(
+        ["--api", API, "--team", "acme"],
+        machine({ VERCEL_TOKEN: "secret-tok" }).auth,
+      );
+      expect(r).toMatchObject({ code: 1, stdout: "" });
+      expect(r.stderr).toContain("the team given with --team");
+      expect(r.stderr).not.toContain("acme");
+      expect(r.stderr).toContain(`HTTP ${status}`);
+      expect(r.stderr).not.toContain("secret-tok");
+    },
+  );
+
+  test("an empty --team exits 2 and makes no request", async () => {
+    const r = await run(["--api", API, "--team", ""], machine({ VERCEL_TOKEN: "t" }).auth);
+    expect(r).toMatchObject({ code: 2, stdout: "" });
+    expect(api.seen()).toEqual([]);
+  });
+});
+
 describe("billing window", () => {
   test("--since and --until are UTC days, both inclusive, and filter by createdAt", async () => {
     // before-window holds a deployment on 2020-03-20 and one in February 2020, which is not counted
@@ -114,7 +201,7 @@ describe("billing window", () => {
     );
     expect(r).toMatchObject({ code: 0, stderr: "" });
     expect(r.stdout).toBe(
-      "buildbill 1.2.3 (beta): 1 deployments from 2020-03-20 to 2020-03-20 (UTC).\n",
+      "buildbill 1.2.3 (beta): 1 deployments for your personal account from 2020-03-20 to 2020-03-20 (UTC).\n",
     );
     expect(api.seen().map((s) => s.url)).toEqual([
       `${API}/v2/user`,

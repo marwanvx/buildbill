@@ -91,6 +91,18 @@ const cases: Case[] = [
     handler: get(() => HttpResponse.json({ user: 5 })),
     code: 0,
   },
+  {
+    name: "--team slug with a 403 on the list",
+    argv: ["--api", API, "--team", "acme"],
+    handler: http.get(`${API}/v7/deployments`, () => new HttpResponse(null, { status: 403 })),
+    code: 1,
+  },
+  {
+    name: "--team id with a 404 on the list",
+    argv: ["--api", API, "--team", "team_x"],
+    handler: http.get(`${API}/v7/deployments`, () => new HttpResponse(null, { status: 404 })),
+    code: 1,
+  },
   { name: "unknown flag", argv: ["--bogus"], code: 2 },
   { name: "unknown flag carrying the token", argv: [`--bogus=${CANARY}`], code: 2 },
   { name: "positional argument carrying the token", argv: [CANARY], code: 2 },
