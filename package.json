@@ -17,6 +17,7 @@
   "scripts": {
     "build": "tsdown",
     "dev": "node src/cli/index.ts",
+    "oracle:fetch": "node tools/oracle/fetch.ts",
     "typecheck": "tsc --noEmit -p .",
     "lint": "biome ci .",
     "test": "vitest run",

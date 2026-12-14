@@ -8,12 +8,15 @@ billing comes from one of these pinned sources. `tools/oracle/manifest.json` hol
 |---|---|---|
 | Vercel CLI `packages/cli/src/commands/inspect/index.ts` | vercel/vercel@155eacfa16840e68ae54bc50ee72fc8e16733857 | billing fields: `duration.timeToReady`, `duration.timeToContainerExit`, `duration.timeForBilling`, `duration.cpuTimeForBilling`, `resourceConfig.buildMachine.{purchaseType,machineSelectionType,cores}`; "unavailable" when missing |
 | Vercel CLI `packages/cli/test/unit/commands/inspect/index.test.ts` | same commit | golden numbers and fixture shapes (e.g. timeForBilling 60,000 ms x 12 cores = cpuTimeForBilling 720,000 ms = 12 CPU minutes) |
-| Vercel CLI auth, team scope, `list` command sources | same commit (paths recorded by m0 task 2.1) | token file location per OS, team selection, deployment pagination |
-| Vercel OpenAPI spec `https://openapi.vercel.sh/` | snapshot sha256 in manifest (13 MB, 2026-12-13) | every other field: deployments list/detail, `meta` git fields, `resourceConfig.buildMachine.purchaseType` enum, project elastic build-machine fields |
-| Changelog "Deployments now show billable duration and CPU minutes" (2026-09-21) | URL | billable duration = build + post-build, rounded up to a whole minute; CPU minutes = billable minutes x vCPUs |
-| Vercel pricing docs (build CPU price per minute) | URL + date, recorded by m0 | the one price constant |
+| Vercel CLI auth, team scope, `list`, client sources | same commit; paths in the manifest: `packages/cli-config/src/{paths,cred-storage,types}.ts` (config dir per OS via xdg-app-paths `com.vercel.cli`, legacy `~/.now`; `auth.json`; file vs keyring storage), `packages/cli/src/util/config/{global-path,files}.ts` (`--global-config`), `packages/cli-auth/credentials-store.ts`, `packages/cli/src/util/get-scope.ts`, `packages/cli/src/util/client.ts` (`VERCEL_TOKEN`/`--token`, `teamId` query, 429 `Retry-After` retry, `fetchPaginated`), `packages/cli/src/commands/list/index.ts` + `get-pagination-opts.ts` (`/v6/deployments`, `until`/`pagination.next`), plus their tests | token file location per OS, team selection, deployment pagination, rate-limit retry |
+| Vercel OpenAPI spec `vercel-spec.json` | vercel/sdk@e24ac49da8debe3cbd2b9f972b9ce53a77ebed4b (committed 2026-12-11), sha256 in manifest | every other field: deployments list/detail, `meta` git fields, `resourceConfig.buildMachine.purchaseType` enum, project elastic build-machine fields. It is `https://openapi.vercel.sh/` plus the SDK title overlay (`.speakeasy/workflow.yaml`), pinned by commit because the live URL moves. At this pin the spec has `duration.timeForBilling` and `machineSelectionType` but not `duration.cpuTimeForBilling` |
+| Changelog "Deployments now show billable duration and CPU minutes" (2026-09-21) | `kind: reference`, URL and quote in the manifest, checked 2026-12-14 | billable duration = build + post-build, rounded up to a whole minute; CPU minutes = billable minutes x vCPUs |
+| Vercel pricing docs `https://vercel.com/docs/pricing` | `kind: reference`, checked 2026-12-14 | the one price constant: "For paid teams, build usage starts at $0.0035 per CPU minute." (= 3,500 micro-dollars) |
 
 Rules:
+- `pnpm oracle:fetch` verifies cached files without downloading and fails, naming the file, when one differs from its
+  manifest sha256; `node tools/oracle/fetch.ts --pin` fills empty sha256 values for a new pin. `reference` entries
+  (HTML pages) are not fetched or hashed.
 - A change to a pin is its own commit: re-fetch, diff the field registry, update fixtures, note it in CHANGELOG.
 - A weekly CI job re-fetches the unpinned heads and opens an issue when a registry field changes or disappears.
 - Never "fix" a test by editing an oracle fixture.

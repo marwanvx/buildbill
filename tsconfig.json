@@ -15,5 +15,6 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "test", "tsdown.config.ts"]
+  "include": ["src", "test", "tools", "tsdown.config.ts"],
+  "exclude": ["tools/oracle/cache"]
 }
