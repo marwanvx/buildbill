@@ -47,13 +47,13 @@ tmp=$(mktemp -d)
 git clone https://github.com/marwanvx/buildbill.git "$tmp"
 cd "$tmp"
 git checkout --detach "$release"
-pnpm install --frozen-lockfile && pnpm build
+pnpm install --frozen-lockfile
 npm version 0.0.0-bootstrap.0 --no-git-tag-version
+pnpm build
 npm pack --dry-run
 ```
 
-Stop unless the file list includes `dist/index.mjs`. Check the package version in the dry run because the CLI
-still reports the version it bundled at build time. With 2FA enabled on the owner's npm account, run
+Stop unless the file list includes `dist/index.mjs`. With 2FA enabled on the owner's npm account, run
 
 ```sh
 npm login

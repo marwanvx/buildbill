@@ -23,3 +23,11 @@
 - Distinguish projects with the same name and keep redacted branch labels consistent across project renames.
 - Reject dates before 2000 and team arguments with leading or trailing whitespace.
 - Skip team name lookups for redacted reports and after rate limiting.
+- Reject `--team` values that contain the Vercel token.
+- Withhold suggestions to disable branch deployments when any deployment list entry is unreadable.
+- Report an error when a full page of deployments has no pagination cursor or the cursor fails to advance.
+- Show only safe error class names for unexpected errors.
+- Run the suggested `ignoreCommand` only when `VERCEL_ENV` is `preview`.
+- Accept only HTTP and HTTPS URLs for `--api`.
+- Include an estimate disclaimer in JSON reports and on share cards.
+- Label demo cards “Sample data”.
