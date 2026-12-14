@@ -24,7 +24,7 @@ Options:
   --since <date>  First UTC day of the billing window, YYYY-MM-DD (default: 30 days before now)
   --until <date>  Last UTC day of the billing window, inclusive, YYYY-MM-DD (default: now)
   --team <value>  Team id (team_...) or slug (default: the team vercel switch saved, else your default team, else your personal account)
-  --api <url>     Vercel API base URL, for testing against a mock
+  --api <url>     Custom API URL (requires nonempty VERCEL_TOKEN for that server, never uses your saved Vercel login)
   --json          Print the full report as JSON
   --card <file>   Write a 1200x630 PNG without names or deployment IDs
   --redact        Hide team, project, branch and login names and deployment IDs
@@ -34,7 +34,10 @@ Options:
 
 ## Token
 
-buildbill uses `VERCEL_TOKEN` first if it is nonempty. Otherwise it looks for the token saved by `vercel login`.
+With `--api`, set a nonempty `VERCEL_TOKEN` for that server. buildbill never uses your saved Vercel login
+with `--api`. If the variable is missing or blank, buildbill exits 2 before making any request.
+
+Without `--api`, buildbill uses `VERCEL_TOKEN` first if it is nonempty. Otherwise it looks for the token saved by `vercel login`.
 buildbill checks `VERCEL_TOKEN_STORAGE` first, then `credStorage` in the Vercel CLI's `config.json`.
 If neither setting is valid, it uses `file`.
 
@@ -105,6 +108,10 @@ Costs are estimates at $0.0035 per CPU minute, before included usage or credits.
 
 ## Report flags
 
+When stderr is a terminal, buildbill shows the selected scope, why it was chosen and the billing window
+before listing deployments. It updates the count after each page. `--redact` hides the team name and ID
+in progress messages. Redirect stderr to suppress progress.
+
 You can combine all three flags with `npx buildbill --json --redact --card out.png`. Review the output before sharing it.
 
 | Flag | Effect |
@@ -119,7 +126,7 @@ buildbill makes read-only GET requests for account and team details, the deploym
 It reads build status, Git metadata, machine settings and billed CPU time. Missing billing data stays unavailable.
 
 buildbill never changes your Vercel settings, applies suggested fixes or prints your token. It sends no telemetry.
-Use `--api` only with a server you trust. It receives your token.
+Use `--api` only with a server you trust. It receives the value of `VERCEL_TOKEN`.
 
 ## Pricing source
 
