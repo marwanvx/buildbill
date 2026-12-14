@@ -54,7 +54,7 @@ function shapeOf(node: Record<string, unknown>): { name: string; args: unknown }
 function checkSchemas(file: string, text: string) {
   const at = (node: unknown) => {
     const start = child(node, "start");
-    return `${relative(root, file)}:${typeof start === "number" ? text.slice(0, start).split("\n").length : 0}`;
+    return `${relative(root, file).replaceAll("\\", "/")}:${typeof start === "number" ? text.slice(0, start).split("\n").length : 0}`;
   };
   const walk = (node: unknown, prefix: string): void => {
     if (Array.isArray(node)) {
@@ -184,7 +184,8 @@ const fixtureDir = join(root, "test/fixtures");
 const fixtures = await readdir(fixtureDir, { recursive: true, withFileTypes: true }).catch(
   () => [],
 );
-for (const e of fixtures.filter((d) => d.isFile())) {
+const fixtureFiles = fixtures.filter((d) => d.isFile());
+for (const e of fixtureFiles) {
   const file = join(e.parentPath, e.name);
   let doc: unknown;
   try {
@@ -198,7 +199,7 @@ for (const e of fixtures.filter((d) => d.isFile())) {
     !(names.has(src.split("#")[0]) || /^https?:\/\//.test(src))
   ) {
     failures.push(
-      `${relative(root, file)}: fixture does not name its oracle source; expected JSON {"source": <manifest entry name, optionally "#anchor", or URL>, "body": ...} (CONTRIBUTING.md "Fixtures")`,
+      `${relative(root, file).replaceAll("\\", "/")}: fixture does not name its oracle source; expected JSON {"source": <manifest entry name, optionally "#anchor", or URL>, "body": ...} (CONTRIBUTING.md "Fixtures")`,
     );
   }
 }
@@ -208,4 +209,4 @@ if (failures.length > 0) {
   for (const line of failures) console.error(`  ${line}`);
   process.exit(1);
 }
-console.log(`contract ok: ${fields.length} registry entries, ${fixtures.length} fixture files`);
+console.log(`contract ok: ${fields.length} registry entries, ${fixtureFiles.length} fixture files`);
