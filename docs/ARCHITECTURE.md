@@ -1,25 +1,31 @@
 # Architecture
 
-## Modules (dependencies point downwards only)
-```
-src/cli          index.ts wires the process to main.ts (flags, team, report and exit codes). window.ts resolves inclusive UTC dates.
-  src/report     report.ts assembles the report. terminal.ts renders it and groups rows after the top five into one “N more” row. text.ts formats counts, UTC days, CPU minutes and dollars.
-    src/analysis actor.ts classifies actors. breakdown.ts groups and reconciles costs. signals.ts finds waste and machine switches. attributes.ts and group.ts handle attribute text and grouping.
-      src/model  build.ts defines builds, state and target schemas, billing and machine identity. money.ts prices CPU time.
-  src/vercel     Fetches and parses deployments into src/model builds. Owns network and disk I/O.
-```
-The model, analysis and report modules are pure. The model has no dependency on src/vercel.
-JSON output, fix suggestions and the PNG share card are planned for m3.
+## Modules
 
-src/vercel files:
+`src/cli` coordinates the run. `index.ts` connects process I/O and selects color based on stdout and NO_COLOR.
+`main.ts` parses flags, resolves the window and team, fetches builds, creates one report and returns the exit code.
+
+The report, analysis and model modules are pure. Analysis and the Vercel adapters depend on the model, which imports neither.
+
+- `src/report/report.ts` assembles the report from analysis and model values. `terminal.ts` renders it with
+  optional color, a Fixes placeholder, up to five rows per breakdown plus a combined “N more” row when needed,
+  and up to ten machine switches. `text.ts` formats counts, UTC days, CPU minutes and dollars.
+- `src/analysis/actor.ts` classifies actors. `breakdown.ts` groups and reconciles costs. `signals.ts` finds
+  waste and machine switches. `attributes.ts` handles missing or empty text and `group.ts` groups values by key.
+- `src/model/build.ts` defines builds, state and target schemas, billing coverage and machine identity.
+  `money.ts` prices CPU time. `window.ts` resolves UTC dates and default bounds.
+
+`src/vercel` handles network and credential I/O and parses deployments into builds.
+
 - `auth.ts`: token discovery (VERCEL_TOKEN, then the Vercel CLI's auth.json or OS keyring) and the saved `currentTeam` from config.json.
-- `client.ts`: read-only GET client with the Vercel CLI's retry rules (5xx and network errors retried, Retry-After honoured, other 4xx and timeouts not) and optional team scope (`teamId` or `slug` query parameter); `VercelApiError` carries only method, path and status.
+- `client.ts`: read-only GET client with the Vercel CLI's retry rules (5xx and network errors retried, Retry-After honoured, other 4xx and timeouts not) and optional team scope (`teamId` or `slug` query parameter); `VercelApiError` carries the error kind, method, query-free path and optional status.
 - `deployments.ts`: the paginated `/v7/deployments` list, filtered to the window; entries without a readable uid or createdAt count as unreadable; each kept entry carries only the registered attribution fields (a wrong-typed one is undefined).
 - `deployment.ts`: `/v13/deployments/{uid}` billing, state and machine fields; `fetchBuilds` (four detail requests in flight) returns one `Build` per listed deployment, in order.
-- `user.ts`: `/v2/user` for the default team. `team.ts`: resolves a team ID to a display slug, keeping the ID on failure. `fields.ts`: the field registry. `lenient.ts`: zod fields that turn wrong types into "unavailable".
+- `user.ts`: `/v2/user` for the username and default team. `team.ts`: resolves a team ID to a display slug, keeping the ID on failure. `fields.ts`: the field registry. `lenient.ts`: zod fields that turn wrong types into "unavailable".
 
 ## Domain concepts (add a concept here before using it in two places)
 ### In code now
+- **BillingWindow** (model/window.ts) gives the deployment list and report the same inclusive bounds in epoch milliseconds, `sinceMs` and `untilMs`.
 - **Deployment** (vercel/deployments.ts and deployment.ts). `ListedDeployment` holds the uid, creation time and optional attribution. `DeploymentBilling` holds parsed detail fields.
 - **Build** (model/build.ts) combines one counted deployment with its charge and optional state, ready time and machine. Unknown target and state strings survive parsing.
 - **Charge** (model/build.ts) is billed with `cpuMs` or unavailable when `cpuTimeForBilling` is missing or invalid.
