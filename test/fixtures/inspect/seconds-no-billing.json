@@ -1,0 +1,9 @@
+{
+  "source": "vercel-cli:cli/test/unit/commands/inspect/index.test.ts#includes seconds in build and post-build durations",
+  "body": {
+    "duration": {
+      "timeToReady": 308534,
+      "timeToContainerExit": 509937
+    }
+  }
+}

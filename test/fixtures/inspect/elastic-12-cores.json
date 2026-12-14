@@ -1,0 +1,18 @@
+{
+  "source": "vercel-cli:cli/test/unit/commands/inspect/index.test.ts#prints authoritative build usage and distinguishes requested machine from assigned cores",
+  "body": {
+    "duration": {
+      "timeToReady": 40000,
+      "timeToContainerExit": 45000,
+      "timeForBilling": 60000,
+      "cpuTimeForBilling": 720000
+    },
+    "resourceConfig": {
+      "buildMachine": {
+        "purchaseType": "enhanced",
+        "machineSelectionType": "elastic",
+        "cores": 12
+      }
+    }
+  }
+}

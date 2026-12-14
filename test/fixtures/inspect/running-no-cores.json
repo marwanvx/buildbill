@@ -1,0 +1,10 @@
+{
+  "source": "vercel-cli:cli/test/unit/commands/inspect/index.test.ts#renders unavailable values instead of inferring them for a running deployment",
+  "body": {
+    "resourceConfig": {
+      "buildMachine": {
+        "purchaseType": "standard"
+      }
+    }
+  }
+}

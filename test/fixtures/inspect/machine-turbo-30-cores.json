@@ -1,0 +1,15 @@
+{
+  "source": "vercel-cli:cli/test/unit/commands/inspect/index.test.ts#includes build machine resource config in JSON output when present",
+  "body": {
+    "resourceConfig": {
+      "buildMachine": {
+        "purchaseType": "turbo",
+        "defaultPurchaseType": "standard",
+        "machineSelectionType": "fixed",
+        "selectionSource": "deployment-override",
+        "cores": 30,
+        "memory": 61440
+      }
+    }
+  }
+}

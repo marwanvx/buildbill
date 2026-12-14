@@ -1,0 +1,9 @@
+{
+  "source": "vercel-cli:cli/test/unit/commands/inspect/index.test.ts#preserves a partial duration response without inferring missing values",
+  "body": {
+    "duration": {
+      "startTime": 1000,
+      "timeToReady": 40000
+    }
+  }
+}
