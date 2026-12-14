@@ -1,7 +1,7 @@
 {
   "name": "buildbill",
   "version": "0.1.0",
-  "description": "See which branches, people, bots and coding agents spent your Vercel build minutes. Read-only CLI.",
+  "description": "See which branches, people, bots and coding agents spent your Vercel build minutes.",
   "author": "marwanvx",
   "license": "MIT",
   "repository": {
