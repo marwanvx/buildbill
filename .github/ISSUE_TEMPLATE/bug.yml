@@ -1,0 +1,49 @@
+name: Bug report
+description: Report a problem with buildbill and explain how to reproduce it.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Run buildbill with `--redact`. Remove tokens and names from both the command and the output before posting.
+  - type: input
+    id: version
+    attributes:
+      label: buildbill version
+      description: Run `buildbill --version`.
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system and version
+    validations:
+      required: true
+  - type: input
+    id: node
+    attributes:
+      label: Node.js version
+      description: Run `node --version`.
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command
+      description: Omit `--token` and its value. Replace names with placeholders.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output with --redact
+      description: Include any error messages. If there was no output, say so.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect to happen?
+    validations:
+      required: true
