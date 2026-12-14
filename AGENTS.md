@@ -3,8 +3,8 @@
 buildbill is a TypeScript CLI (`npx buildbill`) that estimates Vercel Build CPU costs per project, branch, author,
 bot and coding agent, from the billed CPU time on each deployment. It sends only GET requests and is published to npm.
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before changing code. It explains how correctness is kept without a live
-Vercel account. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) covers modules and domain types,
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before changing code. It explains how every number stays traceable to a pinned Vercel source.
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) covers modules and domain types,
 [docs/ORACLE.md](docs/ORACLE.md) the pinned upstream sources, and [docs/JSON.md](docs/JSON.md) the output format.
 
 ## Commands

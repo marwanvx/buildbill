@@ -188,7 +188,7 @@ The flags combine, for example `npx buildbill --json --redact --card out.png`. R
 ## Contributing
 
 Bug reports, invoice comparisons and pull requests are welcome. See [CONTRIBUTING.md](https://github.com/marwanvx/buildbill/blob/main/CONTRIBUTING.md)
-to learn how buildbill stays accurate without a live Vercel account, and [SECURITY.md](https://github.com/marwanvx/buildbill/blob/main/SECURITY.md)
+to learn how every number traces back to a pinned Vercel source, and [SECURITY.md](https://github.com/marwanvx/buildbill/blob/main/SECURITY.md)
 for reporting vulnerabilities.
 
 ## Support
