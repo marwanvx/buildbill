@@ -15,3 +15,8 @@ test("README links work outside the repository", () => {
   const readme = readFileSync("README.md", "utf8");
   expect(readme).not.toMatch(/\]\((?!https:\/\/|#)/);
 });
+
+test("README warns that both rules can skip open-PR previews", () => {
+  const readme = readFileSync("README.md", "utf8");
+  expect(readme).toMatch(/`ignoreCommand`[^.]*`deploymentEnabled`[^.]*skip[^.]*PR is open/);
+});

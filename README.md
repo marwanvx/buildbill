@@ -124,7 +124,8 @@ Costs are estimates at $0.0035 per CPU minute, before included usage or credits.
 
 On GitHub and GitLab, the [PR-only preset](https://vercel.com/changelog/pull-request-only-preset-now-available-for-preview-builds)
 keeps production and open-PR previews building. The estimate is an upper bound because buildbill doesn't check PR state.
-The login and branch rules are narrower alternatives. Their costs can overlap.
+The `ignoreCommand` login rule and the `deploymentEnabled` branch rule skip matching builds even when a PR is open.
+Their costs can overlap.
 
 When every billed build in a project ran on fixed Turbo and there was no elastic switch, buildbill suggests trying
 enhanced (8 vCPU). The cost shown is what ran on Turbo (30 vCPU). Builds may take longer on enhanced.
