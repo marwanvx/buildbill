@@ -13,6 +13,8 @@
   (`gh pr create` + `gh pr merge --auto --squash --delete-branch`). main is protected: no direct pushes, even for admins.
   Required checks: the 9 `ci (<os>, node <n>)` jobs. Add each new CI job with
   `gh api -X PUT repos/marwanvx/buildbill/branches/main/protection` (keep the existing settings in the payload).
+- main requires branches up to date: parallel PRs turn BEHIND after each merge; `gh pr update-branch <n>` (a merge
+  commit, no force-push) and the auto-merge proceeds. Two PRs ticking adjacent tasks.md lines conflict: merge and tick both.
 - Force-push is denied by the permission system: never rebase a pushed branch. Merge origin/main into it, or push
   the rebased work to a new branch and close the old PR. Briefs say so.
 - Two agents in parallel slots conflict on tasks.md, AGENTS.md, docs/ARCHITECTURE.md and the lockfile: the lead merges
