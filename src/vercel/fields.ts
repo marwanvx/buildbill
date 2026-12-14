@@ -27,7 +27,6 @@ export const FIELDS: readonly Field[] = [
   { path: "readyState", source: OPENAPI, get: DEPLOYMENT },
   { path: "ready", source: OPENAPI, get: DEPLOYMENT },
   { path: "user", source: OPENAPI, get: USER },
-  { path: "user.username", source: OPENAPI, get: USER },
   { path: "user.defaultTeamId", source: OPENAPI, get: USER },
   { path: "slug", source: OPENAPI, get: TEAM },
   { path: "deployments", source: OPENAPI, get: LIST },

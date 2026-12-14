@@ -24,7 +24,7 @@ Report assembly, analysis and model modules are pure. Analysis and the Vercel ad
 - `client.ts`: read-only GET client with the Vercel CLI's retry rules (5xx and network errors retried, Retry-After honoured, other 4xx and timeouts not) and optional team scope (`teamId` or `slug` query parameter); `VercelApiError` carries the error kind, method, query-free path and optional status.
 - `deployments.ts`: the paginated `/v7/deployments` list, filtered to the window; entries without a readable uid or createdAt count as unreadable; each kept entry carries only the registered attribution fields (a wrong-typed one is undefined).
 - `deployment.ts`: `/v13/deployments/{uid}` billing, state and machine fields; `fetchBuilds` (four detail requests in flight) returns one `Build` per listed deployment, in order.
-- `user.ts`: `/v2/user` for the username and default team. `team.ts`: resolves a team ID to a display slug, keeping the ID on failure. `fields.ts`: the field registry. `lenient.ts`: zod fields that turn wrong types into "unavailable".
+- `user.ts`: `/v2/user` for the default team. `team.ts`: resolves a team ID to a display slug, keeping the ID on failure. `fields.ts`: the field registry. `lenient.ts`: zod fields that turn wrong types into "unavailable".
 
 ## Domain concepts (add a concept here before using it in two places)
 ### In code now
