@@ -9,6 +9,14 @@ in descending CPU order. Names found only in switches or fixes follow in order o
 Both signal `uids` arrays become empty and each machine switch `uid` becomes an empty string.
 Counts and costs stay unchanged. Replace placeholders before using a snippet.
 
+Branch keys use `<project>/<branch>`. The project is the name, then the ID, then `unavailable` if both are missing.
+A missing branch gives a null key. Branches keep embedded slashes, as in `web/feature/search`.
+Redaction assigns a branch number per project and branch pair. For example, `web/main` and `docs/main`
+might become `project-1/branch-1` and `project-2/branch-2`. Fixes reuse those branch numbers within each project.
+
+`coverage.withBilling + coverage.unavailable + coverage.failed` equals `coverage.total`.
+Only `withBilling` contributes to costs.
+
 Paths use `[]` for each array element. Only `scope` and row `key` can be null.
 Each fix includes only the config fields for its kind. CPU is measured in whole milliseconds.
 Costs are estimates before credits or included usage, in millionths of a US dollar.
@@ -25,7 +33,8 @@ Each amount is rounded half up after summing CPU, so rounded rows can differ fro
 | `coverage` | object | Availability of billing data |
 | `coverage.total` | integer | Readable deployments in the window |
 | `coverage.withBilling` | integer | Deployments with usable billed CPU |
-| `coverage.unavailable` | integer | Deployments without usable billed CPU |
+| `coverage.unavailable` | integer | Loaded details without usable billed CPU |
+| `coverage.failed` | integer | Details that failed to load or parse, including requests skipped after rate limiting |
 | `coverage.unreadable` | integer | List entries missing a usable ID or creation time, excluded from coverage.total |
 | `price` | object | Rate used for every estimate |
 | `price.microUsdPerCpuMinute` | integer | Micro-dollars per CPU minute |

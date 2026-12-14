@@ -4,9 +4,17 @@ import { actorKind } from "./actor.ts";
 import { attributeText } from "./attributes.ts";
 import { addToGroup } from "./group.ts";
 
+const projectLabel = (b: Build) => attributeText(b.name) ?? attributeText(b.projectId);
+
 /** Key per breakdown; undefined is the "unavailable" row, never a guess. */
 const DIMENSIONS = [
-  { name: "branch", key: (b: Build) => attributeText(b.gitSource?.ref) },
+  {
+    name: "branch",
+    key: (b: Build) => {
+      const ref = attributeText(b.gitSource?.ref);
+      return ref === undefined ? undefined : `${projectLabel(b) ?? "unavailable"}/${ref}`;
+    },
+  },
   {
     name: "author",
     key: (b: Build) =>
@@ -15,7 +23,7 @@ const DIMENSIONS = [
       attributeText(b.creator?.username),
   },
   { name: "actor", key: (b: Build) => actorKind(b) },
-  { name: "project", key: (b: Build) => attributeText(b.name) ?? attributeText(b.projectId) },
+  { name: "project", key: projectLabel },
   {
     name: "target",
     // OpenAPI: null or absent target is a preview deployment; a wrong-typed one is unavailable.

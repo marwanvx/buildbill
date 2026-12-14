@@ -64,7 +64,7 @@ test("fetchBuilds returns one Build per deployment, in input order, with list at
   expect(builds[2]).toMatchObject({ target: "staging", charge: { kind: "unavailable" } });
 });
 
-test("an API error keeps the list attribution and makes the charge unavailable", async () => {
+test("an API error keeps the list attribution and marks the detail as failed", async () => {
   api.use(http.get(`${API}/v13/deployments/*`, () => new HttpResponse(null, { status: 404 })));
   const [build] = await fetchBuilds({
     client,
@@ -75,7 +75,7 @@ test("an API error keeps the list attribution and makes the charge unavailable",
     createdAt: 1,
     name: "acme-web",
     target: null,
-    charge: { kind: "unavailable" },
+    charge: { kind: "failed" },
   });
 });
 
