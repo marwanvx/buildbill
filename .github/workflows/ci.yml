@@ -33,3 +33,19 @@ jobs:
         env:
           # empty (set, not unset) turns off the WASI default in the knip script: oxc-resolver's WASI build cannot see Windows drive paths
           NAPI_RS_FORCE_WASI: ""
+      # the published artifact, not the workspace: ci:all just built dist/; bash on Windows too (RUNNER_TEMP is a drive path there)
+      - name: packed tarball smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          smoke="${RUNNER_TEMP:-/tmp}/buildbill-smoke"
+          rm -rf "$smoke"
+          mkdir -p "$smoke/pack" "$smoke/app"
+          expected="$(node -p "require('./package.json').version")"
+          pnpm pack --pack-destination "$smoke/pack"
+          cd "$smoke/app"
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund ../pack/buildbill-*.tgz
+          actual="$(npx --no-install buildbill --version)"
+          echo "packed buildbill --version: $actual"
+          test "$actual" = "$expected" || { echo "expected $expected" >&2; exit 1; }
