@@ -120,3 +120,30 @@ test("a worker failure stops queued requests and late progress", async () => {
   expect(started).toBe(4);
   expect(completed).toBe(0);
 });
+
+test.each([
+  { first: 429, last: 500, stopped: false },
+  { first: 500, last: 429, stopped: true },
+])(
+  "three details ending in $last after three $first responses set rate limit to $stopped",
+  async ({ first, last, stopped }) => {
+    const attempts = new Map<string, number>();
+    let rateLimited = false;
+    await fetchBuilds({
+      client: createClient({
+        token: "t",
+        sleep: async () => {},
+        fetch: async (url) => {
+          const count = (attempts.get(String(url)) ?? 0) + 1;
+          attempts.set(String(url), count);
+          return new Response(null, { status: count === 4 ? last : first });
+        },
+      }),
+      deployments: Array.from({ length: 3 }, (_, i) => ({ uid: `dpl_${i}`, createdAt: i })),
+      onRateLimit: () => {
+        rateLimited = true;
+      },
+    });
+    expect(rateLimited).toBe(stopped);
+  },
+);
