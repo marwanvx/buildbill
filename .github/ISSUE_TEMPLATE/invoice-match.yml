@@ -1,0 +1,51 @@
+name: Does buildbill match your invoice?
+description: Compare buildbill’s estimate with the Build CPU charge on your Vercel invoice.
+title: Does buildbill match your invoice?
+labels: ["invoice-match"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Run buildbill with `--redact` for the same billing window as your invoice.
+        Review the output before sharing. Never paste tokens or names, or attach your invoice.
+  - type: input
+    id: window
+    attributes:
+      label: Billing window
+      description: Enter the dates you used for `--since` and `--until`.
+      placeholder: "--since YYYY-MM-DD --until YYYY-MM-DD"
+    validations:
+      required: true
+  - type: input
+    id: coverage
+    attributes:
+      label: Report coverage line
+      description: Copy the line showing how many builds had billing data.
+    validations:
+      required: true
+  - type: input
+    id: estimate
+    attributes:
+      label: buildbill’s estimated total
+      description: Enter the estimated dollar amount from the report.
+    validations:
+      required: true
+  - type: input
+    id: invoice
+    attributes:
+      label: Build CPU amount on your invoice
+      description: Enter only the Build CPU charge, including the currency.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: buildbill version
+      description: Run `buildbill --version`.
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes (optional)
+      description: Is there anything else that might explain a difference?
