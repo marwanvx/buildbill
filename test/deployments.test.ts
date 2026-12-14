@@ -19,10 +19,10 @@ const SINCE = Date.UTC(2020, 2, 1);
 const UNTIL = Date.UTC(2020, 2, 31, 23, 59, 59, 999);
 const FIRST_UNTIL = UNTIL + 1;
 
-function list(sleeps: number[] = []) {
+function list(sleeps: number[] = [], sinceMs = SINCE) {
   return listDeployments({
     client: createClient({ token: "t", baseUrl: API, sleep: async () => {} }),
-    sinceMs: SINCE,
+    sinceMs,
     untilMs: UNTIL,
     sleep: async (ms) => {
       sleeps.push(ms);
@@ -344,4 +344,16 @@ test("unreadable targets are unavailable in terminal and JSON and protect previe
     { kind: "key", key: "preview", builds: 1 },
     { kind: "unavailable", key: null, builds: 1 },
   ]);
+});
+
+test("stops without a pause or GET when the next exclusive until equals sinceMs", async () => {
+  const sinceMs = 1584722246178;
+  api.use(
+    serve({ [FIRST_UNTIL]: fixtureBody("list/page-1"), [sinceMs]: fixtureBody("list/empty") }),
+  );
+  const sleeps: number[] = [];
+  const result = await list(sleeps, sinceMs);
+  expect(result.deployments.at(-1)?.createdAt).toBe(sinceMs);
+  expect(api.seen()).toHaveLength(1);
+  expect(sleeps).toEqual([]);
 });
