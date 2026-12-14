@@ -290,6 +290,15 @@
       "defines": "GET /v2/user without the team scope (useCurrentTeam: false); a 403 means an invalid token"
     },
     {
+      "name": "vercel-cli:config/src/types.ts",
+      "kind": "file",
+      "url": "https://raw.githubusercontent.com/vercel/vercel/155eacfa16840e68ae54bc50ee72fc8e16733857/packages/config/src/types.ts",
+      "pin": "vercel/vercel@155eacfa16840e68ae54bc50ee72fc8e16733857",
+      "cache": "vercel-cli/config/src/types.ts",
+      "sha256": "a8dadaeaad6346b187c80cdbdc59f82602cd1ba6209e52a5abee97584b2590b2",
+      "defines": "GitConfig.deploymentEnabled, GitDeploymentConfig and ignoreCommand"
+    },
+    {
       "name": "openapi:vercel-spec.json",
       "kind": "file",
       "url": "https://raw.githubusercontent.com/vercel/sdk/e24ac49da8debe3cbd2b9f972b9ce53a77ebed4b/vercel-spec.json",
@@ -313,6 +322,20 @@
       "checked": "2026-12-14",
       "published": "page last_updated 2026-09-14",
       "quote": "For paid teams, build usage starts at $0.0035 per CPU minute."
+    },
+    {
+      "name": "reference:git-commit-author-login",
+      "kind": "reference",
+      "url": "https://vercel.com/docs/environment-variables/system-environment-variables#vercel_git_commit_author_login",
+      "checked": "2026-12-14",
+      "quote": "The username attached to the author of the commit that the project was deployed by."
+    },
+    {
+      "name": "reference:ignored-build-step",
+      "kind": "reference",
+      "url": "https://vercel.com/docs/project-configuration/project-settings#ignored-build-step",
+      "checked": "2026-12-14",
+      "quote": "If the command exits with code 1, the build continues as normal\nIf the command exits with code 0, the build is immediately aborted"
     }
   ]
 }
