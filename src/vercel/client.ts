@@ -94,7 +94,7 @@ export function createClient(opts: ClientOptions) {
   const timeoutMs = opts.timeoutMs ?? 30_000;
   // CLI: async-retry with retries = 3, so 4 attempts.
   const retries = opts.retries ?? 3;
-  const baseUrl = opts.baseUrl ?? DEFAULT_BASE_URL;
+  const baseUrl = new URL(opts.baseUrl ?? DEFAULT_BASE_URL);
 
   // Throws (no retry) for a timeout, a 4xx without Retry-After and a wait over MAX_WAIT_MS, as client.ts Client.fetch bails.
   async function attempt(url: URL, method: string, path: string): Promise<Attempt> {
@@ -128,6 +128,7 @@ export function createClient(opts: ClientOptions) {
     // A path like "https://evil" or "//evil" would send the token to another host.
     if (!/^\/(?!\/)/.test(path)) throw new VercelApiError("path", method, "(invalid)");
     const url = new URL(path, baseUrl);
+    if (url.origin !== baseUrl.origin) throw new VercelApiError("path", method, "(invalid)");
     if (!url.searchParams.has("teamId") && !url.searchParams.has("slug")) {
       if (opts.teamId !== undefined) url.searchParams.set("teamId", opts.teamId);
       else if (opts.slug !== undefined) url.searchParams.set("slug", opts.slug);

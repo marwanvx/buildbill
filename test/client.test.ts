@@ -47,7 +47,7 @@ test.each(["POST", "PUT", "PATCH", "DELETE", "HEAD", "get"])(
   },
 );
 
-test.each(["https://evil.example/x", "//evil.example/x", "v2/user"])(
+test.each(["https://evil.example/x", "//evil.example/x", "/\\evil.test/x", "v2/user"])(
   "path %s never reaches fetch",
   async (path) => {
     const { client, fetchSpy } = setup([json({})]);
