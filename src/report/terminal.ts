@@ -73,7 +73,7 @@ export function renderReport(report: Report, color = false, redacted = false): s
     "",
     heading("Waste signals:"),
     signal("Failed or canceled builds", report.failedOrCanceled),
-    signal("Superseded preview builds", report.superseded),
+    `${signal("Superseded preview builds", report.superseded)} (excludes replacements after --until)`,
     "",
     heading("Machine switches:"),
     ...(shown.length === 0 ? ["  none"] : shown.map(switchLine)),

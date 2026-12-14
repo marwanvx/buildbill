@@ -476,7 +476,7 @@ describe("billing fields and coverage", () => {
 
       Waste signals:
         Failed or canceled builds: 0 builds, 0.0 CPU minutes, $0.00
-        Superseded preview builds: 0 builds, 0.0 CPU minutes, $0.00
+        Superseded preview builds: 0 builds, 0.0 CPU minutes, $0.00 (excludes replacements after --until)
 
       Machine switches:
         none
@@ -555,7 +555,7 @@ describe("billing fields and coverage", () => {
 
       Waste signals:
         Failed or canceled builds: 0 builds, 0.0 CPU minutes, $0.00
-        Superseded preview builds: 0 builds, 0.0 CPU minutes, $0.00
+        Superseded preview builds: 0 builds, 0.0 CPU minutes, $0.00 (excludes replacements after --until)
 
       Machine switches:
         acme-web, 2020-03-20: enhanced, 8 vCPU to standard, 4 vCPU
@@ -604,7 +604,7 @@ describe("billing fields and coverage", () => {
 
       Waste signals:
         Failed or canceled builds: 0 builds, 0.0 CPU minutes, $0.00
-        Superseded preview builds: 0 builds, 0.0 CPU minutes, $0.00
+        Superseded preview builds: 0 builds, 0.0 CPU minutes, $0.00 (excludes replacements after --until)
 
       Machine switches:
         acme-web, 2020-04-01: standard, 4 vCPU to enhanced, 12 vCPU (selected by Vercel)
