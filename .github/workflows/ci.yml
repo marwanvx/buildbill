@@ -139,4 +139,5 @@ jobs:
           unset VERCEL_TOKEN
           HOME="$smoke/home" npx --no-install buildbill --demo > report.txt
           grep -F "Sample data from the Vercel CLI's test fixtures" report.txt
+          grep -Fx "4 deployments; 2 had billing data, 2 without billing data." report.txt
           grep -F "Total: 20.0 CPU minutes" report.txt
