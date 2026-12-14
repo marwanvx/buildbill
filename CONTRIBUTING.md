@@ -29,3 +29,23 @@ lint, contract and knip once. Keep these steps in sync with `pnpm ci:all`.
 
 PRs changing only root `*.md` files or files under `openspec/`, `.claude/` or `.agents/` report all four
 required checks on Linux and skip the work inside them. Changes under `docs/` run the PR matrix because tests read those files.
+
+## Releasing
+
+The [package must already exist on npm](https://docs.npmjs.com/cli/commands/npm-trust/) before the owner can
+configure trusted publishing. If the name is free, the owner first publishes a reviewed prerelease such as
+`0.0.0-bootstrap.0` from a temporary copy using an interactive npm login and `npm publish --access public --tag bootstrap`.
+Keep `0.1.0` for the workflow so it gets provenance.
+
+Once the package exists and `release.yml` is on GitHub, open **Settings → Trusted Publisher** for `buildbill`
+on npmjs.com and select **GitHub Actions**. Enter `marwanvx` as the owner, `buildbill` as the repository and
+`release.yml` as the workflow filename. Leave the environment blank and allow direct `npm publish`. Complete the
+first workflow publish within two days or [recreate the trusted publisher](https://docs.npmjs.com/trusted-publishers/).
+
+1. In a PR, set the version in `package.json` and date the matching release in `CHANGELOG.md` (YYYY-MM-DD).
+2. Merge the PR and check out the merged commit on `main`.
+3. Replace `X.Y.Z` with that exact version and run `git tag vX.Y.Z && git push origin vX.Y.Z`.
+
+The build job checks the tag against `package.json` before installing dependencies, runs the CI checks and
+packs the CLI. Only the publish job can request a GitHub OIDC token. It publishes the tarball with provenance
+without checking out the repository or using a stored npm token.
