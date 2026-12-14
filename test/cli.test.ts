@@ -652,6 +652,31 @@ describe("billing fields and coverage", () => {
   });
 
   // Fixture-derived: each listed deployment is the page-1 fixture with only uid and createdAt changed.
+  test.each([true, false])("detail progress with stderr TTY %s", async (tty) => {
+    api.use(
+      listOf(
+        Array.from({ length: 205 }, () => "elastic-12-cores"),
+        now,
+      ),
+      detailByUid,
+    );
+    const r = await run(
+      ["--api", API, "--team", "acme", "--json"],
+      machine({ VERCEL_TOKEN: "t" }).auth,
+      undefined,
+      () => now,
+      !tty,
+      tty,
+    );
+    expect(r.code).toBe(0);
+    expect(r.stdout).not.toContain("fetched");
+    expect(r.stderr).toBe(
+      tty
+        ? "\rfetched 100 of 205 deployments\rfetched 200 of 205 deployments\rfetched 205 of 205 deployments\n"
+        : "",
+    );
+  });
+
   test("1,000 deployments: at most 4 detail requests in flight (and 4 are reached), no real sleeping, numbers with thousands separators", {
     timeout: 30_000,
   }, async () => {

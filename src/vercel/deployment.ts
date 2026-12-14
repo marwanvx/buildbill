@@ -42,10 +42,12 @@ const MAX_IN_FLIGHT = 4;
 // bugs still fail the run.
 export async function fetchBuilds(opts: {
   client: Client;
+  onProgress?: (completed: number) => void;
   deployments: readonly ListedDeployment[];
 }): Promise<Build[]> {
   const { client, deployments } = opts;
   const builds: Build[] = [];
+  let completed = 0;
   const queue = deployments.entries();
   const worker = async () => {
     for (const [i, listed] of queue) {
@@ -66,6 +68,7 @@ export async function fetchBuilds(opts: {
         machine,
         charge: chargeOf(detail?.duration?.cpuTimeForBilling),
       };
+      opts.onProgress?.(++completed);
     }
   };
   await Promise.all(Array.from({ length: MAX_IN_FLIGHT }, worker));
