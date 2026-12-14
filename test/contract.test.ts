@@ -21,6 +21,7 @@ async function contract(tree: Record<string, string> = {}) {
   const args = ["--disable-warning=ExperimentalWarning", "tools/contract/index.ts"];
   if (Object.keys(tree).length > 0) {
     const root = await mkdtemp(join(tmpdir(), "contract-"));
+    if (!("test/fixtures" in tree)) await mkdir(join(root, "test/fixtures"), { recursive: true });
     for (const [rel, body] of Object.entries(tree)) {
       await mkdir(dirname(join(root, rel)), { recursive: true });
       await writeFile(join(root, rel), body);
@@ -125,4 +126,14 @@ test("unsourced fixture: exits non-zero naming the fixture", async () => {
   expect(r.out).toContain("test/fixtures/unknown-entry.json: fixture does not name");
   expect(r.out).not.toContain("test/fixtures/sourced.json");
   expect(r.out).not.toContain("test/fixtures/anchored.json");
+});
+
+test("an unreadable fixture directory fails the contract", async () => {
+  const r = await contract({
+    "src/vercel/fields.ts": registry(duration),
+    "test/fixtures": "not a directory",
+  });
+  expect(r.code).not.toBe(0);
+  expect(r.out).toContain("fixtures");
+  expect(r.out).not.toContain("contract ok");
 });

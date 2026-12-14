@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -35,5 +35,26 @@ test("a changed byte fails, exits non-zero and names the file", async () => {
   expect(err).toMatchObject({
     code: 1,
     stderr: expect.stringContaining("a.txt: cached file differs"),
+  });
+});
+
+test("--pin replaces stale cached bytes before hashing an unpinned file", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "oracle-"));
+  const manifest = join(dir, "manifest.json");
+  const entry = {
+    name: "t",
+    kind: "file",
+    url: "data:text/plain,fresh",
+    cache: "a.txt",
+    sha256: "",
+  };
+  await writeFile(manifest, JSON.stringify({ version: 1, entries: [entry] }));
+  await writeFile(join(dir, entry.cache), "stale");
+  await run(process.execPath, ["tools/oracle/fetch.ts", "--pin"], {
+    env: { ...process.env, ORACLE_MANIFEST: manifest, ORACLE_CACHE_DIR: dir },
+  });
+  expect(await readFile(join(dir, entry.cache), "utf8")).toBe("fresh");
+  expect(JSON.parse(await readFile(manifest, "utf8"))).toMatchObject({
+    entries: [{ sha256: createHash("sha256").update("fresh").digest("hex") }],
   });
 });

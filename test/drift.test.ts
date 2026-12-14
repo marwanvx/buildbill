@@ -30,8 +30,8 @@ const LIST_LEAVES = leaves
 
 // Every key path under root; the root itself is [].
 function paths(node: unknown, prefix: string[] = []): string[][] {
-  if (!isRecord(node)) return [prefix];
-  return [prefix, ...Object.keys(node).flatMap((k) => paths(node[k], [...prefix, k]))];
+  if (!isRecord(node) && !Array.isArray(node)) return [prefix];
+  return [prefix, ...Object.entries(node).flatMap(([k, value]) => paths(value, [...prefix, k]))];
 }
 
 type Op = { kind: "remove" | "null" | "retype" | "add"; pick: number; value: unknown };
@@ -86,9 +86,13 @@ describe.each(readdirSync(dir).filter((n) => n.endsWith(".json")))("drift of %s"
         }
         for (const path of added) {
           const still = at(copy, path);
-          // A registered leaf holding an object is replaced as a whole, keys and all.
-          const insideLeaf = leaves.some((l) => path.join(".").startsWith(`${l}.`));
-          if (still !== undefined && !insideLeaf) expect(at(parsed, path)).toEqual(still);
+          // Billing drops malformed fields wholesale, including arrays where objects belong.
+          const discarded = FIELDS.some(
+            ({ path: field }) =>
+              path.join(".").startsWith(`${field}.`) &&
+              (leaves.includes(field) || Array.isArray(at(copy, field.split(".")))),
+          );
+          if (still !== undefined && !discarded) expect(at(parsed, path)).toEqual(still);
         }
       }),
       { numRuns: 300 },
@@ -198,4 +202,21 @@ describe.each(
       { numRuns: 40 },
     );
   });
+});
+
+test("drift damages a nested login without dropping its deployment", async () => {
+  const body = fixtureBody("list/attribution");
+  const login = ["deployments", "0", "attribution", "gitUser", "login"];
+  const pick = paths(body).findIndex((path) => path.join(".") === login.join("."));
+  expect(pick).toBeGreaterThan(0);
+  const { copy } = drift(body, [{ kind: "null", pick, value: 0 }]);
+  expect(at(copy, login)).toBeNull();
+  const { deployments } = await listDeployments({
+    client: { request: async () => copy },
+    sinceMs: 0,
+    untilMs: 1e15,
+    sleep: async () => {},
+  });
+  expect(deployments[0]?.uid).toBe("dpl_git-github-production");
+  expect(deployments[0]?.attribution?.gitUser?.login).toBeUndefined();
 });

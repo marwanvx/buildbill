@@ -45,8 +45,7 @@ beforeAll(async () => {
 });
 afterAll(() => server.close());
 
-// A one-entry manifest pinned to `pinned`, a one-field registry, and the head the server answers with.
-async function drift(head: { status: number; body: string }) {
+async function drift(head: { status: number; body: string }, extraSource = false) {
   heads.set("/spec.json", head);
   const dir = await mkdtemp(join(tmpdir(), "drift-"));
   const entry = {
@@ -56,8 +55,12 @@ async function drift(head: { status: number; body: string }) {
     cache: "openapi/vercel-spec.json",
     sha256: createHash("sha256").update(pinned).digest("hex"),
   };
-  await writeFile(join(dir, "manifest.json"), JSON.stringify({ version: 1, entries: [entry] }));
+  const entries = [entry];
+  if (extraSource)
+    entries.push({ ...entry, name: "unused", url: `${base}/unused`, cache: "unused" });
+  await writeFile(join(dir, "manifest.json"), JSON.stringify({ version: 1, entries }));
   await mkdir(join(dir, "src/vercel"), { recursive: true });
+  await mkdir(join(dir, "test/fixtures"), { recursive: true });
   await writeFile(
     join(dir, "src/vercel/fields.ts"),
     `export const FIELDS = ${JSON.stringify([{ path: "duration", source: SPEC, get: GET }])};\n`,
@@ -105,6 +108,13 @@ describe("oracle drift", () => {
     expect(r.code).toBe(10);
     expect(r.out).toContain("## Pinned files gone at head (1)");
     expect(r.out).toContain(`source file openapi/vercel-spec.json is missing`);
+  });
+
+  test("an unreferenced source gone at head exits 10", async () => {
+    const r = await drift({ status: 200, body: pinned }, true);
+    expect(r.out).toContain("- unused");
+    expect(r.out).not.toContain("Registry fields missing");
+    expect(r.code).toBe(10);
   });
 
   test("a server error is an error, not drift", async () => {

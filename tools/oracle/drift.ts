@@ -1,6 +1,6 @@
 // Weekly drift check (docs/ORACLE.md): downloads every pinned file at its upstream head, lists the files whose sha256
 // moved, and re-runs the contract's registry check (tools/contract) against the heads.
-// Exit 0: every registry field is still in its head source. Exit 10: one is missing (report on stdout and in DRIFT_REPORT).
+// Exit 10 if a pinned source or registry field is missing at head.
 import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -54,6 +54,7 @@ const list = (status: "changed" | "gone") =>
   heads.filter((h) => h.status === status).map((h) => `- ${h.f.name} (${headUrl(h.f.url)})`);
 const section = (title: string, lines: string[]) =>
   lines.length === 0 ? [] : ["", `## ${title} (${lines.length})`, ...lines];
+const gone = list("gone");
 const report = [
   "# Oracle drift report",
   "",
@@ -68,10 +69,10 @@ const report = [
           .map((l) => `- ${l.trim()}`),
   ),
   ...section("Pinned files whose content changed at head", list("changed")),
-  ...section("Pinned files gone at head", list("gone")),
+  ...section("Pinned files gone at head", gone),
   "",
 ].join("\n");
 
 console.log(report);
 if (process.env.DRIFT_REPORT) await writeFile(process.env.DRIFT_REPORT, report);
-if (contract !== "") process.exitCode = 10;
+if (contract !== "" || gone.length > 0) process.exitCode = 10;

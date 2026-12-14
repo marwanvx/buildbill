@@ -165,9 +165,7 @@ for (const f of fields) {
 // Check c: a fixture is JSON {"source": <manifest entry name, optionally "#anchor", or URL>, "body": <response>} (CONTRIBUTING.md "Fixtures").
 const names = new Set(entries.map((e) => child(e, "name")));
 const fixtureDir = join(root, "test/fixtures");
-const fixtures = await readdir(fixtureDir, { recursive: true, withFileTypes: true }).catch(
-  () => [],
-);
+const fixtures = await readdir(fixtureDir, { recursive: true, withFileTypes: true });
 const fixtureFiles = fixtures.filter((d) => d.isFile());
 for (const e of fixtureFiles) {
   const file = join(e.parentPath, e.name);

@@ -27,8 +27,8 @@ Each combination verifies the pinned oracle files even on cache hits, runs tests
 and installs and smoke-tests the packed CLI. Ubuntu Node 24 seeds the oracle cache and runs typecheck,
 lint, contract and knip once. Keep these steps in sync with `pnpm ci:all`.
 
-PRs changing only root `*.md` files or files under `openspec/`, `.claude/` or `.agents/` report all four
-required checks on Linux and skip the work inside them. Changes under `docs/` run the PR matrix because tests read those files.
+PRs changing only root `*.md` files (except `README.md`) or files under `openspec/`, `.claude/` or `.agents/` report all four
+required checks on Linux and skip the work inside them. Changes to `README.md` or files under `docs/` run the PR matrix because tests read those files.
 
 ## Releasing
 
