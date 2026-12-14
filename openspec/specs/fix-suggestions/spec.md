@@ -37,13 +37,14 @@ and branches with a production build or an unreadable target in that project dur
 - **THEN** only the `Project "docs" vercel.json` suggestion lists `main` and counts only the `docs` previews
 
 ### Requirement: Elastic machine move
-For each machine switch selected by Vercel (elastic) to a machine with more cores, the CLI SHALL suggest the project's
-fixed build machine (`resourceConfig.buildMachineSelection` `fixed`, `buildMachineType` the previous purchase type
-when it is in the OpenAPI enum) and SHALL state the CPU and cost of that project's builds on the new machine.
+For each project with elastic switches to more cores, the CLI SHALL suggest one fixed build machine
+(`resourceConfig.buildMachineSelection` `fixed`, `buildMachineType` the destination with the most cores
+when its purchase type is in the OpenAPI enum). Sum billed CPU on each such destination until the next
+switch and price the combined total once per project.
 
 #### Scenario: Elastic move to enhanced
 - **WHEN** a project moved elastically from `standard` 4 cores to `enhanced` 12 cores and then billed 24 CPU minutes
-- **THEN** a fix names the project, `fixed` and `standard`, and addresses 24.0 CPU minutes
+- **THEN** a fix names the project, `fixed` and `enhanced`, and addresses 24.0 CPU minutes
 
 #### Scenario: Move chosen by the team
 - **WHEN** the switch has `machineSelectionType` `fixed`

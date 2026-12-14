@@ -178,7 +178,7 @@ test("Elastic move to enhanced", () => {
   expect(suggestions).toEqual([
     {
       kind: "buildMachine",
-      config: { project: "web", machine: "standard" },
+      config: { project: "web", machine: "enhanced" },
       builds: 2,
       cpuMs: 1_440_000,
       microUsd: 84_000,
@@ -186,7 +186,7 @@ test("Elastic move to enhanced", () => {
   ]);
   const [line] = renderFixes(suggestions);
   expect(line).toContain('Project "web"');
-  expect(line).toContain('"buildMachineSelection":"fixed","buildMachineType":"standard"');
+  expect(line).toContain('"buildMachineSelection":"fixed","buildMachineType":"enhanced"');
   expect(line).toContain("addresses 2 builds, 24.0 CPU minutes");
 });
 
@@ -199,31 +199,13 @@ test("Move chosen by the team", () => {
   ).toEqual([]);
 });
 
-test("each elastic increase counts only its own run and needs a supported previous type", () => {
-  const machines = [
-    standard,
-    enhanced,
-    { ...standard, machineSelectionType: "elastic" },
-    enhanced,
-    { ...enhanced, purchaseType: "future", cores: 4 },
-    enhanced,
-  ];
-  expect(fixes(machines.map((machine, i) => build(i, { machine })))).toEqual([
-    {
-      kind: "buildMachine",
-      config: { project: "web", machine: "standard" },
-      builds: 1,
-      cpuMs: 60_000,
-      microUsd: 3_500,
-    },
-    {
-      kind: "buildMachine",
-      config: { project: "web", machine: "standard" },
-      builds: 1,
-      cpuMs: 60_000,
-      microUsd: 3_500,
-    },
-  ]);
+test("an unsupported elastic destination cannot become a fixed machine", () => {
+  expect(
+    fixes([
+      build(1, { machine: standard }),
+      build(2, { machine: { ...enhanced, purchaseType: "future" } }),
+    ]),
+  ).toEqual([]);
 });
 
 test("report keeps the three fixes in order for rendering as JSON", () => {
@@ -245,7 +227,7 @@ test("report keeps the three fixes in order for rendering as JSON", () => {
       ignoreCommand: `[ "$VERCEL_ENV" != "production" ] && { [ "$VERCEL_GIT_COMMIT_AUTHOR_LOGIN" = 'Copilot' ] || [ "$VERCEL_GIT_COMMIT_AUTHOR_LOGIN" = 'dependabot[bot]' ]; }`,
     },
     { git: { deploymentEnabled: { "feat-a": false, "feat-b": false } } },
-    { resourceConfig: { buildMachineSelection: "fixed", buildMachineType: "standard" } },
+    { resourceConfig: { buildMachineSelection: "fixed", buildMachineType: "enhanced" } },
   ]);
 });
 
@@ -368,5 +350,26 @@ test("app redeploys, agent sources and shared human logins stay eligible for bra
   ).toMatchObject([
     { kind: "ignoreCommand", config: { logins: ["COPILOT", "robot"] }, builds: 2 },
     { kind: "deploymentEnabled", config: { branches: ["feat"] }, builds: 3 },
+  ]);
+});
+
+test("one machine fix per project prices all elastic increases at once", () => {
+  const turbo = { ...enhanced, purchaseType: "turbo", cores: 24 };
+  expect(
+    fixes([
+      build(1, { machine: standard }),
+      build(2, { machine: enhanced, charge: chargeOf(5) }),
+      build(3, { machine: turbo, charge: chargeOf(4) }),
+      build(4, { machine: standard }),
+      build(5, { machine: enhanced, charge: chargeOf(1) }),
+    ]),
+  ).toEqual([
+    {
+      kind: "buildMachine",
+      config: { project: "web", machine: "turbo" },
+      builds: 3,
+      cpuMs: 10,
+      microUsd: 1,
+    },
   ]);
 });

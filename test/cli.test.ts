@@ -574,7 +574,7 @@ describe("billing fields and coverage", () => {
       Total: 16.0 CPU minutes, $0.06 (estimate), 2 of 2 builds had billing data.
 
       Fixes:
-        Project "acme-web" (project settings): {"resourceConfig":{"buildMachineSelection":"fixed","buildMachineType":"standard"}} — addresses 1 build, 12.0 CPU minutes, $0.04
+        Project "acme-web" (project settings): {"resourceConfig":{"buildMachineSelection":"fixed","buildMachineType":"enhanced"}} — addresses 1 build, 12.0 CPU minutes, $0.04
         Fixes may overlap. buildbill changes nothing.
 
       By branch:

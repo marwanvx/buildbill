@@ -104,7 +104,13 @@ export function fixes(builds: readonly Build[], switches = machineSwitches(build
 function machineFixes(builds: readonly Build[], switches: readonly MachineSwitch[]): Fix[] {
   const starts = new Map(switches.map((s) => [s.uid, s]));
   const active = new Map<string, MachineSwitch>();
-  const charges = new Map<MachineSwitch, CpuMs[]>();
+  const charges = new Map<string, CpuMs[]>();
+  const largest = new Map<string, MachineSwitch>();
+  for (const move of switches) {
+    if (!move.elastic || move.to.cores <= move.from.cores) continue;
+    const current = largest.get(move.projectKey);
+    if (!current || move.to.cores > current.to.cores) largest.set(move.projectKey, move);
+  }
   for (const b of [...builds].sort(byTimeThenUid)) {
     const start = starts.get(b.uid);
     if (start) active.set(start.projectKey, start);
@@ -112,21 +118,21 @@ function machineFixes(builds: readonly Build[], switches: readonly MachineSwitch
     if (key === undefined || !isBilled(b)) continue;
     const move = active.get(key);
     if (
-      move &&
+      move?.elastic &&
+      move.to.cores > move.from.cores &&
       b.machine?.purchaseType === move.to.purchaseType &&
       b.machine.cores === move.to.cores
     )
-      addToGroup(charges, move, b.charge.cpuMs);
+      addToGroup(charges, key, b.charge.cpuMs);
   }
   const result: Fix[] = [];
-  for (const move of switches) {
-    if (!move.elastic || move.to.cores <= move.from.cores) continue;
-    const previous = machineType.safeParse(move.from.purchaseType);
-    if (!previous.success) continue;
+  for (const [key, move] of largest) {
+    const target = machineType.safeParse(move.to.purchaseType);
+    if (!target.success) continue;
     result.push({
       kind: "buildMachine",
-      config: { project: move.project, machine: previous.data },
-      ...totalOf(charges.get(move) ?? []),
+      config: { project: move.project, machine: target.data },
+      ...totalOf(charges.get(key) ?? []),
     });
   }
   return result;
