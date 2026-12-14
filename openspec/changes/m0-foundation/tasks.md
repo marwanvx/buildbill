@@ -12,7 +12,7 @@
 - [x] 2.2 src/vercel/fields.ts registry for the m0 fields and `pnpm contract`; verify the three oracle-contract scenarios.
 - [x] 2.3 Port the inspect test fixtures (durations, buildMachine, unavailable cases) into test/fixtures with source headers; golden test: 60,000 ms x 12 cores = 720,000 CPU ms; verify with vitest.
 - [x] 2.4 Prove whether @vercel/sdk keeps `duration.cpuTimeForBilling` when parsing a fixture; record the result in AGENTS.md "Rules learned"; verify the test.
-- [ ] 2.5 Refactor check; verify `pnpm ci:all`.
+- [x] 2.5 Refactor check; verify `pnpm ci:all`.
 
 ## 3. Safe access and CLI skeleton
 - [x] 3.1 Auth discovery ported from the Vercel CLI (env, auth file per OS); verify the token-discovery scenarios on all three OS in CI.
@@ -20,4 +20,4 @@
 - [x] 3.3 CLI skeleton (--version, --help, no-token exit 2); canary-token test over all outputs; verify cli-skeleton and secret scenarios.
 - [x] 3.4 Packed-tarball smoke job (`pnpm pack`, install in a temp dir, `npx buildbill --version`) in the CI matrix; verify the run link.
 - [x] 3.5 Weekly oracle drift workflow (re-fetch heads, diff the registry, open an issue on change); verify one manual dispatch.
-- [ ] 3.6 Refactor check; update docs that changed; verify `pnpm ci:all`.
+- [x] 3.6 Refactor check; update docs that changed; verify `pnpm ci:all`.

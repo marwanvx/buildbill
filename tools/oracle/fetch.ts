@@ -1,18 +1,12 @@
 // Downloads the pinned oracle sources into the cache and verifies every sha256 (docs/ORACLE.md).
 // `node tools/oracle/fetch.ts` verifies; `--pin` fills empty sha256 values in the manifest (a new pin).
-import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, normalize } from "node:path";
+import { cacheDir, isRecord, manifestPath, readIfExists, sha256 } from "../shared.ts";
 
 type FileEntry = { name: string; url: string; cache: string; sha256: string };
 
-const manifestPath = process.env.ORACLE_MANIFEST ?? join(import.meta.dirname, "manifest.json");
-const cacheDir = process.env.ORACLE_CACHE_DIR ?? join(import.meta.dirname, "cache");
 const pinMode = process.argv.includes("--pin");
-
-function isRecord(v: unknown): v is Record<string, unknown> {
-  return typeof v === "object" && v !== null && !Array.isArray(v);
-}
 
 function text(o: Record<string, unknown>, key: string, allowEmpty = false): string {
   const v = o[key];
@@ -52,17 +46,6 @@ function parseManifest(raw: unknown): { doc: Record<string, unknown>; files: Fil
   return { doc: raw, files };
 }
 
-const sha256 = (b: Uint8Array) => createHash("sha256").update(b).digest("hex");
-
-async function readCached(path: string): Promise<Buffer | undefined> {
-  try {
-    return await readFile(path);
-  } catch (err) {
-    if (err instanceof Error && "code" in err && err.code === "ENOENT") return undefined;
-    throw err;
-  }
-}
-
 async function download(url: string): Promise<Buffer> {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
@@ -75,7 +58,7 @@ let pinned = 0;
 
 for (const f of files) {
   const path = join(cacheDir, f.cache);
-  let body = await readCached(path);
+  let body = await readIfExists(path);
   const cached = body !== undefined;
   try {
     body ??= await download(f.url);

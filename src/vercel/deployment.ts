@@ -1,8 +1,5 @@
 import { z } from "zod";
-
-// A wrong-typed or null field becomes undefined ("unavailable"), never a crash or a guess.
-const num = z.number().optional().catch(undefined);
-const str = z.string().optional().catch(undefined);
+import { num, str } from "./lenient.ts";
 
 const deployment = z.looseObject({
   duration: z

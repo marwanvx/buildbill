@@ -2,7 +2,8 @@
 
 ## Decisions
 1. **Toolchain** (versions and capabilities: docs/ARCHITECTURE.md Dependencies). tsdown builds one ESM file with a
-   shebang and runs publint and attw itself (`publint: 'ci-only'`, attw `profile: 'esm-only'`), so no separate tools.
+   shebang and runs publint itself (`publint: { level: 'error' }`); attw is off because a bin-only package fails it
+   with "Package has no types".
    TypeScript 7's native compiler makes `tsc --noEmit` cheap enough for an edit hook.
 2. **No CLI framework**: `node:util` parseArgs and styleText cover one command with flags. Revisit only if m3 adds subcommands.
 3. **HTTP**: global fetch with AbortSignal.timeout, a GET-only wrapper, retry on 429 honouring Retry-After (oracle: Vercel CLI client).

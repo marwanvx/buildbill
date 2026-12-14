@@ -41,7 +41,7 @@ Plan and requirements: `openspec/` (`openspec list`, `openspec show <change>`).
 - One home per fact: oracle pins in docs/ORACLE.md, dependencies and domain types in docs/ARCHITECTURE.md.
 
 ## Code rules
-- TypeScript strict (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`), ESM, Node >= 20.
+- TypeScript strict (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`), ESM, Node >= 22.
 - Before editing .ts files read .claude/skills/typescript-best-practices/SKILL.md (discriminated unions, branded
   ids, `unknown` over `any`, no `as` casts, schemas before guards, exhaustive switches).
 - Tests: Vitest, behaviour at public seams (CLI output, JSON report, analysis functions), not internals.
@@ -51,16 +51,13 @@ Plan and requirements: `openspec/` (`openspec list`, `openspec show <change>`).
 - Conventional Commits, one task per commit, no AI attribution.
 
 ## Rules learned (one line each; rewrite, don't append history)
-- The pinned OpenAPI spec (vercel/sdk vercel-spec.json) has `duration.timeForBilling` and `machineSelectionType`
-  but NOT `duration.cpuTimeForBilling`; the Vercel CLI inspect command is its only public definition.
-- @vercel/sdk 1.28.75 getDeployment strips `duration.cpuTimeForBilling` (not in its schema; keeps `timeForBilling`, and
-  `resourceConfig.buildMachine` only when the body matches its detail union member): read billing data with our own
-  fetch + zod schemas (test/sdk-proof.test.ts fails if a release changes this).
-- knip's oxc-parser native binary needs AVX2 (SIGILL, exit 132 on the owner's i7-2600), so `pnpm knip` forces its
-  WASI build: devDependency `@oxc-parser/binding-wasm32-wasi` (keep its version equal to the installed oxc-parser),
-  `supportedArchitectures` wasm32 and `shellEmulator` in pnpm-workspace.yaml. The WASI default yields to an
-  already-set `NAPI_RS_FORCE_WASI` (CI sets it empty): oxc-resolver's WASI build cannot see Windows drive paths.
-  `pnpm contract` parses with oxc-parser (devDependency, knip's version) under the same forcing.
+- `duration.cpuTimeForBilling` is defined only by the Vercel CLI inspect command: the pinned OpenAPI spec lacks it, and
+  @vercel/sdk 1.28.75 getDeployment strips it, so read billing data with our own fetch + zod schemas
+  (test/sdk-proof.test.ts fails if a release changes this).
+- knip's oxc-parser native binary needs AVX2 (SIGILL, exit 132 on the owner's i7-2600), so `pnpm knip` and
+  `pnpm contract` force its WASI build: devDependency `@oxc-parser/binding-wasm32-wasi` (same version as the installed
+  oxc-parser), `supportedArchitectures` wasm32 and `shellEmulator` in pnpm-workspace.yaml. An already-set
+  `NAPI_RS_FORCE_WASI` wins (CI sets it empty): oxc-resolver's WASI build cannot see Windows drive paths.
 - vitest needs `vitest.config.ts` excluding `tools/oracle/cache`, which holds the fetched Vercel CLI tests (they fail to import).
 - tsdown `attw` fails a bin-only package with "Package has no types", so it stays off; Biome 2 also formats .md, so
   biome.json excludes `**/*.md`.

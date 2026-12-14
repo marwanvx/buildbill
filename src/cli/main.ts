@@ -51,7 +51,6 @@ function describe(err: VercelApiError): string {
   }
 }
 
-// Returns the exit code; all output goes through deps so tests capture it. No error text ever includes the token.
 function parseFlags(argv: readonly string[]) {
   try {
     return parseArgs({

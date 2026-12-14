@@ -2,15 +2,14 @@
 // moved, and re-runs the contract's registry check (tools/contract) against the heads.
 // Exit 0: every registry field is still in its head source. Exit 10: one is missing (report on stdout and in DRIFT_REPORT).
 import { execFile } from "node:child_process";
-import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
 import { z } from "zod";
+import { manifestPath, sha256 } from "../shared.ts";
 import { headUrl } from "./head-url.ts";
 
-const manifestPath = process.env.ORACLE_MANIFEST ?? join(import.meta.dirname, "manifest.json");
 const contractPath = join(import.meta.dirname, "../contract/index.ts");
 const FileEntry = z.object({
   name: z.string(),
@@ -34,7 +33,7 @@ const heads = await Promise.all(
     const body = Buffer.from(await res.arrayBuffer());
     await mkdir(dirname(join(headDir, f.cache)), { recursive: true });
     await writeFile(join(headDir, f.cache), body);
-    const changed = createHash("sha256").update(body).digest("hex") !== f.sha256;
+    const changed = sha256(body) !== f.sha256;
     return { f, status: changed ? ("changed" as const) : ("same" as const) };
   }),
 );

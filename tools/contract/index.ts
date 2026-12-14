@@ -1,33 +1,14 @@
 // `pnpm contract`: every Vercel field read is registered (src/vercel/fields.ts), every registry entry is in its
-// pinned source, every test fixture names its oracle source. Env overrides exist for tests, as in tools/oracle/fetch.ts.
+// pinned source, every test fixture names its oracle source. CONTRACT_ROOT (tests) points it at another tree.
 import { readdir, readFile } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseSync } from "oxc-parser";
 import type { Field } from "../../src/vercel/fields.ts";
+import { cacheDir, child, isRecord, manifestPath, readIfExists } from "../shared.ts";
 
 const root = process.env.CONTRACT_ROOT ?? join(import.meta.dirname, "../..");
-const manifestPath =
-  process.env.ORACLE_MANIFEST ?? join(import.meta.dirname, "../oracle/manifest.json");
-const cacheDir = process.env.ORACLE_CACHE_DIR ?? join(import.meta.dirname, "../oracle/cache");
 const failures: string[] = [];
-
-function isRecord(v: unknown): v is Record<string, unknown> {
-  return typeof v === "object" && v !== null && !Array.isArray(v);
-}
-
-function child(v: unknown, key: string): unknown {
-  return isRecord(v) && Object.hasOwn(v, key) ? v[key] : undefined;
-}
-
-async function readIfExists(path: string): Promise<string | undefined> {
-  try {
-    return await readFile(path, "utf8");
-  } catch (err) {
-    if (err instanceof Error && "code" in err && err.code === "ENOENT") return undefined;
-    throw err;
-  }
-}
 
 const registryModule: { FIELDS: readonly Field[] } = await import(
   pathToFileURL(join(root, "src/vercel/fields.ts")).href
@@ -139,7 +120,7 @@ async function load(name: string) {
   );
   let source: { text: string; spec: unknown } | undefined;
   if (typeof cache === "string") {
-    const text = await readIfExists(join(cacheDir, cache));
+    const text = (await readIfExists(join(cacheDir, cache)))?.toString("utf8");
     if (text === undefined)
       failures.push(`source file ${cache} is missing from ${cacheDir}: run pnpm oracle:fetch`);
     else source = { text, spec: cache.endsWith(".json") ? JSON.parse(text) : undefined };
