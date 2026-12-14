@@ -10,7 +10,7 @@ that reason.
 git clone https://github.com/marwanvx/buildbill.git && cd buildbill
 pnpm install
 pnpm oracle:fetch   # downloads the pinned Vercel sources the tests and contract check read
-pnpm ci:all         # everything CI runs: typecheck, lint, tests, contract, knip, build
+pnpm ci:all         # typecheck, lint, tests, contract check, knip and build (CI also smoke-tests the packed tarball)
 ```
 
 Node.js 22 or later, and pnpm (the version is pinned in `package.json`).
@@ -20,9 +20,9 @@ Node.js 22 or later, and pnpm (the version is pinned in `package.json`).
 | Run from source against the bundled sample | `pnpm dev --demo` |
 | Run from source against a local server | `VERCEL_TOKEN=test pnpm dev --api http://127.0.0.1:<port> --since 2026-12-01 --until 2026-12-14` |
 | Tests, or one file | `pnpm test`, `pnpm vitest run test/<file>` |
-| Check that every Vercel field read is registered and exists in a pinned source | `pnpm contract` |
+| Check that every field in the API schemas is registered and exists in its pinned source, and that every fixture names its source | `pnpm contract` |
 | Compare pinned sources with upstream heads (runs weekly in CI) | `pnpm oracle:drift` |
-| Regenerate the README demo block and `docs/demo-card.png` | `pnpm demo` |
+| Print the README demo report (paste it between the demo markers) and regenerate `docs/demo-card.png` | `pnpm demo` |
 
 ## How correctness is kept
 
@@ -67,7 +67,7 @@ To change a pin, use its own commit: re-fetch, review the registry diff, update 
   "Unreleased" section of CHANGELOG.md in the same PR.
 
 Architecture, module boundaries and domain types are described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
-The JSON format is documented in [docs/JSON.md](docs/JSON.md). Tests check both files against the code.
+The JSON format is documented in [docs/JSON.md](docs/JSON.md), and a test checks it against the actual output.
 
 ### Troubleshooting
 
@@ -81,7 +81,7 @@ Pull requests require four checks: Ubuntu on Node 22, 24 and 26, and Windows on 
 sources, runs the tests, builds, then installs the packed tarball and smoke-tests it. Ubuntu Node 24 also runs
 typecheck, lint, the contract check and knip. Pushes to `main` and the weekly run add Windows on Node 22 and 26 and macOS
 on Node 24. macOS is left off pull requests because hosted macOS runners queue for a long time. Pull requests that only
-change Markdown outside `README.md` and `docs/` skip the work but still report the required checks.
+change Markdown files in the repository root, other than `README.md`, skip the work but still report the required checks.
 
 ## Releasing
 

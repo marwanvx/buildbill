@@ -25,6 +25,11 @@ function build(createdAt: number, overrides: Partial<Build> = {}): Build {
 
 const author = (login: string) => ({ attribution: { gitUser: { login } } });
 
+test("staging builds by a bot never count toward the preview-only ignoreCommand", () => {
+  const kinds = fixes([build(1, { ...author(bot), target: "staging" })]).map((f) => f.kind);
+  expect(kinds).not.toContain("ignoreCommand");
+});
+
 test("Dependabot previews", () => {
   const suggestions = fixes([build(1, author(bot)), build(2, author(bot))]);
   expect(suggestions).toEqual([

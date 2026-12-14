@@ -3,8 +3,8 @@
 **See which branches, people, bots and coding agents spent your team's Vercel build minutes.**
 
 Vercel bills builds in CPU minutes: billable build time multiplied by the vCPUs of the build machine. The Usage page
-gives you one total. buildbill breaks that total down. It shows which projects, branches and commit authors triggered
-billed builds. It shows how much came from bots and coding agents such as Cursor, Copilot, Codex, Claude, Devin and v0.
+gives you one total. buildbill estimates where it went from the billed CPU time recorded on each deployment. It shows
+which projects, branches and commit authors triggered billed builds. It shows how much came from bots and coding agents such as Cursor, Copilot, Codex, Claude, Devin and v0.
 It also flags when a project changed build machines and suggests the Vercel setting that would skip builds you don't need.
 
 ```sh
@@ -84,23 +84,24 @@ Costs are estimates at $0.0035 per CPU minute, before included usage or credits.
   total, down to the millisecond. Branches are qualified by project, so `web/main` and `docs/main` stay separate.
 - **Actors.** A build counts as *coding agent* when its commit login belongs to a
   [known agent](https://github.com/marwanvx/buildbill/blob/main/src/analysis/actor.ts) or Vercel marks it as created by Cursor or v0. It counts as
-  *bot* for other `[bot]` logins and app or integration creators. It counts as *human* for other Git authors and
-  user creators. Everything else is *unknown*.
-- **Waste signals.** Billed builds that failed or were canceled. Billed non-production builds that a newer push to the
-  same branch replaced before they finished.
+  *bot* for Git bot accounts, other `[bot]` logins and app, integration or system creators. It counts as *human* for
+  other Git authors and user creators. Everything else is *unknown*. The author breakdown uses the commit login, or
+  the deployment creator when there is no commit login.
+- **Waste signals.** Billed builds that failed or were canceled. Billed non-production builds where another deployment
+  on the same project and branch was created before they finished.
 - **Machine switches.** The first build after a project's machine type or vCPU count changed, and whether
   Vercel's elastic selection made the change.
 
 ## Fixes it suggests
 
-buildbill doesn't apply any fix. Each suggestion shows the builds, CPU minutes and cost it would have covered in the
-window. Suggestions can overlap, so don't add their savings together.
+buildbill doesn't apply any fix. Each suggestion shows how many builds it matches in the window and what they cost.
+These are past costs, not a forecast of savings. Suggestions can overlap, so don't add them together.
 
 | Suggestion | When | What it does |
 |---|---|---|
 | **Only build previews for pull requests** | GitHub or GitLab previews by bots or agents, or on branches that never deployed to production | Dashboard preset under *Deployments > Configuration > Ignored Build Step*. Production and open-PR previews still build. buildbill can't see PR state, so the figure is an upper bound. |
-| `ignoreCommand` | Previews by bot or agent logins that never appear on human builds | A `vercel.json` rule that skips preview builds from those commit authors. |
-| `git.deploymentEnabled` | The most expensive remaining preview branches (up to 5 per project, 3 projects) | Turns off automatic deployments for those branches. It is withheld when production ran on the branch, or when any list entry couldn't be read. |
+| `ignoreCommand` | Preview builds by bot or agent logins that never appear on human builds | A `vercel.json` rule that skips preview builds from those commit authors. |
+| `git.deploymentEnabled` | The most expensive remaining non-production branches (up to 5 per project, 3 projects) | Turns off automatic deployments for those branches. It is withheld when production ran on the branch, or when any list entry couldn't be read. |
 | Build machine | A project that elastic selection moved to a larger machine, or that ran entirely on fixed Turbo (30 vCPU) | Pin the machine used before the first increase, or try enhanced (8 vCPU). Builds may take longer. |
 
 The `ignoreCommand` login rule and the `deploymentEnabled` branch rule skip matching builds even when a PR is open.
@@ -155,14 +156,14 @@ buildbill reads the same token as the Vercel CLI and never accepts one as a flag
 | `keyring`, `auto` | OS keyring | `auth.json` |
 
 With `--api`, buildbill uses only `VERCEL_TOKEN` and sends it to that server, never your saved login. Use it only
-with a server you trust.
+with a server you trust. buildbill also sends the team saved by `vercel switch` unless you pass `--team`.
 
 ## Sharing results
 
 | Flag | Output |
 |---|---|
 | `--json` | The full report on stdout. Errors go to stderr. |
-| `--redact` | Replaces team, project, branch and login names with stable placeholders such as `project-1`. Removes deployment IDs. Counts and costs stay unchanged. Replace the placeholders before using a fix snippet. |
+| `--redact` | Replaces team, project, branch and login names with placeholders such as `project-1`. Numbers are assigned per report, so they differ between runs. Removes deployment IDs. Counts and costs stay unchanged. Replace the placeholders before using a fix snippet. |
 | `--card <file>` | A 1200×630 PNG with totals and no names or deployment IDs, even without `--redact`. The report still prints. |
 
 The flags combine, for example `npx buildbill --json --redact --card out.png`. Read the output before you post it.
@@ -172,6 +173,9 @@ The flags combine, for example `npx buildbill --json --redact --card out.png`. R
 - Only Build CPU is covered. Functions, bandwidth and other usage aren't.
 - Teams with many deployments take longer: buildbill requests the details for each deployment, four at a time,
   and honours Vercel's rate limits.
+- Exit code 0 can still mean partial coverage. After three rate-limited (HTTP 429) responses in a row, buildbill stops
+  requesting details and counts the rest as failed to load. Check the coverage line, or `coverage` in JSON, before
+  you rely on a total. Exit code 1 means the run failed and 2 means invalid arguments or no usable token.
 - A deployment without `duration.cpuTimeForBilling` is never estimated. That field is what `vercel inspect` shows,
   and older builds may lack it.
 

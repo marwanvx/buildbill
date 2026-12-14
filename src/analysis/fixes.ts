@@ -67,7 +67,9 @@ export function fixes(
       candidates.push(b.charge.cpuMs);
     const kind = actorKind({ attribution: b.attribution });
     const login = attributeText(b.attribution?.gitUser?.login);
+    // The generated ignoreCommand only skips VERCEL_ENV=preview, so staging builds must not count toward it.
     if (
+      b.target == null &&
       login &&
       !login.includes("\0") &&
       !humanLogins.has(login.toLowerCase()) &&

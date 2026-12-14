@@ -31,7 +31,7 @@ All notable changes to buildbill. The format follows [Keep a Changelog](https://
 - Withhold suggestions to disable branch deployments when any deployment list entry is unreadable.
 - Report an error when a full page of deployments has no pagination cursor or the cursor fails to advance.
 - Show only safe error class names for unexpected errors.
-- Run the suggested `ignoreCommand` only when `VERCEL_ENV` is `preview`.
+- Run the suggested `ignoreCommand` only when `VERCEL_ENV` is `preview`, and count only preview builds toward it.
 - Accept only HTTP and HTTPS URLs for `--api`.
 - Include an estimate disclaimer in JSON reports and on share cards.
 - Label demo cards “Sample data”.

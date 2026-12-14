@@ -34,7 +34,7 @@ body:
     id: invoice
     attributes:
       label: Build CPU amount on your invoice
-      description: Enter only the Build CPU charge, including the currency.
+      description: Enter only the Build CPU charge before credits, included usage and discounts, with the currency. Say if your rate differs from $0.0035 per CPU minute.
     validations:
       required: true
   - type: input
