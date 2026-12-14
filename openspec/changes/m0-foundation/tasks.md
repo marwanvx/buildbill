@@ -9,7 +9,7 @@
 
 ## 2. Oracle and contract
 - [x] 2.1 tools/oracle/manifest.json with the docs/ORACLE.md sources (vercel/vercel commit, file paths for inspect, auth file location, team scope, list pagination; OpenAPI snapshot sha256); `pnpm oracle:fetch`; verify a changed byte fails.
-- [ ] 2.2 src/vercel/fields.ts registry for the m0 fields and `pnpm contract`; verify the three oracle-contract scenarios.
+- [x] 2.2 src/vercel/fields.ts registry for the m0 fields and `pnpm contract`; verify the three oracle-contract scenarios.
 - [x] 2.3 Port the inspect test fixtures (durations, buildMachine, unavailable cases) into test/fixtures with source headers; golden test: 60,000 ms x 12 cores = 720,000 CPU ms; verify with vitest.
 - [ ] 2.4 Prove whether @vercel/sdk keeps `duration.cpuTimeForBilling` when parsing a fixture; record the result in AGENTS.md "Rules learned"; verify the test.
 - [ ] 2.5 Refactor check; verify `pnpm ci:all`.
