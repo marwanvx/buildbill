@@ -1,8 +1,16 @@
 import { readdirSync, readFileSync } from "node:fs";
 import fc from "fast-check";
-import { describe, expect, test } from "vitest";
+import { HttpResponse, http } from "msw";
+import { afterEach, describe, expect, test } from "vitest";
+import type { Client } from "../src/vercel/client.ts";
 import { parseDeploymentBilling } from "../src/vercel/deployment.ts";
+import { DeploymentListError, listDeployments } from "../src/vercel/deployments.ts";
 import { FIELDS } from "../src/vercel/fields.ts";
+import { API, fixtureBody, run, tempMachine, useMockApi } from "./harness.ts";
+
+const api = useMockApi();
+const machine = tempMachine({ VERCEL_TOKEN: "t" });
+afterEach(machine.cleanup);
 
 const dir = new URL("./fixtures/inspect/", import.meta.url);
 const STRING_LEAVES = new Set([
@@ -103,4 +111,63 @@ test("the drift generator really breaks things (failure proof)", () => {
   const { copy } = drift(body, [{ kind: "null", pick: 2, value: 0 }]);
   expect(copy).toEqual({ duration: { timeForBilling: null } });
   expect(parseDeploymentBilling(copy)?.duration?.timeForBilling).toBeUndefined();
+});
+
+describe.each(
+  readdirSync(new URL("./fixtures/list/", import.meta.url)).map((n) => n.replace(/\.json$/, "")),
+)("drift of list page %s", (name) => {
+  const body = fixtureBody(`list/${name}`);
+  const since = Date.UTC(2020, 0, 1);
+  const until = Date.UTC(2020, 11, 31);
+
+  test("listDeployments throws nothing but DeploymentListError", async () => {
+    await fc.assert(
+      fc.asyncProperty(fc.array(op, { maxLength: 8 }), async (ops) => {
+        const { copy } = drift(body, ops);
+        const client: Client = { request: async () => copy };
+        try {
+          const list = await listDeployments({
+            client,
+            sinceMs: since,
+            untilMs: until,
+            sleep: async () => {},
+          });
+          expect(list.deployments.every((d) => d.createdAt >= since && d.createdAt <= until)).toBe(
+            true,
+          );
+        } catch (err) {
+          expect(err).toBeInstanceOf(DeploymentListError);
+        }
+      }),
+      { numRuns: 300 },
+    );
+  });
+
+  test("the CLI exits 0 or 1 and prints no stack, whatever the page looks like", async () => {
+    let page: unknown = body;
+    api.use(
+      http.get(
+        `${API}/v7/deployments`,
+        () =>
+          new HttpResponse(JSON.stringify(page), {
+            headers: { "content-type": "application/json" },
+          }),
+      ),
+      http.get(`${API}/*`, () => new HttpResponse(null, { status: 404 })),
+    );
+    await fc.assert(
+      fc.asyncProperty(fc.array(op, { maxLength: 8 }), async (ops) => {
+        page = drift(body, ops).copy;
+        const r = await run(
+          ["--api", API, "--team", "acme", "--since", "2020-01-01", "--until", "2020-12-31"],
+          machine.auth,
+        );
+        expect([0, 1]).toContain(r.code);
+        expect(r.stderr).not.toContain("    at ");
+        if (r.code === 0)
+          expect(r.stdout).toMatch(/\d (deployments?|list entr)|No deployments found/);
+      }),
+      { numRuns: 40 },
+    );
+  });
 });

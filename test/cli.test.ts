@@ -4,7 +4,19 @@ import { HttpResponse, http } from "msw";
 import { afterEach, describe, expect, test } from "vitest";
 import pkg from "../package.json" with { type: "json" };
 import { NO_TOKEN_HINT } from "../src/vercel/auth.ts";
-import { API, listEmpty, listPage, run, tempMachine, useMockApi, whoamiOk } from "./harness.ts";
+import {
+  API,
+  detailByUid,
+  fixtureBody,
+  fixtureDeployment,
+  listEmpty,
+  listOf,
+  listPage,
+  run,
+  tempMachine,
+  useMockApi,
+  whoamiOk,
+} from "./harness.ts";
 
 const api = useMockApi();
 const machines: ReturnType<typeof tempMachine>[] = [];
@@ -34,7 +46,7 @@ test("--version and --help exit 0 without a token", async () => {
   expect(help.stdout).toMatchInlineSnapshot(`
     "Usage: buildbill [options]
 
-    Shows where a Vercel team's Build CPU bill went (beta: this version only counts deployments).
+    Shows where a Vercel team's Build CPU bill went (beta: this version only counts deployments and how many have billing data).
 
     Options:
       --since <date>  First UTC day of the billing window, YYYY-MM-DD (default: 30 days before now)
@@ -79,7 +91,8 @@ describe("with a token", () => {
     );
     expect(r).toMatchObject({ code: 0, stderr: "" });
     expect(r.stdout).toMatchInlineSnapshot(`
-      "buildbill 1.2.3 (beta): 0 deployments for your personal account from 2020-03-02 to 2020-04-01 (UTC).
+      "buildbill 1.2.3 (beta): your personal account, 2020-03-02 to 2020-04-01 (UTC)
+      No deployments found for your personal account from 2020-03-02 to 2020-04-01 (UTC).
       "
     `);
     expect(api.seen()).toEqual([
@@ -114,7 +127,7 @@ describe("team scope", () => {
     api.use(listEmpty);
     const r = await run(["--api", API, "--team", "acme"], machine({ VERCEL_TOKEN: "t" }).auth);
     expect(r).toMatchObject({ code: 0, stderr: "" });
-    expect(r.stdout).toContain("0 deployments for team acme from");
+    expect(r.stdout).toContain("No deployments found for team acme from");
     expect(api.seen().map((s) => new URL(s.url).pathname)).toEqual(["/v7/deployments"]);
     expect(query(api.seen()[0]?.url ?? "")).toMatchObject({ slug: "acme" });
     expect(api.seen()[0]?.url).not.toContain("teamId");
@@ -194,18 +207,19 @@ describe("team scope", () => {
 describe("billing window", () => {
   test("--since and --until are UTC days, both inclusive, and filter by createdAt", async () => {
     // before-window holds a deployment on 2020-03-20 and one in February 2020, which is not counted
-    api.use(whoamiOk, listPage("list/before-window"));
+    api.use(whoamiOk, listPage("list/before-window"), detailByUid);
     const r = await run(
       ["--api", API, "--since", "2020-03-20", "--until", "2020-03-20"],
       machine({ VERCEL_TOKEN: "t" }).auth,
     );
     expect(r).toMatchObject({ code: 0, stderr: "" });
     expect(r.stdout).toBe(
-      "buildbill 1.2.3 (beta): 1 deployments for your personal account from 2020-03-20 to 2020-03-20 (UTC).\n",
+      "buildbill 1.2.3 (beta): your personal account, 2020-03-20 to 2020-03-20 (UTC)\n1 deployment; 0 had billing data, 1 unavailable.\n",
     );
     expect(api.seen().map((s) => s.url)).toEqual([
       `${API}/v2/user`,
       `${API}/v7/deployments?limit=100&since=${Date.UTC(2020, 2, 20)}&until=${Date.UTC(2020, 2, 21) - 1}`,
+      `${API}/v13/deployments/dpl_partial-duration`,
     ]);
   });
 
@@ -256,5 +270,132 @@ describe("refused input exits 2 with usage and no stack trace", () => {
   test("--api must be a URL", async () => {
     const r = await run(["--api", "not a url"], machine({ VERCEL_TOKEN: "t" }).auth);
     expect(r).toMatchObject({ code: 2, stdout: "" });
+  });
+});
+
+describe("billing fields and coverage", () => {
+  const now = Date.UTC(2020, 3, 1, 12);
+  const go = (extra: string[] = []) =>
+    run(
+      ["--api", API, "--team", "acme", ...extra],
+      machine({ VERCEL_TOKEN: "t" }).auth,
+      undefined,
+      () => now,
+    );
+  const coverage = (stdout: string) => stdout.split("\n")[1];
+
+  test("Billing data present: cpuTimeForBilling 720,000 counts, and the detail is read by its uid with the team scope", async () => {
+    api.use(listOf(["elastic-12-cores"], now), detailByUid);
+    const r = await go();
+    expect(r).toMatchObject({ code: 0, stderr: "" });
+    expect(coverage(r.stdout)).toBe("1 deployment; 1 had billing data, 0 unavailable.");
+    expect(api.seen().at(-1)?.url).toBe(`${API}/v13/deployments/dpl_elastic-12-cores?slug=acme`);
+  });
+
+  test("Billing data missing: seconds only is unavailable and the run exits 0", async () => {
+    api.use(listOf(["seconds-no-billing"], now), detailByUid);
+    const r = await go();
+    expect(r.code).toBe(0);
+    expect(coverage(r.stdout)).toBe("1 deployment; 0 had billing data, 1 unavailable.");
+  });
+
+  test("Billing data missing: a detail request that fails after its retries is unavailable, not dropped", async () => {
+    api.use(
+      listOf(["elastic-12-cores", "refreshed-4-cores"], now),
+      http.get(
+        `${API}/v13/deployments/dpl_refreshed-4-cores`,
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+      detailByUid,
+    );
+    const r = await go();
+    expect(r.code).toBe(0);
+    expect(coverage(r.stdout)).toBe("2 deployments; 1 had billing data, 1 unavailable.");
+    expect(api.seen().filter((s) => s.url.includes("dpl_refreshed-4-cores"))).toHaveLength(4);
+  });
+
+  test("a detail that is not an object or not JSON is unavailable", async () => {
+    api.use(
+      listOf(["elastic-12-cores", "refreshed-4-cores"], now),
+      http.get(`${API}/v13/deployments/dpl_elastic-12-cores`, () => HttpResponse.json([1])),
+      http.get(`${API}/v13/deployments/dpl_refreshed-4-cores`, () => new HttpResponse("<html>")),
+    );
+    const r = await go();
+    expect(r.code).toBe(0);
+    expect(coverage(r.stdout)).toBe("2 deployments; 0 had billing data, 2 unavailable.");
+  });
+
+  test("Mixed coverage: 3 deployments, one without billing data", async () => {
+    api.use(
+      listOf(["elastic-12-cores", "seconds-no-billing", "server-cpu-value-only"], now),
+      detailByUid,
+    );
+    const r = await go();
+    expect(r).toMatchObject({ code: 0, stderr: "" });
+    expect(r.stdout).toBe(
+      "buildbill 1.2.3 (beta): team acme, 2020-03-02 to 2020-04-01 (UTC)\n3 deployments; 2 had billing data, 1 unavailable.\n",
+    );
+  });
+
+  test("Empty window: says so for the scope and the window, and exits 0", async () => {
+    api.use(listEmpty);
+    const r = await go();
+    expect(r).toMatchObject({ code: 0, stderr: "" });
+    expect(r.stdout).toBe(
+      "buildbill 1.2.3 (beta): team acme, 2020-03-02 to 2020-04-01 (UTC)\nNo deployments found for team acme from 2020-03-02 to 2020-04-01 (UTC).\n",
+    );
+  });
+
+  test("unreadable list entries are reported next to the counts, not counted as deployments", async () => {
+    api.use(
+      http.get(`${API}/v7/deployments`, () =>
+        HttpResponse.json({
+          deployments: [null, { uid: "dpl_elastic-12-cores", createdAt: now }, {}],
+        }),
+      ),
+      detailByUid,
+    );
+    expect(coverage((await go()).stdout)).toBe(
+      "1 deployment; 1 had billing data, 0 unavailable, 2 list entries unreadable.",
+    );
+  });
+
+  test("a uid is URL-encoded in the detail path", async () => {
+    api.use(
+      http.get(`${API}/v7/deployments`, () =>
+        HttpResponse.json({ deployments: [{ uid: "a/b c?d", createdAt: now }] }),
+      ),
+      http.get(`${API}/v13/deployments/*`, () => HttpResponse.json({})),
+    );
+    await go();
+    expect(api.seen().at(-1)?.url).toBe(`${API}/v13/deployments/a%2Fb%20c%3Fd?slug=acme`);
+  });
+
+  // Fixture-derived: each listed deployment is the page-1 fixture with only uid and createdAt changed.
+  test("1,000 deployments: at most 4 detail requests in flight (and 4 are reached), no real sleeping, numbers with thousands separators", async () => {
+    const all = Array.from({ length: 1000 }, (_, i) => fixtureDeployment(`dpl_n${i}`, now - 1 - i));
+    let inFlight = 0;
+    let max = 0;
+    api.use(
+      http.get(`${API}/v7/deployments`, ({ request }) => {
+        const until = Number(new URL(request.url).searchParams.get("until"));
+        const rest = all.filter((d) => d.createdAt < until);
+        const page = rest.slice(0, 100);
+        return HttpResponse.json({
+          deployments: page,
+          pagination: { next: rest.length > 100 ? page.at(-1)?.createdAt : null },
+        });
+      }),
+      http.get(`${API}/v13/deployments/:uid`, async () => {
+        max = Math.max(max, ++inFlight);
+        await new Promise((r) => setTimeout(r, 1));
+        inFlight--;
+        return HttpResponse.json(fixtureBody("inspect/elastic-12-cores"));
+      }),
+    );
+    const r = await go();
+    expect(r.code).toBe(0);
+    expect(coverage(r.stdout)).toBe("1,000 deployments; 1,000 had billing data, 0 unavailable.");
+    expect(max).toBe(4);
   });
 });

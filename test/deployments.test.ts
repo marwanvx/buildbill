@@ -1,6 +1,10 @@
+import { readdirSync } from "node:fs";
+import fc from "fast-check";
 import { HttpResponse, http, type JsonBodyType } from "msw";
 import { describe, expect, test } from "vitest";
+import { z } from "zod";
 import { createClient } from "../src/vercel/client.ts";
+import { fetchCoverage } from "../src/vercel/deployment.ts";
 import { DeploymentListError, listDeployments } from "../src/vercel/deployments.ts";
 import { API, fixtureBody, useMockApi } from "./harness.ts";
 
@@ -127,5 +131,46 @@ describe("drift never crashes an item, but a bad page fails the run", () => {
   ])("%s", async (_name, body) => {
     api.use(serve({ [UNTIL]: body }));
     await expect(list()).rejects.toBeInstanceOf(DeploymentListError);
+  });
+});
+
+describe("Coverage: billing + unavailable === total", () => {
+  const names = readdirSync(new URL("./fixtures/inspect/", import.meta.url)).map((n) =>
+    n.replace(/\.json$/, ""),
+  );
+  // 404 (fails at once) and 500 (fails after the retries) stand for a detail that cannot be read.
+  const hasBilling = (name: string) =>
+    z
+      .looseObject({ duration: z.looseObject({ cpuTimeForBilling: z.number() }) })
+      .safeParse(name === "gone" || name === "boom" ? undefined : fixtureBody(`inspect/${name}`))
+      .success;
+
+  test("random mixes of inspect fixtures and failing details", async () => {
+    api.use(
+      http.get(`${API}/v13/deployments/dpl_gone`, () => new HttpResponse(null, { status: 404 })),
+      http.get(`${API}/v13/deployments/dpl_boom`, () => new HttpResponse(null, { status: 500 })),
+      http.get(`${API}/v13/deployments/:uid`, ({ params }) =>
+        HttpResponse.json(fixtureBody(`inspect/${String(params.uid).replace(/^dpl_/, "")}`)),
+      ),
+    );
+    const client = createClient({ token: "t", baseUrl: API, sleep: async () => {} });
+    await fc.assert(
+      fc.asyncProperty(
+        fc.array(fc.constantFrom(...names, "gone", "boom"), { maxLength: 12 }),
+        async (mix) => {
+          const result = await fetchCoverage({
+            client,
+            deployments: mix.map((n) => ({ uid: `dpl_${n}` })),
+          });
+          expect(result).toEqual({
+            total: mix.length,
+            withBilling: mix.filter(hasBilling).length,
+            unavailable: mix.filter((n) => !hasBilling(n)).length,
+          });
+          expect(result.withBilling + result.unavailable).toBe(result.total);
+        },
+      ),
+      { numRuns: 25 },
+    );
   });
 });

@@ -33,7 +33,7 @@ that match the Vercel CLI.
 - **Retry port.** Pin `cli/src/util/response-error.ts` (which statuses carry `retryAfterMs`) and the async-retry
   source at the version the CLI lockfile pins; port its defaults (factor 2, minTimeout 1 s; the CLI does not set `randomize`, so the backoff is exactly 1 s, 2 s, 4 s) into the
   existing loop with injected `sleep` and `random`. No async-retry dependency: the loop is a few lines.
-- **Output.** One plain-text block on stdout: scope, window, `N deployments; M had billing data; K unavailable`.
+- **Output.** One plain-text block on stdout: scope, window, `N deployments; M had billing data, K unavailable` (and `, U list entries unreadable` when list items could not be read).
   m3 replaces it with the report.
 
 ## Risks / Trade-offs

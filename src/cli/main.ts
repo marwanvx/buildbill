@@ -1,6 +1,7 @@
 import { parseArgs } from "node:util";
 import { type AuthDeps, discoverToken, savedTeamId } from "../vercel/auth.ts";
 import { createClient, type TeamScope, VercelApiError } from "../vercel/client.ts";
+import { fetchCoverage } from "../vercel/deployment.ts";
 import { DeploymentListError, listDeployments } from "../vercel/deployments.ts";
 import { fetchUser } from "../vercel/user.ts";
 import { resolveWindow, utcDay } from "./window.ts";
@@ -18,7 +19,7 @@ export interface CliDeps {
 
 const USAGE = `Usage: buildbill [options]
 
-Shows where a Vercel team's Build CPU bill went (beta: this version only counts deployments).
+Shows where a Vercel team's Build CPU bill went (beta: this version only counts deployments and how many have billing data).
 
 Options:
   --since <date>  First UTC day of the billing window, YYYY-MM-DD (default: 30 days before now)
@@ -62,6 +63,9 @@ function describe(err: VercelApiError): string {
 const flagScope = (value: string): TeamScope =>
   value.startsWith("team_") ? { teamId: value } : { slug: value };
 const teamName = (team: TeamScope) => ("teamId" in team ? team.teamId : team.slug);
+const number = new Intl.NumberFormat("en-US");
+const count = (n: number, one: string, many: string) =>
+  `${number.format(n)} ${n === 1 ? one : many}`;
 const savedScope = (id: string | undefined): TeamScope | undefined =>
   id === undefined ? undefined : { teamId: id };
 
@@ -156,14 +160,27 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
       if (defaultTeamId !== undefined) team = { teamId: defaultTeamId };
     }
     const scope = team === undefined ? "your personal account" : `team ${teamName(team)}`;
+    const client = createClient({ ...base, ...team });
     const list = await listDeployments({
-      client: createClient({ ...base, ...team }),
+      client,
       sinceMs: window.sinceMs,
       untilMs: window.untilMs,
       sleep: deps.client?.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms))),
     });
+    const { total, withBilling, unavailable } = await fetchCoverage({
+      client,
+      deployments: list.deployments,
+    });
+    const days = `${utcDay(window.sinceMs)} to ${utcDay(window.untilMs)} (UTC)`;
+    const unreadable =
+      list.unreadable > 0
+        ? `, ${count(list.unreadable, "list entry", "list entries")} unreadable`
+        : "";
     deps.stdout(
-      `buildbill ${deps.version} (beta): ${list.deployments.length} deployments for ${scope} from ${utcDay(window.sinceMs)} to ${utcDay(window.untilMs)} (UTC).\n`,
+      `buildbill ${deps.version} (beta): ${scope}, ${days}\n` +
+        (total === 0
+          ? `No deployments found for ${scope} from ${days}${unreadable}.\n`
+          : `${count(total, "deployment", "deployments")}; ${number.format(withBilling)} had billing data, ${number.format(unavailable)} unavailable${unreadable}.\n`),
     );
     return 0;
   } catch (err) {

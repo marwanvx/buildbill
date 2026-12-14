@@ -27,6 +27,28 @@ export const listPage = (name: string) =>
   http.get(`${API}/v7/deployments`, () => HttpResponse.json(fixtureBody(name)));
 export const listEmpty = listPage("list/empty");
 
+// uid dpl_<name> is the detail body test/fixtures/inspect/<name>.json (as the list fixtures say).
+export const detailByUid = http.get(`${API}/v13/deployments/:uid`, ({ params }) =>
+  HttpResponse.json(fixtureBody(`inspect/${String(params.uid).replace(/^dpl_/, "")}`)),
+);
+
+// Fixture-derived: the first deployment of list/page-1 with only uid and createdAt changed, newest first from newestMs.
+export function fixtureDeployment(uid: string, createdAt: number) {
+  const [base] = z
+    .looseObject({ deployments: z.array(z.looseObject({})).min(1) })
+    .parse(fixtureBody("list/page-1")).deployments;
+  return { ...base, uid, createdAt };
+}
+
+export function listOf(names: readonly string[], newestMs: number) {
+  return http.get(`${API}/v7/deployments`, () =>
+    HttpResponse.json({
+      deployments: names.map((name, i) => fixtureDeployment(`dpl_${name}`, newestMs - i)),
+      pagination: { count: names.length, next: null, prev: null },
+    }),
+  );
+}
+
 interface Seen {
   method: string;
   url: string;
