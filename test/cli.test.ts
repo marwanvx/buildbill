@@ -103,7 +103,7 @@ describe("with a token", () => {
       { method: "GET", url: `${API}/v2/user`, authorization: "Bearer env-token" },
       {
         method: "GET",
-        url: `${API}/v7/deployments?limit=100&since=${now - 30 * 86_400_000}&until=${now}`,
+        url: `${API}/v7/deployments?limit=100&since=${now - 30 * 86_400_000 - 1}&until=${now + 1}`,
         authorization: "Bearer env-token",
       },
     ]);
@@ -244,6 +244,19 @@ describe("team scope", () => {
     },
   );
 
+  test("sanitizes an inaccessible defaultTeamId on stderr", async () => {
+    const whoami = fixtureBody("user/whoami");
+    if (!isRecord(whoami) || !isRecord(whoami.user)) throw new Error("expected a user fixture");
+    const user = { ...whoami.user, defaultTeamId: "team_a\n\u001b[31m" };
+    api.use(
+      http.get(`${API}/v2/user`, () => HttpResponse.json({ user })),
+      http.get(`${API}/v7/deployments`, () => new HttpResponse(null, { status: 403 })),
+    );
+    const r = await run(["--api", API], machine({ VERCEL_TOKEN: "t" }).auth);
+    expect(r).toMatchObject({ code: 1, stdout: "" });
+    expect(r.stderr).toContain("team team_a??[31m is not accessible (HTTP 403)");
+  });
+
   test("an empty --team exits 2 and makes no request", async () => {
     const r = await run(["--api", API, "--team", ""], machine({ VERCEL_TOKEN: "t" }).auth);
     expect(r).toMatchObject({ code: 2, stdout: "" });
@@ -265,7 +278,7 @@ describe("billing window", () => {
     );
     expect(api.seen().map((s) => s.url)).toEqual([
       `${API}/v2/user`,
-      `${API}/v7/deployments?limit=100&since=${Date.UTC(2020, 2, 20)}&until=${Date.UTC(2020, 2, 21) - 1}`,
+      `${API}/v7/deployments?limit=100&since=${Date.UTC(2020, 2, 20) - 1}&until=${Date.UTC(2020, 2, 21)}`,
       `${API}/v13/deployments/dpl_partial-duration`,
     ]);
   });
@@ -283,6 +296,7 @@ describe("billing window", () => {
   test.each([
     ["--since is not a date", ["--since", "yesterday"]],
     ["--until is not a date", ["--until", "2020-3-1"]],
+    ["--since has an invalid month", ["--since", "2026-13-01"]],
     ["--since is a day that does not exist", ["--since", "2020-02-30"]],
     ["--since is after --until", ["--since", "2020-03-02", "--until", "2020-03-01"]],
     ["--since is after the default until (now)", ["--since", "2999-01-01"]],
@@ -421,6 +435,26 @@ describe("billing fields and coverage", () => {
     expect(r.code).toBe(0);
     expect(coverage(r.stdout)).toBe("2 deployments; 1 had billing data, 1 unavailable.");
     expect(api.seen().filter((s) => s.url.includes("dpl_refreshed-4-cores"))).toHaveLength(4);
+  });
+
+  test("repeated exhausted 429s stop detail requests and warn once about partial coverage", async () => {
+    let attempts = 0;
+    api.use(
+      listOf(
+        Array.from({ length: 20 }, (_, i) => `limited-${i}`),
+        now,
+      ),
+      http.get(`${API}/v13/deployments/:uid`, () => {
+        attempts++;
+        return new HttpResponse(null, { status: 429, headers: { "Retry-After": "60" } });
+      }),
+    );
+    const r = await go();
+    expect(attempts).toBeLessThanOrEqual(6 * 4);
+    expect(attempts).toBeGreaterThanOrEqual(3 * 4);
+    expect(r.code).toBe(0);
+    expect(coverage(r.stdout)).toBe("20 deployments; 0 had billing data, 20 unavailable.");
+    expect(r.stderr).toBe("buildbill: Vercel rate-limited this run. Coverage is partial.\n");
   });
 
   test("a detail that is not an object or not JSON is unavailable", async () => {
@@ -655,10 +689,12 @@ describe("billing fields and coverage", () => {
   test.each([true, false])("detail progress with stderr TTY %s", async (tty) => {
     api.use(
       listOf(
-        Array.from({ length: 205 }, () => "elastic-12-cores"),
+        Array.from({ length: 205 }, (_, i) => `n${i}`),
         now,
       ),
-      detailByUid,
+      http.get(`${API}/v13/deployments/:uid`, () =>
+        HttpResponse.json(fixtureBody("inspect/elastic-12-cores")),
+      ),
     );
     const r = await run(
       ["--api", API, "--team", "acme", "--json"],

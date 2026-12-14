@@ -82,7 +82,7 @@ function mainError(errors: VercelApiError[]): VercelApiError {
 }
 
 type Attempt =
-  | { kind: "ok"; res: Response }
+  | { kind: "ok"; text: string; status: number }
   | { kind: "retry"; error: VercelApiError; waitMs: number | undefined };
 
 export type Client = ReturnType<typeof createClient>;
@@ -94,7 +94,7 @@ export function createClient(opts: ClientOptions) {
   const timeoutMs = opts.timeoutMs ?? 30_000;
   // CLI: async-retry with retries = 3, so 4 attempts.
   const retries = opts.retries ?? 3;
-  const baseUrl = opts.baseUrl ?? DEFAULT_BASE_URL;
+  const baseUrl = new URL(opts.baseUrl ?? DEFAULT_BASE_URL);
 
   // Throws (no retry) for a timeout, a 4xx without Retry-After and a wait over MAX_WAIT_MS, as client.ts Client.fetch bails.
   async function attempt(url: URL, method: string, path: string): Promise<Attempt> {
@@ -105,6 +105,7 @@ export function createClient(opts: ClientOptions) {
         headers: { authorization: `Bearer ${opts.token}` },
         signal: AbortSignal.timeout(timeoutMs),
       });
+      if (res.ok) return { kind: "ok", text: await res.text(), status: res.status };
     } catch (err) {
       // A dead timeout signal would only reject again, so it bails; any other network error is retried.
       const timedOut =
@@ -113,7 +114,6 @@ export function createClient(opts: ClientOptions) {
       if (timedOut) throw error;
       return { kind: "retry", error, waitMs: undefined };
     }
-    if (res.ok) return { kind: "ok", res };
     await res.body?.cancel();
     const error = new VercelApiError("http", method, path, res.status);
     const waitMs = retryAfterMs(res);
@@ -128,6 +128,7 @@ export function createClient(opts: ClientOptions) {
     // A path like "https://evil" or "//evil" would send the token to another host.
     if (!/^\/(?!\/)/.test(path)) throw new VercelApiError("path", method, "(invalid)");
     const url = new URL(path, baseUrl);
+    if (url.origin !== baseUrl.origin) throw new VercelApiError("path", method, "(invalid)");
     if (!url.searchParams.has("teamId") && !url.searchParams.has("slug")) {
       if (opts.teamId !== undefined) url.searchParams.set("teamId", opts.teamId);
       else if (opts.slug !== undefined) url.searchParams.set("slug", opts.slug);
@@ -137,9 +138,9 @@ export function createClient(opts: ClientOptions) {
       const out = await attempt(url, method, path);
       if (out.kind === "ok") {
         try {
-          return await out.res.json();
+          return JSON.parse(out.text);
         } catch {
-          throw new VercelApiError("invalid-json", method, path, out.res.status);
+          throw new VercelApiError("invalid-json", method, path, out.status);
         }
       }
       errors.push(out.error);
