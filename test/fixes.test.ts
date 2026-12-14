@@ -242,7 +242,7 @@ test("report keeps the four fixes in order for rendering as JSON", () => {
   expect(report.fixes.map((f) => JSON.parse(renderFixSnippet(f)))).toEqual([
     preset,
     {
-      ignoreCommand: `[ "$VERCEL_ENV" != "production" ] && { [ "$VERCEL_GIT_COMMIT_AUTHOR_LOGIN" = 'Copilot' ] || [ "$VERCEL_GIT_COMMIT_AUTHOR_LOGIN" = 'dependabot[bot]' ]; }`,
+      ignoreCommand: `[ "$VERCEL_ENV" = "preview" ] && { [ "$VERCEL_GIT_COMMIT_AUTHOR_LOGIN" = 'Copilot' ] || [ "$VERCEL_GIT_COMMIT_AUTHOR_LOGIN" = 'dependabot[bot]' ]; }`,
     },
     { git: { deploymentEnabled: { "feat-a": false, "feat-b": false } } },
     { resourceConfig: { buildMachineSelection: "fixed", buildMachineType: "standard" } },
@@ -258,13 +258,15 @@ test("ignoreCommand skips matching previews and keeps production builds", () => 
     config: { logins: ["Copilot", bot] },
   });
   const command: string = JSON.parse(json).ignoreCommand;
-  function status(environment: string, login: string) {
+  function status(environment: string | undefined, login: string) {
     return spawnSync("sh", ["-c", command], {
       env: { ...process.env, VERCEL_ENV: environment, VERCEL_GIT_COMMIT_AUTHOR_LOGIN: login },
     }).status;
   }
   for (const login of ["Copilot", bot]) {
     expect(status("production", login)).toBe(1);
+    expect(status(undefined, login)).toBe(1);
+    expect(status("development", login)).toBe(1);
     expect(status("preview", login)).toBe(0);
   }
   expect(status("preview", "alice")).toBe(1);

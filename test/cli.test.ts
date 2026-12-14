@@ -400,7 +400,7 @@ describe("billing fields and coverage", () => {
       stdout.slice(stdout.indexOf("Fixes:"), stdout.indexOf("\n\nBy branch:")),
     ).toMatchInlineSnapshot(`
       "Fixes:
-        Add to vercel.json, or combine with your existing ignoreCommand: {"ignoreCommand":"[ \\"$VERCEL_ENV\\" != \\"production\\" ] && { [ \\"$VERCEL_GIT_COMMIT_AUTHOR_LOGIN\\" = 'dependabot[bot]' ]; }"} — addresses 1 build, 8.0 CPU minutes, $0.03
+        Add to vercel.json, or combine with your existing ignoreCommand: {"ignoreCommand":"[ \\"$VERCEL_ENV\\" = \\"preview\\" ] && { [ \\"$VERCEL_GIT_COMMIT_AUTHOR_LOGIN\\" = 'dependabot[bot]' ]; }"} — addresses 1 build, 8.0 CPU minutes, $0.03
         Fixes may overlap. buildbill changes nothing."
     `);
   });
@@ -626,7 +626,7 @@ describe("billing fields and coverage", () => {
       Peak day: 2020-03-20, 20.0 CPU minutes
 
       Fixes:
-        Add to vercel.json, or combine with your existing ignoreCommand: {"ignoreCommand":"[ \\"$VERCEL_ENV\\" != \\"production\\" ] && { [ \\"$VERCEL_GIT_COMMIT_AUTHOR_LOGIN\\" = 'cursoragent' ]; }"} — addresses 1 build, 8.0 CPU minutes, $0.03
+        Add to vercel.json, or combine with your existing ignoreCommand: {"ignoreCommand":"[ \\"$VERCEL_ENV\\" = \\"preview\\" ] && { [ \\"$VERCEL_GIT_COMMIT_AUTHOR_LOGIN\\" = 'cursoragent' ]; }"} — addresses 1 build, 8.0 CPU minutes, $0.03
         Fixes may overlap. buildbill changes nothing.
 
       By branch:

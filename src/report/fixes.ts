@@ -9,7 +9,7 @@ export function renderFixSnippet(fix: Fix): string {
       const matches = fix.config.logins
         .map((login) => `[ "$VERCEL_GIT_COMMIT_AUTHOR_LOGIN" = ${shellWord(login)} ]`)
         .join(" || ");
-      const ignoreCommand = `[ "$VERCEL_ENV" != "production" ] && { ${matches}; }`;
+      const ignoreCommand = `[ "$VERCEL_ENV" = "preview" ] && { ${matches}; }`;
       return jsonText({ ignoreCommand });
     }
     case "deploymentEnabled": {
