@@ -5,24 +5,25 @@
 src/cli          main.ts: flags (parseArgs), exit codes, the one-screen output; window.ts: --since/--until as UTC days; index.ts: process wiring
   src/report     planned (m2/m3): terminal table, JSON report, fix suggestions, share card (PNG)
     src/analysis planned (m2): pure functions for cost per build, groupings, ghost builds, machine switches, reconciliation
-      src/model  money.ts in code (m2): domain types for the concepts below; no I/O
+      src/model  money.ts and build.ts in code (m2): domain types for the concepts below; no I/O, imports nothing from src/vercel
   src/vercel     the only module with network or disk I/O (the files below)
 ```
 src/vercel files:
 - `auth.ts`: token discovery (VERCEL_TOKEN, then the Vercel CLI's auth.json or OS keyring) and the saved `currentTeam` from config.json.
 - `client.ts`: read-only GET client with the Vercel CLI's retry rules (5xx and network errors retried, Retry-After honoured, other 4xx and timeouts not) and team scope (`teamId` or `slug` on every request); `VercelApiError` carries only method, path and status.
-- `deployments.ts`: the paginated `/v7/deployments` list, filtered to the window; entries without a readable uid or createdAt count as unreadable.
-- `deployment.ts`: `/v13/deployments/{uid}` billing fields and the coverage pool (four detail requests in flight).
+- `deployments.ts`: the paginated `/v7/deployments` list, filtered to the window; entries without a readable uid or createdAt count as unreadable; each kept entry carries only the registered attribution fields (a wrong-typed one is undefined).
+- `deployment.ts`: `/v13/deployments/{uid}` billing, state and machine fields; `fetchBuilds` (four detail requests in flight) returns one `Build` per listed deployment, in order.
 - `user.ts`: `/v2/user` for the default team. `fields.ts`: the field registry. `lenient.ts`: zod fields that turn wrong types into "unavailable".
 
 ## Domain concepts (add a concept here before using it in two places)
 In code now:
-- **Deployment** (`ListedDeployment`, `DeploymentBilling`): a list entry (uid, createdAt) and the billing fields of its detail, parsed at the boundary; every billing field optional.
-- **Coverage** (`Coverage` in deployment.ts): `total` deployments in the window, `withBilling` (detail has `duration.cpuTimeForBilling`) and `unavailable`; the two add up to the total.
+- **Deployment** (`ListedDeployment`, `DeploymentBilling`): a list entry (uid, createdAt, attribution fields) and the billing, state and machine fields of its detail, parsed at the boundary; every field but uid and createdAt optional.
+- **Build** (src/model/build.ts): one per counted deployment: its list attribution (`name`, `projectId`, `target` (null is a preview), `source`, `creator`, `attribution.gitUser`, `gitSource`), `readyState`, `ready`, `machine` and a `Charge`.
+- **Charge** (build.ts): `{ kind: "billed", cpuMs }` or `{ kind: "unavailable" }`; a `cpuTimeForBilling` that is missing or not a non-negative safe integer is unavailable, never repaired.
+- **Coverage** (`coverageOf(builds)` in build.ts): `total` builds, `withBilling` (billed charge) and `unavailable`; the two add up to the total by construction.
 - **TeamScope** (client.ts): `{ teamId }` or `{ slug }`, never both.
 - **CpuMs** and **MicroUsd** (src/model/money.ts): branded non-negative safe integers, billed build CPU milliseconds and money in micro-dollars; `cpuMs()` rejects anything else, `sumCpuMs()` refuses an unsafe total. `PRICE_MICRO_USD_PER_CPU_MINUTE` (3,500, source and date in docs/ORACLE.md) is the one price; `microUsd()` is `floor((ms * 3,500 + 30,000) / 60,000)`, half up, and throws when the product is not a safe integer.
 Planned (m2/m3), not in code:
-- **BuildCharge**: a deployment's billed CPU and cost, or `unavailable` with a reason.
 - **Actor**: who triggered a build: human, bot, coding agent, or unknown (rules from git metadata only).
 - **GhostBuild**: a billed build that produced nothing anyone used (definition in the m2 spec).
 - **MachineSwitch**: a change of build machine type for a project over time (elastic moves included).

@@ -1,7 +1,8 @@
 import { parseArgs } from "node:util";
+import { coverageOf } from "../model/build.ts";
 import { type AuthDeps, discoverToken, savedTeamId } from "../vercel/auth.ts";
 import { createClient, type TeamScope, VercelApiError, wait } from "../vercel/client.ts";
-import { fetchCoverage } from "../vercel/deployment.ts";
+import { fetchBuilds } from "../vercel/deployment.ts";
 import { DeploymentListError, listDeployments } from "../vercel/deployments.ts";
 import { fetchUser } from "../vercel/user.ts";
 import { resolveWindow, utcDay } from "./window.ts";
@@ -167,10 +168,9 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
       untilMs: window.untilMs,
       sleep: deps.client?.sleep ?? wait,
     });
-    const { total, withBilling, unavailable } = await fetchCoverage({
-      client,
-      deployments: list.deployments,
-    });
+    const { total, withBilling, unavailable } = coverageOf(
+      await fetchBuilds({ client, deployments: list.deployments }),
+    );
     const days = `${utcDay(window.sinceMs)} to ${utcDay(window.untilMs)} (UTC)`;
     const unreadable =
       list.unreadable > 0
