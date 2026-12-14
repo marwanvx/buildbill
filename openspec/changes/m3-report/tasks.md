@@ -10,7 +10,7 @@
 - [x] 2.1 Pin `packages/config/src/types.ts` (`GitConfig.deploymentEnabled`, `GitDeploymentConfig`, `ignoreCommand`) at the same commit; add reference rows with quotes for `VERCEL_GIT_COMMIT_AUTHOR_LOGIN` (system environment variables page) and the ignored build step exit codes; cite `PATCH /v9/projects/{idOrName}` `resourceConfig.buildMachineSelection`/`buildMachineType`; verify `pnpm oracle:fetch` and docs/ORACLE.md rows.
 - [x] 2.2 Fix rules (bot/agent `ignoreCommand`, top-5 `git.deploymentEnabled` excluding bot-fixed builds and unavailable branches, elastic machine move to more cores) with CPU, cost and build count addressed; logins and branches safely quoted (fast-check: any string yields valid JSON and a shell word that round-trips); verify every fix-suggestions scenario in test/fixes.test.ts.
 - [x] 2.3 Fixes section in the terminal ("addresses", overlap note, "buildbill changes nothing"); verify inline snapshots in test/cli.test.ts and test/canary.test.ts.
-- [ ] 2.4 Refactor check; docs/ARCHITECTURE.md domain concept **Fix**; verify `pnpm ci:all`.
+- [x] 2.4 Refactor check; docs/ARCHITECTURE.md domain concept **Fix**; verify `pnpm ci:all`.
 
 ## 3. JSON and redaction
 - [ ] 3.1 `--json`: `schemaVersion` 1, integers only, all rows, `null` for unavailable, errors only on stderr; docs/JSON.md lists every field and a test checks the doc against the output keys; `--help` row; verify the json-report scenarios in test/json.test.ts.

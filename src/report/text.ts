@@ -5,6 +5,8 @@ export const utcDay = (ms: number): string => new Date(ms).toISOString().slice(0
 export const count = (n: number, one: string, many: string) =>
   `${formatInteger(n)} ${n === 1 ? one : many}`;
 
+export const formatBuilds = (n: number) => count(n, "build", "builds");
+
 const number = new Intl.NumberFormat("en-US");
 
 export const formatInteger = (n: number): string => number.format(n);
@@ -24,4 +26,8 @@ export function formatCpuMinutes(ms: CpuMs): string {
 export function formatDollars(money: MicroUsd): string {
   const cents = roundedQuotient(money, 10_000);
   return `$${number.format(Math.floor(cents / 100))}.${String(cents % 100).padStart(2, "0")}`;
+}
+
+export function formatCost({ cpuMs, microUsd }: { cpuMs: CpuMs; microUsd: MicroUsd }): string {
+  return `${formatCpuMinutes(cpuMs)} CPU minutes, ${formatDollars(microUsd)}`;
 }
