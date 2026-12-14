@@ -52,8 +52,9 @@ Plan and requirements: `openspec/` (`openspec list`, `openspec show <change>`).
 ## Rules learned (one line each; rewrite, don't append history)
 - The pinned OpenAPI spec (vercel/sdk vercel-spec.json) has `duration.timeForBilling` and `machineSelectionType`
   but NOT `duration.cpuTimeForBilling`; the Vercel CLI inspect command is its only public definition.
-- @vercel/sdk validates responses against the OpenAPI spec, so it may drop fields the spec lacks: read billing data
-  with our own fetch + zod schemas unless a test proves the SDK keeps them.
+- @vercel/sdk 1.28.75 getDeployment strips `duration.cpuTimeForBilling` (not in its schema; keeps `timeForBilling`, and
+  `resourceConfig.buildMachine` only when the body matches its detail union member): read billing data with our own
+  fetch + zod schemas (test/sdk-proof.test.ts fails if a release changes this).
 - knip's oxc-parser native binary needs AVX2 (SIGILL, exit 132 on the owner's i7-2600), so `pnpm knip` forces its
   WASI build: devDependency `@oxc-parser/binding-wasm32-wasi` (keep its version equal to the installed oxc-parser),
   `supportedArchitectures` wasm32 and `shellEmulator` in pnpm-workspace.yaml. The WASI default yields to an

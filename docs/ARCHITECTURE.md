@@ -36,10 +36,11 @@ is behind; Dependabot opens weekly PRs. Installed rows are the lockfile versions
 | @types/node | 26.6.12 (2026-12-10) | types for node: built-ins (newer than Node 22; the CI matrix catches 22-missing APIs) | none |
 | zod | 4.6.7 (2026-10-12) | boundary schemas that keep unknown keys (`z.looseObject`) and infer types: no hand-written guards | valibot (smaller, but zod 4 `zod/mini` closes the gap) |
 | oxc-parser | 0.161.0 (2026-11-30; equals knip's, not npm latest) | parses src/vercel/*.ts for `pnpm contract` (run on its WASI build, AGENTS.md "Rules learned"); TypeScript 7 has no JS compiler API | acorn (no TypeScript), a regex over code, zod runtime introspection (no file:line) |
+| @vercel/sdk | 1.28.75 (devDependency) | only test/sdk-proof.test.ts, which proves the SDK strips `duration.cpuTimeForBilling`; not used at runtime | our own fetch + zod for billing fields |
 | fast-check | planned 4.11.0 (2026-11-21) | property tests: random field drift, money and reconciliation invariants | hand-picked cases only |
 | msw | planned 3.0.10 (2026-12-08) | intercepts global fetch in tests; `onUnhandledRequest: 'error'` proves no real network | a local http server |
 | satori or @takumi-rs/core | planned 0.65.0 (2026-12-13) / 2.23.2 (2026-12-12) | share card PNG (m3; pick by a render test) | @resvg/resvg-js (no release since 2024-03) |
 
 Node built-ins used instead of packages: `util.parseArgs` (flags; no commander), `util.styleText` (colors; no
 picocolors, last release 2024-10), global `fetch` + `AbortSignal.timeout` (no ofetch/undici), a 5-line promise pool (no p-limit).
-Not used: @vercel/sdk for billing fields (its OpenAPI-based response validation may drop them; m0 task 2.4 proves it).
+Not used: @vercel/sdk for billing fields (its response validation strips `duration.cpuTimeForBilling`; test/sdk-proof.test.ts proves it).
