@@ -8,6 +8,7 @@ import { toJson } from "../report/json.ts";
 import { redact } from "../report/redact.ts";
 import { reportOf } from "../report/report.ts";
 import { renderReport } from "../report/terminal.ts";
+import { formatInteger } from "../report/text.ts";
 import { type AuthDeps, discoverToken, savedTeamId } from "../vercel/auth.ts";
 import {
   type ClientOptions,
@@ -27,6 +28,7 @@ export function useColor(isTTY: boolean | undefined, noColor: string | undefined
 
 export interface CliDeps {
   color: boolean;
+  stderrIsTTY: boolean;
   version: string;
   stdout(text: string): void;
   stderr(text: string): void;
@@ -205,7 +207,20 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
       ...window,
       sleep: deps.client?.sleep ?? wait,
     });
-    const builds = await fetchBuilds({ client, deployments: list.deployments });
+    const total = list.deployments.length;
+    let showingProgress = false;
+    const builds = await fetchBuilds({
+      client,
+      deployments: list.deployments,
+      onProgress(completed) {
+        if (!deps.stderrIsTTY || total < 100 || (completed % 100 !== 0 && completed !== total))
+          return;
+        showingProgress = true;
+        deps.stderr(`\rfetched ${formatInteger(completed)} of ${formatInteger(total)} deployments`);
+      },
+    }).finally(() => {
+      if (showingProgress) deps.stderr("\n");
+    });
     const fullReport = reportOf({
       version: deps.version,
       scope: team === undefined ? undefined : await teamDisplayName(client, team),
@@ -217,7 +232,7 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
     deps.stdout(
       values.json
         ? `${JSON.stringify(toJson(report), null, 2)}\n`
-        : renderReport(report, deps.color),
+        : renderReport(report, deps.color, values.redact),
     );
     if (values.card !== undefined) {
       let step: "render" | "write" = "render";

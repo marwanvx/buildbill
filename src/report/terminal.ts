@@ -16,8 +16,8 @@ import {
 
 const TOP_ROWS = 5;
 const MAX_SWITCHES = 10;
-// branch and author names come from the API: control characters (terminal escapes) never reach the screen
-const clean = (s: string) => s.replace(/\p{Cc}/gu, "?");
+// branch and author names come from the API: control and format characters never reach the screen
+const clean = (s: string) => s.replace(/[\p{Cc}\p{Cf}]/gu, "?");
 
 function table(rows: readonly Row[], total: BuildTotal): string[] {
   const lines: { label: string; r: BuildTotal }[] = rows
@@ -42,10 +42,14 @@ function switchLine(s: MachineSwitch): string {
   return `  ${clean(s.project)}, ${day}: ${clean(machineLabel(s.from))} to ${clean(machineLabel(s.to))}${s.elastic ? " (selected by Vercel)" : ""}`;
 }
 
-export function renderReport(report: Report, color = false): string {
+export function renderReport(report: Report, color = false, redacted = false): string {
   const { total, breakdowns, coverage, window, price } = report;
   const scope =
-    report.scope === undefined ? "your personal account" : `team ${clean(report.scope)}`;
+    report.scope === undefined
+      ? "your personal account"
+      : redacted
+        ? "a team"
+        : `team ${clean(report.scope)}`;
   const header = `buildbill ${report.version} (beta): ${scope}, ${formatWindow(window)}\n`;
   const unreadable =
     coverage.unreadable > 0
@@ -69,7 +73,7 @@ export function renderReport(report: Report, color = false): string {
     "",
     heading("Waste signals:"),
     signal("Failed or canceled builds", report.failedOrCanceled),
-    signal("Superseded preview builds", report.superseded),
+    `${signal("Superseded preview builds", report.superseded)} (excludes replacements after --until)`,
     "",
     heading("Machine switches:"),
     ...(shown.length === 0 ? ["  none"] : shown.map(switchLine)),

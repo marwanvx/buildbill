@@ -12,7 +12,7 @@ const machineType = z.enum(["standard", "basic", "enhanced", "turbo", "elastic"]
 export type Fix = BuildTotal &
   (
     | { kind: "ignoreCommand"; config: { logins: string[] } }
-    | { kind: "deploymentEnabled"; config: { branches: string[] } }
+    | { kind: "deploymentEnabled"; config: { project: string; branches: string[] } }
     | { kind: "buildMachine"; config: { project: string; machine: z.infer<typeof machineType> } }
   );
 
@@ -20,7 +20,34 @@ export function fixes(builds: readonly Build[], switches = machineSwitches(build
   const result: Fix[] = [];
   const logins = new Set<string>();
   const bots: CpuMs[] = [];
-  const previews: { key: string; ms: CpuMs }[] = [];
+  const previews = new Map<string, { key: string; ms: CpuMs }[]>();
+  const names = new Map<string, { name: string; createdAt: number }>();
+  const ids = new Map<string, Set<string>>();
+  for (const b of builds) {
+    const id = attributeText(b.projectId);
+    const name = attributeText(b.name);
+    if (!id || !name) continue;
+    if (b.createdAt > (names.get(id)?.createdAt ?? -Infinity))
+      names.set(id, { name, createdAt: b.createdAt });
+    const matches = ids.get(name) ?? new Set<string>();
+    matches.add(id);
+    ids.set(name, matches);
+  }
+  function projectsFor(b: Build): string[] {
+    if (b.projectId) return [b.projectId];
+    if (!b.name) return [];
+    return [...(ids.get(b.name) ?? [b.name])];
+  }
+
+  // A name shared by multiple IDs protects all matches but cannot identify a preview safely.
+  const production = new Map<string, Set<string>>();
+  for (const b of builds) {
+    const ref = attributeText(b.gitSource?.ref);
+    if (b.target !== "production" || !ref) continue;
+    const projects = production.get(ref) ?? new Set<string>();
+    for (const project of projectsFor(b)) projects.add(project);
+    production.set(ref, projects);
+  }
   for (const b of builds) {
     if (!isBilled(b) || b.target === "production") continue;
     const kind = actorKind(b);
@@ -31,7 +58,10 @@ export function fixes(builds: readonly Build[], switches = machineSwitches(build
       continue;
     }
     const key = attributeText(b.gitSource?.ref);
-    if (key && key !== "unavailable") previews.push({ key, ms: b.charge.cpuMs });
+    const [project, ambiguous] = projectsFor(b);
+    if (!project || ambiguous || !key || key === "unavailable" || production.get(key)?.has(project))
+      continue;
+    addToGroup(previews, project, { key, ms: b.charge.cpuMs });
   }
   if (bots.length)
     result.push({
@@ -39,13 +69,20 @@ export function fixes(builds: readonly Build[], switches = machineSwitches(build
       config: { logins: [...logins].sort() },
       ...totalOf(bots),
     });
-  const top = rowsOf(previews).slice(0, 5);
-  if (top.length)
-    result.push({
-      kind: "deploymentEnabled",
-      config: { branches: top.map((r) => r.label) },
-      ...totalRows(top),
-    });
+  const branches = [...previews].map(
+    ([key, values]): Extract<Fix, { kind: "deploymentEnabled" }> => {
+      const name = names.get(key)?.name;
+      const project = name && ids.get(name)?.size === 1 ? name : key;
+      const top = rowsOf(values).slice(0, 5);
+      return {
+        kind: "deploymentEnabled",
+        config: { project, branches: top.map((r) => r.label) },
+        ...totalRows(top),
+      };
+    },
+  );
+  branches.sort((a, b) => b.cpuMs - a.cpuMs || a.config.project.localeCompare(b.config.project));
+  result.push(...branches.slice(0, 3));
   if (switches.length) result.push(...machineFixes(builds, switches));
   return result;
 }

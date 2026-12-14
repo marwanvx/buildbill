@@ -32,7 +32,7 @@ function instruction(fix: Fix): string {
     case "ignoreCommand":
       return "Add to vercel.json, or combine with your existing ignoreCommand";
     case "deploymentEnabled":
-      return "Add to vercel.json";
+      return `Project ${jsonText(fix.config.project)} vercel.json`;
     case "buildMachine":
       return `Project ${jsonText(fix.config.project)} (project settings)`;
   }
@@ -48,8 +48,10 @@ export function renderFixes(fixes: readonly Fix[]): string[] {
 }
 
 function jsonText(value: object | string): string {
-  return JSON.stringify(value).replace(
-    /\p{Cc}/gu,
-    (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`,
+  return JSON.stringify(value).replace(/[\p{Cc}\p{Cf}]/gu, (c) =>
+    c
+      .split("")
+      .map((unit) => `\\u${unit.charCodeAt(0).toString(16).padStart(4, "0")}`)
+      .join(""),
   );
 }
