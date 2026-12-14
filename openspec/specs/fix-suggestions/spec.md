@@ -27,6 +27,7 @@ The CLI SHALL name each project and suggest a vercel.json `git.deploymentEnabled
 to `false` per project, ranked by billed non-production CPU remaining after the bot fix. Exclude "unavailable"
 and branches with a production build or an unreadable target in that project during the window, even without billing. Show only the
 3 projects with the most CPU addressed and give each suggestion's billed build count, CPU minutes and cost.
+If any list entry is unreadable, omit these suggestions and explain on stderr when suggestions were withheld.
 
 #### Scenario: Two feature branches
 - **WHEN** human preview builds on `feat-a` (3 CPU minutes) and `feat-b` (1 CPU minute) are billed for project `web`

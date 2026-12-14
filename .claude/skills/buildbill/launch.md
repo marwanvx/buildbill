@@ -8,9 +8,9 @@ Show HN: buildbill – Trace Vercel Build CPU costs to branches and authors
 
 ### First comment
 
-Hi HN, I built buildbill to answer a question about Vercel builds. How much billed CPU time went to previews triggered by bots and coding agents?
+Hi HN, I built buildbill to answer a question about Vercel builds. How much billed CPU time went to bots and coding agents across all builds?
 
-Run npx buildbill after vercel login. It breaks down estimated costs by project, branch and author, flags build machine switches and suggests one-line fixes. It's read-only and sends no telemetry.
+Try npx buildbill --demo without a token. For your own builds, run npx buildbill after vercel login. It breaks down estimated costs by project, branch and author, flags build machine switches and suggests one-line fixes. On GitHub and GitLab, one suggestion is “Only build previews for pull requests”. It's read-only and sends no telemetry.
 
 In the README demo, a coding agent accounts for 8 of 20 CPU minutes. The important detail is the coverage line. Only 2 of 4 builds had billing data, so only those 2 count toward the estimate. The demo uses test fixtures.
 
@@ -31,7 +31,7 @@ https://github.com/marwanvx/buildbill/issues/new?template=invoice-match.yml
 
 ### Optional thread, post 1 of 2
 
-Which previews came from bots or coding agents? Run npx buildbill for a read-only breakdown of estimated Vercel Build CPU costs by branch and author, plus machine switches and suggested one-line fixes.
+How much billed CPU time went to bots and coding agents overall? Run npx buildbill for a read-only breakdown of estimated Vercel Build CPU costs by branch and author, plus machine switches and suggested one-line fixes.
 
 Try npx buildbill --json --redact --card out.png
 
@@ -51,10 +51,10 @@ Does buildbill's Build CPU estimate match your Vercel invoice?
 
 I wrote buildbill, a read-only CLI that estimates Build CPU costs from billed CPU time. I don't have a Vercel Pro account, so I haven't checked it against an invoice yet. I'm looking for reports from teams that can compare the two. A confirmed match on a real invoice is what I need to move from beta to 1.0.
 
-If you have an invoice handy, here's how to compare.
+Try `npx buildbill --demo` without a token. If you have an invoice handy, here's how to compare.
 
 1. With Node.js 22 or later, run `vercel login` or set `VERCEL_TOKEN`.
-2. Run `npx buildbill --team acme --since 2026-11-01 --until 2026-11-30 --redact` with your team slug and billing dates. Both dates are inclusive, in UTC.
+2. Run `npx buildbill --team acme --since 2026-11-01 --until 2026-11-30 --redact` with your team slug and billing dates. Both dates are inclusive, in Pacific Time (America/Los_Angeles).
 3. Check how many builds had billing data. The estimate covers only those builds and comes before included usage or credits.
 4. [File an invoice report](https://github.com/marwanvx/buildbill/issues/new?template=invoice-match.yml) with the dates, coverage line, estimate and invoice amount. Differences are useful too.
 

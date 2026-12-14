@@ -41,7 +41,7 @@ body:
     id: version
     attributes:
       label: buildbill version
-      description: Run `buildbill --version`.
+      description: Run `npx buildbill --version`.
     validations:
       required: true
   - type: textarea

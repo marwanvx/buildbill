@@ -23,12 +23,15 @@ export function redact(report: Report): Report {
   for (const row of report.breakdowns.find((b) => b.name === "project")?.rows ?? []) {
     if (row.kind === "key") project(row.label);
   }
-  const labels: Record<BreakdownName, typeof project | undefined> = {
+  const labels: Record<
+    BreakdownName,
+    ((key: string, missingProject?: boolean) => string) | undefined
+  > = {
     project,
-    branch: (key) => {
+    branch: (key, missingProject) => {
       const slash = key.indexOf("/");
       const prefix = key.slice(0, slash);
-      const label = prefix === "unavailable" ? prefix : project(prefix);
+      const label = missingProject ? prefix : project(prefix);
       return branchLabel(label, branchNumber(label, key.slice(slash + 1)));
     },
     author,
@@ -43,7 +46,7 @@ export function redact(report: Report): Report {
     return {
       name,
       rows: rows.map((row) =>
-        label && row.kind === "key" ? { ...row, label: label(row.label) } : row,
+        label && row.kind === "key" ? { ...row, label: label(row.label, row.missingProject) } : row,
       ),
     };
   });

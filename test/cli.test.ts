@@ -143,7 +143,7 @@ describe("team scope", () => {
 
   test("--team team_... sends teamId and no slug, and wins over the saved team", async () => {
     api.use(teamOk, listEmpty);
-    const m = machine({ VERCEL_TOKEN: "t" });
+    const m = machine({ VERCEL_TOKEN: "mock-token" });
     m.writeConfigJson({ currentTeam: "team_saved" });
     const r = await run(["--api", API, "--team", "team_example"], m.auth);
     expect(r.stdout).toContain("(beta): team example-team, ");
@@ -155,7 +155,7 @@ describe("team scope", () => {
     api.use(teamOk, listEmpty);
     const r = await run(
       ["--api", API, "--team", "team_example", "--redact", "--json"],
-      machine({ VERCEL_TOKEN: "t" }).auth,
+      machine({ VERCEL_TOKEN: "mock-token" }).auth,
     );
     expect(r.code).toBe(0);
     expect(JSON.parse(r.stdout).scope).toBe("team");
@@ -188,7 +188,7 @@ describe("team scope", () => {
       );
       const r = await run(
         ["--api", API, "--team", "team_example"],
-        machine({ VERCEL_TOKEN: "t" }).auth,
+        machine({ VERCEL_TOKEN: "mock-token" }).auth,
       );
       expect(r).toMatchObject({ code: 0, stderr: "" });
       expect(r.stdout).toContain("(beta): team team_example, ");
@@ -513,7 +513,7 @@ describe("billing fields and coverage", () => {
     );
     const r = await run(
       ["--api", API, "--team", "team_example"],
-      machine({ VERCEL_TOKEN: "t" }).auth,
+      machine({ VERCEL_TOKEN: "mock-token" }).auth,
       undefined,
       () => now,
     );
@@ -729,6 +729,27 @@ describe("billing fields and coverage", () => {
     );
   });
 
+  test("an unreadable production UID prevents disabling main", async () => {
+    const production = {
+      ...fixtureDeployment("", now),
+      gitSource: { type: "github", ref: "main" },
+    };
+    const preview = { ...production, uid: "dpl_git-github-production", target: null };
+    api.use(
+      http.get(`${API}/v7/deployments`, () =>
+        HttpResponse.json({ deployments: [production, preview] }),
+      ),
+      detailByUid,
+    );
+    for (const flags of [[], ["--json"]]) {
+      const { code, stdout, stderr } = await go(flags);
+      expect(code).toBe(0);
+      expect(stdout).toContain("acme-web/main");
+      expect(stdout).not.toContain("deploymentEnabled");
+      expect(stderr).toMatch(/unreadable.*production.*branch/i);
+    }
+  });
+
   test("unreadable list entries are reported next to the counts, not counted as deployments", async () => {
     api.use(
       http.get(`${API}/v7/deployments`, () =>
@@ -767,7 +788,7 @@ describe("billing fields and coverage", () => {
     );
     const r = await run(
       ["--api", API, "--team", "private-slug", "--redact", "--json"],
-      machine({ VERCEL_TOKEN: "t" }).auth,
+      machine({ VERCEL_TOKEN: "mock-token" }).auth,
       undefined,
       () => now,
       false,
