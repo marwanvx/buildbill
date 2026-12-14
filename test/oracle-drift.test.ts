@@ -60,6 +60,7 @@ async function drift(head: { status: number; body: string }, extraSource = false
     entries.push({ ...entry, name: "unused", url: `${base}/unused`, cache: "unused" });
   await writeFile(join(dir, "manifest.json"), JSON.stringify({ version: 1, entries }));
   await mkdir(join(dir, "src/vercel"), { recursive: true });
+  await mkdir(join(dir, "test/fixtures"), { recursive: true });
   await writeFile(
     join(dir, "src/vercel/fields.ts"),
     `export const FIELDS = ${JSON.stringify([{ path: "duration", source: SPEC, get: GET }])};\n`,
