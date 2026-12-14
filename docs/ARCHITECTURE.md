@@ -45,8 +45,8 @@ Report assembly, analysis and model modules are pure. Analysis and the Vercel ad
 - **TeamScope** (vercel/client.ts) identifies a team by id or slug.
 
 ## Dependencies
-Rule: latest stable only, each for a capability we use, Node built-ins first. `pnpm outdated` fails CI when anything
-is behind; Dependabot opens weekly PRs. Installed rows are the lockfile versions with their npm release dates;
+Rule: latest stable only, each for a capability we use, Node built-ins first. Dependabot opens weekly update PRs;
+`pnpm outdated` is a manual check, not a CI gate (a new upstream release must not fail unrelated PRs). Installed rows are the lockfile versions with their npm release dates;
 "planned" rows were npm latest on 2026-12-14 and are added by the task that first uses them.
 
 | Package | Version (released) | Capability we use | Instead of |

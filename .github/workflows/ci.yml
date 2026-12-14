@@ -4,13 +4,16 @@ on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: "37 6 * * 3"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   paths:
@@ -38,7 +41,7 @@ jobs:
     needs: paths
     if: ${{ !cancelled() }}
     name: ci (${{ matrix.os }}, node ${{ matrix.node }})
-    # Docs still report all required contexts without waiting for Mac or Windows runners.
+    # Docs still report all required contexts without waiting for Windows runners.
     runs-on: ${{ (needs.paths.result == 'failure' || needs.paths.outputs.docs == 'true') && 'ubuntu-latest' || matrix.os }}
     timeout-minutes: 10
     strategy:
@@ -48,8 +51,9 @@ jobs:
         node: [22, 24, 26]
         event: ["${{ github.event_name }}"]
         exclude:
-          - { event: pull_request, os: macos-latest, node: 22 }
-          - { event: pull_request, os: macos-latest, node: 26 }
+          - { os: macos-latest, node: 22 }
+          - { event: pull_request, os: macos-latest }
+          - { os: macos-latest, node: 26 }
           - { event: pull_request, os: windows-latest, node: 22 }
           - { event: pull_request, os: windows-latest, node: 26 }
     steps:
@@ -99,7 +103,7 @@ jobs:
         if: needs.paths.outputs.docs != 'true' && matrix.os == 'ubuntu-latest' && matrix.node == 24
         env:
           NAPI_RS_FORCE_WASI: ""
-        run: pnpm typecheck && pnpm lint && pnpm contract && pnpm knip && pnpm outdated
+        run: pnpm typecheck && pnpm lint && pnpm contract && pnpm knip
       - if: needs.paths.outputs.docs != 'true'
         env:
           # Contract tests need the native resolver for Windows drive paths.
@@ -120,6 +124,11 @@ jobs:
           cd "$smoke/app"
           npm init -y > /dev/null
           npm install --no-audit --no-fund ../pack/buildbill-*.tgz
+          if [[ "$RUNNER_OS" == "macOS" ]]; then
+            node -e "const load = require('node:module').createRequire(process.cwd() + '/node_modules/buildbill/package.json')
+              load('@napi-rs/keyring')
+              load('@takumi-rs/core')"
+          fi
           actual="$(npx --no-install buildbill --version)"
           echo "packed buildbill --version: $actual"
           test "$actual" = "$expected" || { echo "expected $expected" >&2; exit 1; }

@@ -11,12 +11,13 @@
 - Next work: roadmap.md and `openspec list`. Per task: brief one fresh agent, check, PR with auto-merge
   (`gh pr create --title "<conventional commit>" --body ...` + `gh pr merge --auto --squash --delete-branch`; `--fill`
   titles a branch with a merge commit by its name, and that title becomes the squash commit on main). main is protected: no direct pushes, even for admins.
-  The five required [CI](../../../CONTRIBUTING.md#ci) checks are `ci (ubuntu-latest, node 22)`,
-  `ci (ubuntu-latest, node 24)`, `ci (ubuntu-latest, node 26)`, `ci (macos-latest, node 24)` and
+  The four required [CI](../../../CONTRIBUTING.md#ci) checks are `ci (ubuntu-latest, node 22)`,
+  `ci (ubuntu-latest, node 24)`, `ci (ubuntu-latest, node 26)` and
   `ci (windows-latest, node 24)`. Ubuntu Node 24 runs shared checks. Coordinate context changes with the lead.
 - Strict checks are off. Branches can merge without being up to date with main. Resolve conflicts before merging.
-  If GitHub cancels a queued macOS job, use `gh run rerun <run> --failed`. Pushes to main run all nine
-  OS × Node combinations. Fix a failure specific to a main-only combination in a follow-up PR.
+- Hosted macOS runners can queue for 15 minutes, and personal accounts have five concurrent macOS slots.
+  Keep macOS off PRs. Pushes to main, weekly runs and manual runs test Ubuntu and Windows on Node 22, 24
+  and 26 plus macOS on Node 24. Fix macOS failures on main in a follow-up PR.
 - Pass PR bodies with `--body-file`: backticks in an inline body run as shell commands. gh prints a "hint:" block on
   stdout after some commands; read state with `gh api repos/marwanvx/buildbill/pulls/<n> -q ...`. Two PRs ticking adjacent tasks.md lines conflict: merge and tick both.
 - Stacked PRs: auto-merge only on a PR whose base is already on main, else the top PR merges first and swallows its
