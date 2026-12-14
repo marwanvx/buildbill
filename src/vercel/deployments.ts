@@ -58,10 +58,12 @@ export async function listDeployments(
   const deployments: ListedDeployment[] = [];
   const seen = new Set<string>();
   let unreadable = 0;
-  let until = untilMs;
+  // GET /v7/deployments uses "created after" and "created before" for our inclusive window.
+  const since = sinceMs - 1;
+  let until = untilMs + 1;
   for (;;) {
     const body = page.safeParse(
-      await client.request("GET", `/v7/deployments?limit=100&since=${sinceMs}&until=${until}`),
+      await client.request("GET", `/v7/deployments?limit=100&since=${since}&until=${until}`),
     );
     if (!body.success) throw new DeploymentListError();
     let oldest = Number.POSITIVE_INFINITY;
