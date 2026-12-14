@@ -9,6 +9,7 @@ import {
   detailByUid,
   fixtureBody,
   fixtureDeployment,
+  isRecord,
   listEmpty,
   listOf,
   listPage,
@@ -121,12 +122,16 @@ describe("with a token", () => {
 describe("team scope", () => {
   const list = (s: ReturnType<typeof api.seen>) =>
     s.filter((r) => r.url.includes("/v7/deployments"));
+  const example = fixtureBody("team/example");
+  if (!isRecord(example)) throw new Error("expected a team fixture");
+  const teamOk = http.get(`${API}/v2/teams/team_example`, () => HttpResponse.json(example));
   const query = (url: string) => Object.fromEntries(new URL(url).searchParams);
 
   test("--team with a slug sends slug and no teamId, and skips /v2/user", async () => {
     api.use(listEmpty);
     const r = await run(["--api", API, "--team", "acme"], machine({ VERCEL_TOKEN: "t" }).auth);
     expect(r).toMatchObject({ code: 0, stderr: "" });
+    expect(r.stdout).toContain("(beta): team acme, ");
     expect(r.stdout).toContain("No deployments found.");
     expect(api.seen().map((s) => new URL(s.url).pathname)).toEqual(["/v7/deployments"]);
     expect(query(api.seen()[0]?.url ?? "")).toMatchObject({ slug: "acme" });
@@ -134,36 +139,75 @@ describe("team scope", () => {
   });
 
   test("--team team_... sends teamId and no slug, and wins over the saved team", async () => {
-    api.use(listEmpty);
+    api.use(teamOk, listEmpty);
     const m = machine({ VERCEL_TOKEN: "t" });
     m.writeConfigJson({ currentTeam: "team_saved" });
-    const r = await run(["--api", API, "--team", "team_flag"], m.auth);
-    expect(r.stdout).toContain("(beta): team team_flag, ");
-    expect(query(api.seen()[0]?.url ?? "")).toMatchObject({ teamId: "team_flag" });
-    expect(api.seen()[0]?.url).not.toContain("slug");
+    const r = await run(["--api", API, "--team", "team_example"], m.auth);
+    expect(r.stdout).toContain("(beta): team example-team, ");
+    expect(list(api.seen()).map((s) => query(s.url))).toMatchObject([{ teamId: "team_example" }]);
+    expect(api.seen().every((s) => !new URL(s.url).searchParams.has("slug"))).toBe(true);
   });
 
-  test("Saved team: currentTeam of the Vercel CLI config.json is the teamId of every list request, /v2/user is sent without it", async () => {
-    api.use(listEmpty);
-    const m = machine({ VERCEL_TOKEN: "t" });
-    m.writeConfigJson({ currentTeam: "team_saved" });
-    const r = await run(["--api", API], m.auth);
-    expect(r.stdout).toContain("(beta): team team_saved, ");
-    expect(list(api.seen()).map((s) => query(s.url).teamId)).toEqual(["team_saved"]);
-  });
-
-  test("with neither, user.defaultTeamId from /v2/user (sent without a team) scopes the list", async () => {
+  test("Saved team: display the slug and keep currentTeam as the request scope", async () => {
     api.use(
-      http.get(`${API}/v2/user`, () =>
-        HttpResponse.json({ user: { username: "jdoe", defaultTeamId: "team_default" } }),
+      http.get(`${API}/v2/teams/team_123`, () =>
+        HttpResponse.json({ ...example, id: "team_123", slug: "acme" }),
       ),
       listEmpty,
     );
+    const m = machine({ VERCEL_TOKEN: "t" });
+    m.writeConfigJson({ currentTeam: "team_123" });
+    const r = await run(["--api", API], m.auth);
+    expect(r).toMatchObject({ code: 0, stderr: "" });
+    expect(r.stdout).toContain("(beta): team acme, ");
+    expect(list(api.seen()).map((s) => query(s.url).teamId)).toEqual(["team_123"]);
+    expect(api.seen().map((s) => s.url)).toContain(`${API}/v2/teams/team_123?teamId=team_123`);
+  });
+
+  test.each([undefined, null, 42, "", "   ", "bad\nslug"])(
+    "an unusable slug (%j) falls back to the ID",
+    async (slug) => {
+      api.use(
+        http.get(`${API}/v2/teams/team_example`, () => HttpResponse.json({ ...example, slug })),
+        listEmpty,
+      );
+      const r = await run(
+        ["--api", API, "--team", "team_example"],
+        machine({ VERCEL_TOKEN: "t" }).auth,
+      );
+      expect(r).toMatchObject({ code: 0, stderr: "" });
+      expect(r.stdout).toContain("(beta): team team_example, ");
+    },
+  );
+
+  test("Team lookup fails: HTTP 500 after retries leaves a successful report scoped by ID", async () => {
+    api.use(
+      http.get(`${API}/v2/teams/team_123`, () => new HttpResponse(null, { status: 500 })),
+      listEmpty,
+    );
+    const m = machine({ VERCEL_TOKEN: "t" });
+    m.writeConfigJson({ currentTeam: "team_123" });
+    const r = await run(["--api", API], m.auth);
+    expect(r).toMatchObject({ code: 0, stderr: "" });
+    expect(r.stdout).toContain("(beta): team team_123, ");
+    expect(r.stdout).toContain("No deployments found.");
+    expect(api.seen().filter((s) => s.url.includes("/v2/teams/"))).toHaveLength(4);
+  });
+
+  test("with neither, user.defaultTeamId from /v2/user (sent without a team) scopes the list", async () => {
+    const whoami = fixtureBody("user/whoami");
+    if (!isRecord(whoami) || !isRecord(whoami.user)) throw new Error("expected a user fixture");
+    const userWithTeam = { ...whoami.user, defaultTeamId: "team_example" };
+    api.use(
+      http.get(`${API}/v2/user`, () => HttpResponse.json({ user: userWithTeam })),
+      teamOk,
+      listEmpty,
+    );
     const r = await run(["--api", API], machine({ VERCEL_TOKEN: "t" }).auth);
-    expect(r.stdout).toContain("(beta): team team_default, ");
+    expect(r.stdout).toContain("(beta): team example-team, ");
     const [user, ...rest] = api.seen();
     expect(user?.url).toBe(`${API}/v2/user`);
-    expect(rest.map((s) => query(s.url).teamId)).toEqual(["team_default"]);
+    expect(rest.map((s) => query(s.url).teamId)).toEqual(["team_example", "team_example"]);
   });
 
   test("a null defaultTeamId and no saved team is the personal account: no team parameter", async () => {

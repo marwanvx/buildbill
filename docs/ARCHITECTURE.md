@@ -13,10 +13,10 @@ JSON output, fix suggestions and the PNG share card are planned for m3.
 
 src/vercel files:
 - `auth.ts`: token discovery (VERCEL_TOKEN, then the Vercel CLI's auth.json or OS keyring) and the saved `currentTeam` from config.json.
-- `client.ts`: read-only GET client with the Vercel CLI's retry rules (5xx and network errors retried, Retry-After honoured, other 4xx and timeouts not) and team scope (`teamId` or `slug` on every request); `VercelApiError` carries only method, path and status.
+- `client.ts`: read-only GET client with the Vercel CLI's retry rules (5xx and network errors retried, Retry-After honoured, other 4xx and timeouts not) and optional team scope (`teamId` or `slug` query parameter); `VercelApiError` carries only method, path and status.
 - `deployments.ts`: the paginated `/v7/deployments` list, filtered to the window; entries without a readable uid or createdAt count as unreadable; each kept entry carries only the registered attribution fields (a wrong-typed one is undefined).
 - `deployment.ts`: `/v13/deployments/{uid}` billing, state and machine fields; `fetchBuilds` (four detail requests in flight) returns one `Build` per listed deployment, in order.
-- `user.ts`: `/v2/user` for the default team. `fields.ts`: the field registry. `lenient.ts`: zod fields that turn wrong types into "unavailable".
+- `user.ts`: `/v2/user` for the default team. `team.ts`: resolves a team ID to a display slug, keeping the ID on failure. `fields.ts`: the field registry. `lenient.ts`: zod fields that turn wrong types into "unavailable".
 
 ## Domain concepts (add a concept here before using it in two places)
 ### In code now

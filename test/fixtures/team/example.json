@@ -1,0 +1,4 @@
+{
+  "source": "vercel-cli:cli/test/unit/util/teams/get-team-by-id-or-slug.test.ts#fetches a team by ID (createTeam arguments)",
+  "body": { "id": "team_example", "slug": "example-team", "name": "Example Team" }
+}

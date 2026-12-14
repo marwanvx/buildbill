@@ -5,7 +5,7 @@ export type Fetch = typeof fetch;
 
 export const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
-// A team is named by its id or by its slug, never both (both are documented query parameters of every endpoint we read).
+// A team is named by its id or by its slug, never both.
 export type TeamScope = { teamId: string } | { slug: string };
 
 export type ClientOptions = {

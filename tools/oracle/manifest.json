@@ -263,6 +263,24 @@
       "defines": "whoami prints user.username (plain output); the call this CLI skeleton repeats"
     },
     {
+      "name": "vercel-cli:cli/src/util/teams/get-team-by-id-or-slug.ts",
+      "kind": "file",
+      "url": "https://raw.githubusercontent.com/vercel/vercel/155eacfa16840e68ae54bc50ee72fc8e16733857/packages/cli/src/util/teams/get-team-by-id-or-slug.ts",
+      "pin": "vercel/vercel@155eacfa16840e68ae54bc50ee72fc8e16733857",
+      "cache": "vercel-cli/cli/src/util/teams/get-team-by-id-or-slug.ts",
+      "sha256": "15ef2068320f96e5124574d0e02b1d509ea9f77f21f516aad62448743d60210e",
+      "defines": "single-team lookup by id or slug and current team query"
+    },
+    {
+      "name": "vercel-cli:cli/test/unit/util/teams/get-team-by-id-or-slug.test.ts",
+      "kind": "file",
+      "url": "https://raw.githubusercontent.com/vercel/vercel/155eacfa16840e68ae54bc50ee72fc8e16733857/packages/cli/test/unit/util/teams/get-team-by-id-or-slug.test.ts",
+      "pin": "vercel/vercel@155eacfa16840e68ae54bc50ee72fc8e16733857",
+      "cache": "vercel-cli/cli/test/unit/util/teams/get-team-by-id-or-slug.test.ts",
+      "sha256": "1f3c17255a71a6ae9cc7b6d2f25d118a822b0c3d3867cf2940ee5d81bf58fa72",
+      "defines": "team lookup cases and fixture values"
+    },
+    {
       "name": "vercel-cli:cli/src/util/get-user.ts",
       "kind": "file",
       "url": "https://raw.githubusercontent.com/vercel/vercel/155eacfa16840e68ae54bc50ee72fc8e16733857/packages/cli/src/util/get-user.ts",
