@@ -39,9 +39,8 @@
 ## Machine rules
 - typescript-language-server (bun global) needs a TypeScript 6 next to it (`bun add -g typescript@6`): the project's
   TypeScript 7 has no tsserver.js.
-- Slots: `~/buildbill-w1`…`w4`; parallel agents run on one shared taskset, so vitest timing tests need explicit timeouts.
-- Agent slots: `~/buildbill-w1`…`w3` git worktrees, reused per task (`git clean -fd && git switch -c <branch> main`);
-  pnpm's shared store keeps node_modules cheap. Never two agents in one slot.
+- Agent slots: `~/buildbill-w1`…`w4` git worktrees, reused per task (`git clean -fd && git switch -c <branch> main`);
+  pnpm's shared store keeps node_modules cheap. Never two agents in one slot. Parallel agents share one taskset, so vitest timing tests need explicit timeouts.
 - Builds and tests on 3 of 4 cores (`taskset -c 0-2,4-6`) so the desktop stays usable.
 - Slow home internet: run `pnpm install` and oracle fetches once per slot, not per task; never re-download in a loop.
 - Long jobs (cross-OS matrix, drift job) run on GitHub Actions once the repo exists.
