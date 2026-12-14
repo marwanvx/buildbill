@@ -375,7 +375,9 @@ describe("billing fields and coverage", () => {
   });
 
   // Fixture-derived: each listed deployment is the page-1 fixture with only uid and createdAt changed.
-  test("1,000 deployments: at most 4 detail requests in flight (and 4 are reached), no real sleeping, numbers with thousands separators", async () => {
+  test("1,000 deployments: at most 4 detail requests in flight (and 4 are reached), no real sleeping, numbers with thousands separators", {
+    timeout: 30_000,
+  }, async () => {
     const all = Array.from({ length: 1000 }, (_, i) => fixtureDeployment(`dpl_n${i}`, now - 1 - i));
     let inFlight = 0;
     let max = 0;

@@ -1,0 +1,20 @@
+import type { CpuMs, MicroUsd } from "../model/money.ts";
+
+const number = new Intl.NumberFormat("en-US");
+
+/** Integer `n / divisor`, rounded half up, without leaving the safe integers. */
+function roundedQuotient(n: number, divisor: number): number {
+  return Math.floor(n / divisor) + (n % divisor >= divisor / 2 ? 1 : 0);
+}
+
+/** CPU minutes with one decimal, half up to 0.1 minute: 720,000 ms is "12.0". */
+export function formatCpuMinutes(ms: CpuMs): string {
+  const tenths = roundedQuotient(ms, 6_000);
+  return `${number.format(Math.floor(tenths / 10))}.${tenths % 10}`;
+}
+
+/** Dollars with cents, half up to the cent: 42,000 micro-dollars is "$0.04". */
+export function formatDollars(money: MicroUsd): string {
+  const cents = roundedQuotient(money, 10_000);
+  return `$${number.format(Math.floor(cents / 100))}.${String(cents % 100).padStart(2, "0")}`;
+}
