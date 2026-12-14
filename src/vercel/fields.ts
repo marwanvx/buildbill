@@ -8,6 +8,7 @@ const CLIENT = "vercel-cli:cli/src/util/client.ts";
 const CRED_STORAGE = "vercel-cli:cli-config/src/cred-storage.ts";
 const DEPLOYMENT = "/v13/deployments/{idOrUrl}";
 const USER = "/v2/user";
+const LIST = "/v7/deployments";
 
 /** @public read by tools/contract through a dynamic import, which knip cannot follow */
 export const FIELDS: readonly Field[] = [
@@ -24,9 +25,17 @@ export const FIELDS: readonly Field[] = [
   { path: "resourceConfig.buildMachine.cores", source: OPENAPI, get: DEPLOYMENT },
   { path: "user", source: OPENAPI, get: USER },
   { path: "user.username", source: OPENAPI, get: USER },
+  { path: "user.defaultTeamId", source: OPENAPI, get: USER },
+  { path: "deployments", source: OPENAPI, get: LIST },
+  { path: "deployments.uid", source: OPENAPI, get: LIST },
+  { path: "deployments.createdAt", source: OPENAPI, get: LIST },
+  { path: "pagination", source: OPENAPI, get: LIST },
+  { path: "pagination.next", source: OPENAPI, get: LIST },
   // fields of the Vercel CLI's own auth.json and config.json (src/vercel/auth.ts), not API responses
   { path: "token", source: CLIENT },
   { path: "expiresAt", source: CLIENT },
   { path: "refreshToken", source: CRED_STORAGE },
   { path: "credStorage", source: CRED_STORAGE },
+  // types.ts declares it as `currentTeam?:` (no dot read, which the check needs); client.ts reads `config.currentTeam`
+  { path: "currentTeam", source: CLIENT },
 ];
