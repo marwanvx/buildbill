@@ -26,9 +26,8 @@ Node.js 22 or later, and pnpm (the version is pinned in `package.json`).
 
 ## How correctness is kept
 
-buildbill is developed without a live paid Vercel account. Truth comes from pinned upstream sources listed in
-[docs/ORACLE.md](docs/ORACLE.md): the Vercel CLI at a fixed commit, Vercel's OpenAPI schema at a fixed commit, and dated
-quotes from Vercel's docs and changelog. Each pinned file is verified by its sha256.
+Truth comes from pinned upstream sources listed in [docs/ORACLE.md](docs/ORACLE.md): the Vercel CLI at a fixed commit,
+Vercel's OpenAPI schema at a fixed commit, and dated quotes from Vercel's docs and changelog. Each pinned file is verified by its sha256.
 
 - **Every field has a citation.** Each Vercel API field the code reads is declared once in
   [`src/vercel/fields.ts`](src/vercel/fields.ts) with its source. `pnpm contract` fails when code reads a field

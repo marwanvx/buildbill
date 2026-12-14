@@ -1,7 +1,7 @@
 # Oracle: where buildbill's truth comes from
 
-buildbill is built and tested without a live paid Vercel account. Every fact about Vercel's API and
-billing comes from one of these pinned sources. `tools/oracle/manifest.json` holds each URL, commit and sha256;
+Every fact about Vercel's API and billing comes from one of these pinned sources. `tools/oracle/manifest.json` holds
+each URL, commit and sha256;
 `pnpm oracle:fetch` downloads and verifies them into `tools/oracle/cache/`.
 
 | Source | Pin | What it defines |
