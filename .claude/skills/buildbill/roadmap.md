@@ -3,8 +3,14 @@
 Plan: archive/PLAN.md (milestones, why, risks). Evidence: archive/RESEARCH.md. Requirements: openspec/.
 
 ## Now
-m0-foundation (openspec/changes/m0-foundation): group 1 and task 2.1 done; next is 2.2 (field registry and `pnpm contract`).
-Task 3.1 must also read the token from the OS keyring (Vercel CLI cred-storage), not only from `auth.json`.
+m0-foundation is archived (openspec/changes/archive/2026-12-14-m0-foundation; specs in openspec/specs). Next: propose
+m1-deployments with /opsx:propose, then work its tasks.
+
+Carry into m1 (found in m0, not yet built):
+- Client retry differs from the Vercel CLI: it retries only 429 with a numeric Retry-After. Pin the CLI's
+  `util/response-error.ts` and port its Retry-After parsing and the 5xx/network retry (async-retry, 1/2/4 s).
+- `--team` (teamId) is not wired into the CLI; the client already accepts teamId.
+- docs/ARCHITECTURE.md module/domain sections still describe the planned design; rewrite them as m1 builds the modules.
 
 ## Next milestones (each becomes an OpenSpec change via /opsx:propose when the previous one archives)
 - m1-deployments: list a team's deployments in a time window (pagination, team scope, 429), fetch billing fields per
