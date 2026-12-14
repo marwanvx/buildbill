@@ -2,8 +2,8 @@
 
 ## Modules (dependencies point downwards only)
 ```
-src/cli          index.ts wires the process to main.ts (flags, team, coverage, report and exit codes). window.ts resolves inclusive UTC dates.
-  src/report     terminal.ts renders totals, six breakdowns, waste signals and machine switches. text.ts formats counts, UTC days, CPU minutes and dollars.
+src/cli          index.ts wires the process to main.ts (flags, team, report and exit codes). window.ts resolves inclusive UTC dates.
+  src/report     report.ts assembles the report. terminal.ts renders it and groups rows after the top five into one “N more” row. text.ts formats counts, UTC days, CPU minutes and dollars.
     src/analysis actor.ts classifies actors. breakdown.ts groups and reconciles costs. signals.ts finds waste and machine switches. attributes.ts and group.ts handle attribute text and grouping.
       src/model  build.ts defines builds, state and target schemas, billing and machine identity. money.ts prices CPU time.
   src/vercel     Fetches and parses deployments into src/model builds. Owns network and disk I/O.
@@ -13,10 +13,10 @@ JSON output, fix suggestions and the PNG share card are planned for m3.
 
 src/vercel files:
 - `auth.ts`: token discovery (VERCEL_TOKEN, then the Vercel CLI's auth.json or OS keyring) and the saved `currentTeam` from config.json.
-- `client.ts`: read-only GET client with the Vercel CLI's retry rules (5xx and network errors retried, Retry-After honoured, other 4xx and timeouts not) and team scope (`teamId` or `slug` on every request); `VercelApiError` carries only method, path and status.
+- `client.ts`: read-only GET client with the Vercel CLI's retry rules (5xx and network errors retried, Retry-After honoured, other 4xx and timeouts not) and optional team scope (`teamId` or `slug` query parameter); `VercelApiError` carries only method, path and status.
 - `deployments.ts`: the paginated `/v7/deployments` list, filtered to the window; entries without a readable uid or createdAt count as unreadable; each kept entry carries only the registered attribution fields (a wrong-typed one is undefined).
 - `deployment.ts`: `/v13/deployments/{uid}` billing, state and machine fields; `fetchBuilds` (four detail requests in flight) returns one `Build` per listed deployment, in order.
-- `user.ts`: `/v2/user` for the default team. `fields.ts`: the field registry. `lenient.ts`: zod fields that turn wrong types into "unavailable".
+- `user.ts`: `/v2/user` for the default team. `team.ts`: resolves a team ID to a display slug, keeping the ID on failure. `fields.ts`: the field registry. `lenient.ts`: zod fields that turn wrong types into "unavailable".
 
 ## Domain concepts (add a concept here before using it in two places)
 ### In code now
@@ -27,9 +27,10 @@ src/vercel files:
 - **CpuMs** (model/money.ts) represents billed CPU milliseconds as a branded non-negative safe integer. `sumCpuMs` rejects unsafe totals.
 - **MicroUsd** (model/money.ts) represents whole micro-dollars. `microUsd` prices summed CPU at `PRICE_MICRO_USD_PER_CPU_MINUTE` (docs/ORACLE.md), rounds half up and rejects unsafe intermediate values.
 - **Actor** (analysis/actor.ts) uses the first matching `ActorKind` from deployment metadata and sourced logins in order of coding agent, bot, human and unknown.
-- **Row** (analysis/breakdown.ts) holds a label, build count, summed CPU and its price for a key, unavailable values or the remaining groups after the top five. Each breakdown reconciles in CPU milliseconds.
+- **Row** (analysis/breakdown.ts) holds a label, build count, summed CPU and its price for a key or unavailable values. Each breakdown reconciles in CPU milliseconds.
 - **WasteSignal** (analysis/signals.ts) counts billed builds and reports their IDs, CPU and cost separately for failures or cancellations and for superseded non-production builds.
 - **MachineSwitch** (analysis/signals.ts) records the first deployment after a project changes purchase type or core count, both machines and whether Vercel selected the new one.
+- **Report** (report/report.ts) carries the version, scope, window, coverage including unreadable list entries, price and source, total, all six breakdowns with every row, waste signals and machine switches.
 - **TeamScope** (vercel/client.ts) identifies a team by id or slug.
 
 ## Dependencies
@@ -55,6 +56,6 @@ is behind; Dependabot opens weekly PRs. Installed rows are the lockfile versions
 | msw | 3.0.10 (2026-12-08; devDependency) | intercepts global fetch in tests (test/harness.ts); `onUnhandledFrame: 'error'` (msw 3's name for `onUnhandledRequest`) proves no real network | a local http server |
 | satori or @takumi-rs/core | planned 0.65.0 (2026-12-13) / 2.23.2 (2026-12-12) | share card PNG (m3; pick by a render test) | @resvg/resvg-js (no release since 2024-03) |
 
-Node built-ins used instead of packages: `util.parseArgs` (flags; no commander), `util.styleText` (colors, once the output has any; no
+Node built-ins used instead of packages: `util.parseArgs` (flags; no commander), `util.styleText` (colors on TTY stdout when `NO_COLOR` is unset; no
 picocolors, last release 2024-10), global `fetch` + `AbortSignal.timeout` (no ofetch/undici), four workers sharing one iterator for the detail requests (no p-limit).
 Not used: @vercel/sdk for billing fields (its response validation strips `duration.cpuTimeForBilling`; test/sdk-proof.test.ts proves it).

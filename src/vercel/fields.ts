@@ -8,6 +8,7 @@ const CLIENT = "vercel-cli:cli/src/util/client.ts";
 const CRED_STORAGE = "vercel-cli:cli-config/src/cred-storage.ts";
 const DEPLOYMENT = "/v13/deployments/{idOrUrl}";
 const USER = "/v2/user";
+const TEAM = "/v2/teams/{teamId}";
 const LIST = "/v7/deployments";
 
 /** @public read by tools/contract through a dynamic import, which knip cannot follow */
@@ -28,6 +29,7 @@ export const FIELDS: readonly Field[] = [
   { path: "user", source: OPENAPI, get: USER },
   { path: "user.username", source: OPENAPI, get: USER },
   { path: "user.defaultTeamId", source: OPENAPI, get: USER },
+  { path: "slug", source: OPENAPI, get: TEAM },
   { path: "deployments", source: OPENAPI, get: LIST },
   { path: "deployments.uid", source: OPENAPI, get: LIST },
   { path: "deployments.createdAt", source: OPENAPI, get: LIST },

@@ -9,6 +9,7 @@ import {
   detailByUid,
   fixtureBody,
   fixtureDeployment,
+  isRecord,
   listEmpty,
   listOf,
   listPage,
@@ -121,12 +122,16 @@ describe("with a token", () => {
 describe("team scope", () => {
   const list = (s: ReturnType<typeof api.seen>) =>
     s.filter((r) => r.url.includes("/v7/deployments"));
+  const example = fixtureBody("team/example");
+  if (!isRecord(example)) throw new Error("expected a team fixture");
+  const teamOk = http.get(`${API}/v2/teams/team_example`, () => HttpResponse.json(example));
   const query = (url: string) => Object.fromEntries(new URL(url).searchParams);
 
   test("--team with a slug sends slug and no teamId, and skips /v2/user", async () => {
     api.use(listEmpty);
     const r = await run(["--api", API, "--team", "acme"], machine({ VERCEL_TOKEN: "t" }).auth);
     expect(r).toMatchObject({ code: 0, stderr: "" });
+    expect(r.stdout).toContain("(beta): team acme, ");
     expect(r.stdout).toContain("No deployments found.");
     expect(api.seen().map((s) => new URL(s.url).pathname)).toEqual(["/v7/deployments"]);
     expect(query(api.seen()[0]?.url ?? "")).toMatchObject({ slug: "acme" });
@@ -134,36 +139,75 @@ describe("team scope", () => {
   });
 
   test("--team team_... sends teamId and no slug, and wins over the saved team", async () => {
-    api.use(listEmpty);
+    api.use(teamOk, listEmpty);
     const m = machine({ VERCEL_TOKEN: "t" });
     m.writeConfigJson({ currentTeam: "team_saved" });
-    const r = await run(["--api", API, "--team", "team_flag"], m.auth);
-    expect(r.stdout).toContain("(beta): team team_flag, ");
-    expect(query(api.seen()[0]?.url ?? "")).toMatchObject({ teamId: "team_flag" });
-    expect(api.seen()[0]?.url).not.toContain("slug");
+    const r = await run(["--api", API, "--team", "team_example"], m.auth);
+    expect(r.stdout).toContain("(beta): team example-team, ");
+    expect(list(api.seen()).map((s) => query(s.url))).toMatchObject([{ teamId: "team_example" }]);
+    expect(api.seen().every((s) => !new URL(s.url).searchParams.has("slug"))).toBe(true);
   });
 
-  test("Saved team: currentTeam of the Vercel CLI config.json is the teamId of every list request, /v2/user is sent without it", async () => {
-    api.use(listEmpty);
-    const m = machine({ VERCEL_TOKEN: "t" });
-    m.writeConfigJson({ currentTeam: "team_saved" });
-    const r = await run(["--api", API], m.auth);
-    expect(r.stdout).toContain("(beta): team team_saved, ");
-    expect(list(api.seen()).map((s) => query(s.url).teamId)).toEqual(["team_saved"]);
-  });
-
-  test("with neither, user.defaultTeamId from /v2/user (sent without a team) scopes the list", async () => {
+  test("Saved team: display the slug and keep currentTeam as the request scope", async () => {
     api.use(
-      http.get(`${API}/v2/user`, () =>
-        HttpResponse.json({ user: { username: "jdoe", defaultTeamId: "team_default" } }),
+      http.get(`${API}/v2/teams/team_123`, () =>
+        HttpResponse.json({ ...example, id: "team_123", slug: "acme" }),
       ),
       listEmpty,
     );
+    const m = machine({ VERCEL_TOKEN: "t" });
+    m.writeConfigJson({ currentTeam: "team_123" });
+    const r = await run(["--api", API], m.auth);
+    expect(r).toMatchObject({ code: 0, stderr: "" });
+    expect(r.stdout).toContain("(beta): team acme, ");
+    expect(list(api.seen()).map((s) => query(s.url).teamId)).toEqual(["team_123"]);
+    expect(api.seen().map((s) => s.url)).toContain(`${API}/v2/teams/team_123?teamId=team_123`);
+  });
+
+  test.each([undefined, null, 42, "", "   ", "bad\nslug"])(
+    "an unusable slug (%j) falls back to the ID",
+    async (slug) => {
+      api.use(
+        http.get(`${API}/v2/teams/team_example`, () => HttpResponse.json({ ...example, slug })),
+        listEmpty,
+      );
+      const r = await run(
+        ["--api", API, "--team", "team_example"],
+        machine({ VERCEL_TOKEN: "t" }).auth,
+      );
+      expect(r).toMatchObject({ code: 0, stderr: "" });
+      expect(r.stdout).toContain("(beta): team team_example, ");
+    },
+  );
+
+  test("Team lookup fails: HTTP 500 after retries leaves a successful report scoped by ID", async () => {
+    api.use(
+      http.get(`${API}/v2/teams/team_123`, () => new HttpResponse(null, { status: 500 })),
+      listEmpty,
+    );
+    const m = machine({ VERCEL_TOKEN: "t" });
+    m.writeConfigJson({ currentTeam: "team_123" });
+    const r = await run(["--api", API], m.auth);
+    expect(r).toMatchObject({ code: 0, stderr: "" });
+    expect(r.stdout).toContain("(beta): team team_123, ");
+    expect(r.stdout).toContain("No deployments found.");
+    expect(api.seen().filter((s) => s.url.includes("/v2/teams/"))).toHaveLength(4);
+  });
+
+  test("with neither, user.defaultTeamId from /v2/user (sent without a team) scopes the list", async () => {
+    const whoami = fixtureBody("user/whoami");
+    if (!isRecord(whoami) || !isRecord(whoami.user)) throw new Error("expected a user fixture");
+    const userWithTeam = { ...whoami.user, defaultTeamId: "team_example" };
+    api.use(
+      http.get(`${API}/v2/user`, () => HttpResponse.json({ user: userWithTeam })),
+      teamOk,
+      listEmpty,
+    );
     const r = await run(["--api", API], machine({ VERCEL_TOKEN: "t" }).auth);
-    expect(r.stdout).toContain("(beta): team team_default, ");
+    expect(r.stdout).toContain("(beta): team example-team, ");
     const [user, ...rest] = api.seen();
     expect(user?.url).toBe(`${API}/v2/user`);
-    expect(rest.map((s) => query(s.url).teamId)).toEqual(["team_default"]);
+    expect(rest.map((s) => query(s.url).teamId)).toEqual(["team_example", "team_example"]);
   });
 
   test("a null defaultTeamId and no saved team is the personal account: no team parameter", async () => {
@@ -284,6 +328,51 @@ describe("billing fields and coverage", () => {
     );
   const coverage = (stdout: string) => stdout.split("\n")[1];
 
+  test("Fixes follows the total and precedes breakdowns for a billed Dependabot preview", async () => {
+    const page = JSON.stringify(fixtureBody("list/attribution")).replace(
+      "cursoragent",
+      "dependabot[bot]",
+    );
+    api.use(
+      http.get(`${API}/v7/deployments`, () => new HttpResponse(page)),
+      detailByUid,
+    );
+    const { stdout } = await go();
+    expect(stdout).toContain("dependabot[bot]");
+    expect(stdout).toMatch(/Total: [^\n]+\n\nFixes:\n[\s\S]*\n\nBy branch:/);
+  });
+
+  test("piped output strips escape characters from the team scope", async () => {
+    api.use(listOf(["git-github-production"], now), detailByUid);
+    const { stdout } = await go(["--team", "acme\x1b[31m"]);
+    expect(stdout).toContain("team acme");
+    expect(stdout).not.toContain("\x1b");
+  });
+
+  test("Fixes prints none for a fixed production build", async () => {
+    api.use(listOf(["git-github-production"], now), detailByUid);
+    expect((await go()).stdout).toContain("\nFixes:\n  none\n");
+  });
+
+  test.each([
+    { output: "piped", tty: false, noColor: undefined, color: false },
+    { output: "TTY with NO_COLOR", tty: true, noColor: "1", color: false },
+    { output: "TTY with empty NO_COLOR", tty: true, noColor: "", color: false },
+    { output: "TTY", tty: true, noColor: undefined, color: true },
+  ])("$output has color=$color", async ({ tty, noColor, color }) => {
+    api.use(listOf(["git-github-production"], now), detailByUid);
+    const env = noColor === undefined ? {} : { NO_COLOR: noColor };
+    const { stdout } = await run(
+      ["--api", API, "--team", "acme"],
+      machine({ VERCEL_TOKEN: "t", ...env }).auth,
+      undefined,
+      () => now,
+      tty,
+    );
+    expect(stdout).toContain("By branch:");
+    expect(stdout.includes("\x1b")).toBe(color);
+  });
+
   test("Billing data present: cpuTimeForBilling 720,000 counts, and the detail is read by its uid with the team scope", async () => {
     api.use(listOf(["elastic-12-cores"], now), detailByUid);
     const r = await go();
@@ -336,6 +425,9 @@ describe("billing fields and coverage", () => {
       "buildbill 1.2.3 (beta): team acme, 2020-03-02 to 2020-04-01 (UTC)
       3 deployments; 2 had billing data, 1 unavailable.
       Total: 14.0 CPU minutes, $0.05 (estimate), 2 of 3 builds had billing data.
+
+      Fixes:
+        none
 
       By branch:
         unavailable  14.0 CPU minutes, $0.05, 2 builds
@@ -408,6 +500,9 @@ describe("billing fields and coverage", () => {
       4 deployments; 2 had billing data, 2 unavailable.
       Total: 20.0 CPU minutes, $0.07 (estimate), 2 of 4 builds had billing data.
 
+      Fixes:
+        none
+
       By branch:
         main                    12.0 CPU minutes, $0.04, 1 build
         cursor/fix-header-1a2b  8.0 CPU minutes, $0.03, 1 build
@@ -456,6 +551,9 @@ describe("billing fields and coverage", () => {
       "buildbill 1.2.3 (beta): team acme, 2020-03-02 to 2020-04-01 (UTC)
       2 deployments; 2 had billing data, 0 unavailable.
       Total: 16.0 CPU minutes, $0.06 (estimate), 2 of 2 builds had billing data.
+
+      Fixes:
+        none
 
       By branch:
         unavailable  16.0 CPU minutes, $0.06, 2 builds

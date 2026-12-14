@@ -6,7 +6,8 @@ export type CpuMs = number & { readonly [cpuMsBrand]: true };
 /** Money in whole micro-dollars (1 USD = 1,000,000). */
 export type MicroUsd = number & { readonly [microUsdBrand]: true };
 
-// Source https://vercel.com/docs/pricing "For paid teams, build usage starts at $0.0035 per CPU minute.", checked 2026-12-14.
+export const PRICE_SOURCE = "https://vercel.com/docs/pricing";
+// "For paid teams, build usage starts at $0.0035 per CPU minute.", checked 2026-12-14.
 export const PRICE_MICRO_USD_PER_CPU_MINUTE = 3_500;
 
 const MS_PER_MINUTE = 60_000;

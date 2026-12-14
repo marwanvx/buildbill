@@ -1,9 +1,7 @@
 import { parseArgs } from "node:util";
-import { breakdowns, ReconciliationError } from "../analysis/breakdown.ts";
-import { failedOrCanceled, machineSwitches, superseded } from "../analysis/signals.ts";
-import { coverageOf } from "../model/build.ts";
+import { ReconciliationError } from "../analysis/breakdown.ts";
+import { reportOf } from "../report/report.ts";
 import { renderReport } from "../report/terminal.ts";
-import { count, formatInteger, utcDay } from "../report/text.ts";
 import { type AuthDeps, discoverToken, savedTeamId } from "../vercel/auth.ts";
 import {
   type ClientOptions,
@@ -14,10 +12,16 @@ import {
 } from "../vercel/client.ts";
 import { fetchBuilds } from "../vercel/deployment.ts";
 import { DeploymentListError, listDeployments } from "../vercel/deployments.ts";
+import { teamDisplayName } from "../vercel/team.ts";
 import { fetchUser } from "../vercel/user.ts";
 import { resolveWindow } from "./window.ts";
 
+export function useColor(isTTY: boolean | undefined, noColor: string | undefined): boolean {
+  return isTTY === true && noColor === undefined;
+}
+
 export interface CliDeps {
+  color: boolean;
   version: string;
   stdout(text: string): void;
   stderr(text: string): void;
@@ -70,7 +74,7 @@ function describe(err: VercelApiError): string {
   }
 }
 
-// Vercel CLI client.ts _fetch: an id starting with team_ is a teamId; anything else we send as a slug (documented on every endpoint).
+// Vercel CLI client.ts _fetch: an id starting with team_ is a teamId; anything else we send as a slug.
 const flagScope = (value: string): TeamScope =>
   value.startsWith("team_") ? { teamId: value } : { slug: value };
 const teamName = (team: TeamScope) => ("teamId" in team ? team.teamId : team.slug);
@@ -167,7 +171,6 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
       const { defaultTeamId } = await fetchUser(createClient(base));
       if (defaultTeamId !== undefined) team = { teamId: defaultTeamId };
     }
-    const scope = team === undefined ? "your personal account" : `team ${teamName(team)}`;
     const client = createClient({ ...base, ...team });
     const list = await listDeployments({
       client,
@@ -176,25 +179,14 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
       sleep: deps.client?.sleep ?? wait,
     });
     const builds = await fetchBuilds({ client, deployments: list.deployments });
-    const { total, withBilling, unavailable } = coverageOf(builds);
-    const days = `${utcDay(window.sinceMs)} to ${utcDay(window.untilMs)} (UTC)`;
-    const unreadable =
-      list.unreadable > 0
-        ? `, ${count(list.unreadable, "list entry", "list entries")} unreadable`
-        : "";
-    deps.stdout(
-      `buildbill ${deps.version} (beta): ${scope}, ${days}\n` +
-        (total === 0
-          ? `No deployments found${unreadable}.\n`
-          : `${count(total, "deployment", "deployments")}; ${formatInteger(withBilling)} had billing data, ${formatInteger(unavailable)} unavailable${unreadable}.\n` +
-            renderReport({
-              builds: total,
-              breakdowns: breakdowns(builds),
-              failedOrCanceled: failedOrCanceled(builds),
-              superseded: superseded(builds),
-              machineSwitches: machineSwitches(builds),
-            })),
-    );
+    const report = reportOf({
+      version: deps.version,
+      scope: team === undefined ? undefined : await teamDisplayName(client, team),
+      window,
+      unreadable: list.unreadable,
+      builds,
+    });
+    deps.stdout(renderReport(report, deps.color));
     return 0;
   } catch (err) {
     if (err instanceof ReconciliationError) {
