@@ -7,55 +7,107 @@ on:
 
 permissions:
   contents: read
-  pull-requests: read
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  paths:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      docs: ${{ steps.paths.outputs.docs }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      # Compare the tested merge tree to its base, counting both sides of renames.
+      - id: paths
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if git diff --quiet --no-renames "$BASE" HEAD -- . \
+              ':(exclude,glob)*.md' ':(exclude)openspec/' ':(exclude).claude/' ':(exclude).agents/'; then
+            echo "docs=true" >> "$GITHUB_OUTPUT"
+          fi
+
   ci:
+    needs: paths
+    if: ${{ !cancelled() }}
     name: ci (${{ matrix.os }}, node ${{ matrix.node }})
-    runs-on: ${{ matrix.os }}
+    # Docs still report all required contexts without waiting for Mac or Windows runners.
+    runs-on: ${{ (needs.paths.result == 'failure' || needs.paths.outputs.docs == 'true') && 'ubuntu-latest' || matrix.os }}
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
         node: [22, 24, 26]
+        event: ["${{ github.event_name }}"]
+        exclude:
+          - { event: pull_request, os: macos-latest, node: 22 }
+          - { event: pull_request, os: macos-latest, node: 26 }
+          - { event: pull_request, os: windows-latest, node: 22 }
+          - { event: pull_request, os: windows-latest, node: 26 }
     steps:
-      # docs-only PRs skip the steps, not the job: a job-level skip leaves the 9 required matrix checks pending
-      - id: changes
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
-        run: |
-          set -euo pipefail
-          code=true
-          # docs/ is never skipped: tests read docs (docs/JSON.md is checked against the JSON output)
-          if [ -n "$PR" ] && ! gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[].filename' \
-              | grep -vE '^(openspec/|\.claude/|\.agents/)|^[^/]+\.md$' | grep -q .; then
-            code=false
-          fi
-          echo "code=$code" >> "$GITHUB_OUTPUT"
-      - if: steps.changes.outputs.code == 'true'
+      - name: Require successful path check
+        if: needs.paths.result == 'failure'
+        run: exit 1
+      - name: Confirm docs-only change
+        if: needs.paths.outputs.docs == 'true'
+        run: echo 'No code or tested docs changed.'
+      - if: needs.paths.outputs.docs != 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - if: steps.changes.outputs.code == 'true'
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - if: steps.changes.outputs.code == 'true'
+        with:
+          persist-credentials: false
+      - name: Install pinned pnpm
+        if: needs.paths.outputs.docs != 'true'
+        shell: bash
+        run: |
+          manager="$(node -p "require('./package.json').packageManager")"
+          npm install --prefix "$RUNNER_TEMP/manager" --no-audit --no-fund "$manager"
+          echo "$RUNNER_TEMP/manager/node_modules/.bin" >> "$GITHUB_PATH"
+      - if: needs.paths.outputs.docs != 'true'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node }}
           cache: pnpm
-      - if: steps.changes.outputs.code == 'true'
+          cache-dependency-path: pnpm-lock.yaml
+      - if: needs.paths.outputs.docs != 'true'
         run: pnpm install --frozen-lockfile
-      - if: steps.changes.outputs.code == 'true'
-        run: pnpm ci:all
+      - if: needs.paths.outputs.docs != 'true'
+        id: oracle
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: tools/oracle/cache
+          key: oracle-v1-${{ hashFiles('tools/oracle/manifest.json') }}
+          enableCrossOsArchive: true
+      # Always verify restored bytes. A cache miss falls back to the pinned downloads.
+      - if: needs.paths.outputs.docs != 'true'
+        run: pnpm oracle:fetch
+      - name: Seed oracle cache
+        if: steps.oracle.outputs.cache-hit != 'true' && needs.paths.outputs.docs != 'true' && matrix.os == 'ubuntu-latest' && matrix.node == 24
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: tools/oracle/cache
+          key: ${{ steps.oracle.outputs.cache-primary-key }}
+          enableCrossOsArchive: true
+      - name: Shared checks
+        if: needs.paths.outputs.docs != 'true' && matrix.os == 'ubuntu-latest' && matrix.node == 24
         env:
-          # empty (set, not unset) turns off the WASI default in the knip script: oxc-resolver's WASI build cannot see Windows drive paths
           NAPI_RS_FORCE_WASI: ""
-      # the published artifact, not the workspace: ci:all just built dist/; bash on Windows too (RUNNER_TEMP is a drive path there)
-      - if: steps.changes.outputs.code == 'true'
+        run: pnpm typecheck && pnpm lint && pnpm contract && pnpm knip && pnpm outdated
+      - if: needs.paths.outputs.docs != 'true'
+        env:
+          # Contract tests need the native resolver for Windows drive paths.
+          NAPI_RS_FORCE_WASI: ""
+        run: pnpm test
+      - if: needs.paths.outputs.docs != 'true'
+        run: pnpm build
+      - if: needs.paths.outputs.docs != 'true'
         name: packed tarball smoke test
         shell: bash
         run: |
