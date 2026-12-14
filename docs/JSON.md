@@ -1,6 +1,7 @@
 # JSON report, schema version 1
 
 Run `npx buildbill --json` to write one report to stdout. Report errors go to stderr and leave stdout empty.
+When stderr is a terminal, it also shows the scope, window and scan progress. `--redact` hides the team there too.
 The report includes names and deployment IDs. Review it before sharing.
 
 With `--redact`, a team `scope` becomes `"team"` (a personal account stays null). Project names and IDs, branches and author logins become
@@ -8,6 +9,14 @@ With `--redact`, a team `scope` becomes `"team"` (a personal account stays null)
 in descending CPU order. Names found only in switches or fixes follow in order of appearance.
 Both signal `uids` arrays become empty and each machine switch `uid` becomes an empty string.
 Counts and costs stay unchanged. Replace placeholders before using a snippet.
+
+Branch keys use `<project>/<branch>`. The project is the name, then the ID, then `unavailable` if both are missing.
+A missing branch gives a null key. Branches keep embedded slashes, as in `web/feature/search`.
+Redaction assigns a branch number per project and branch pair. For example, `web/main` and `docs/main`
+might become `project-1/branch-1` and `project-2/branch-2`. Fixes reuse those branch numbers within each project.
+
+`coverage.withBilling + coverage.unavailable + coverage.failed` equals `coverage.total`.
+Only `withBilling` contributes to costs.
 
 Paths use `[]` for each array element. Only `scope` and row `key` can be null.
 Each fix includes only the config fields for its kind. CPU is measured in whole milliseconds.
@@ -20,13 +29,23 @@ Each amount is rounded half up after summing CPU, so rounded rows can differ fro
 | `schemaVersion` | integer | Format version, currently 1 |
 | `version` | string | buildbill package version |
 | `scope` | string or null | Team slug or ID, null for a personal account |
-| `window` | object | UTC days containing the inclusive query bounds |
+| `window` | object | Inclusive Pacific Time window, defaulting to the previous 29 dates and today through now |
 | `window.since` | string | First day, YYYY-MM-DD |
 | `window.until` | string | Last day, YYYY-MM-DD |
+| `window.timeZone` | string | Pacific Time (America/Los_Angeles) |
+| `window.sinceMs` | integer | Inclusive start in Unix milliseconds |
+| `window.untilMs` | integer | Inclusive end in Unix milliseconds |
+| `days` | array | One entry per Pacific calendar day in order, including empty days |
+| `days[].date` | string | Deployment creation date, YYYY-MM-DD |
+| `days[].builds` | integer | All readable deployments that day |
+| `days[].withBilling` | integer | Deployments with billing data that day |
+| `days[].cpuMs` | integer | Billed CPU milliseconds, summing across days to `total.cpuMs` |
+| `days[].microUsd` | integer | Estimate rounded per day, so the sum can differ from the window estimate |
 | `coverage` | object | Availability of billing data |
 | `coverage.total` | integer | Readable deployments in the window |
 | `coverage.withBilling` | integer | Deployments with usable billed CPU |
-| `coverage.unavailable` | integer | Deployments without usable billed CPU |
+| `coverage.unavailable` | integer | Loaded details without usable billed CPU |
+| `coverage.failed` | integer | Details that failed to load or parse, including requests skipped after rate limiting |
 | `coverage.unreadable` | integer | List entries missing a usable ID or creation time, excluded from coverage.total |
 | `price` | object | Rate used for every estimate |
 | `price.microUsdPerCpuMinute` | integer | Micro-dollars per CPU minute |
@@ -65,14 +84,16 @@ Each amount is rounded half up after summing CPU, so rounded rows can differ fro
 | `machineSwitches[].to.purchaseType` | string | New purchase type |
 | `machineSwitches[].to.cores` | number | New vCPU count |
 | `machineSwitches[].elastic` | boolean | True when Vercel reports elastic selection for the new machine |
-| `fixes` | array of objects | Suggested changes can overlap. Actual savings may vary. |
-| `fixes[].kind` | string | `ignoreCommand`, `deploymentEnabled` or `buildMachine` |
+| `fixes` | array of objects | Suggestions can overlap. When present, `pullRequestOnly` comes first. Its totals are upper bounds because PR state is unknown. |
+| `fixes[].kind` | string | `pullRequestOnly`, `ignoreCommand`, `deploymentEnabled` or `buildMachine` |
 | `fixes[].config` | object | Inputs for this suggestion |
+| `fixes[].config.preset` | string | Ignored Build Step dashboard label for `pullRequestOnly` (GitHub/GitLab only) |
 | `fixes[].config.logins` | array of strings | Bot or agent commit logins for `ignoreCommand` |
 | `fixes[].config.branches` | array of strings | Up to five preview branches per project for `deploymentEnabled`, excluding branches with production builds in the window. Only the three projects with the most CPU addressed appear. |
 | `fixes[].config.project` | string | Project name or ID for `deploymentEnabled` and `buildMachine` |
-| `fixes[].config.machine` | string | Previous machine type for `buildMachine` |
+| `fixes[].config.machine` | string | Suggested fixed type, either the previous machine before an elastic increase or `enhanced` for fixed Turbo |
+| `fixes[].config.from` | string | `turbo` only for fixed Turbo suggestions. Totals describe historical use. Builds may take longer on enhanced. |
 | `fixes[].builds` | integer | Billed builds addressed |
 | `fixes[].cpuMs` | integer | CPU addressed |
 | `fixes[].microUsd` | integer | Estimated cost addressed |
-| `fixes[].snippet` | string | Rendered JSON configuration text for vercel.json or project settings |
+| `fixes[].snippet` | string | Rendered JSON configuration text for vercel.json or project settings, or the JSON-quoted dashboard label for `pullRequestOnly` |

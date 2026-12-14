@@ -34,6 +34,8 @@ test("--demo supports redacted JSON and a card together", async () => {
   expect(JSON.parse(result.stdout)).toMatchObject({
     demo: expect.stringContaining("Vercel CLI's test fixtures"),
     scope: "team",
+    window: { since: "2020-03-20", until: "2020-03-20", timeZone: "Pacific Time" },
+    coverage: { total: 4, withBilling: 2, unavailable: 2, failed: 0 },
     total: { cpuMs: 1200000 },
   });
   expect(result.stdout).not.toContain("acme");

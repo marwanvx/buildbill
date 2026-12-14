@@ -4,6 +4,7 @@ import { HttpResponse, http } from "msw";
 import { afterEach, describe, expect, test } from "vitest";
 import pkg from "../package.json" with { type: "json" };
 import { NO_TOKEN_HINT } from "../src/vercel/auth.ts";
+import { DEFAULT_API, fixtureHandlers } from "./fixture-api.ts";
 import {
   API,
   detailByUid,
@@ -51,24 +52,24 @@ test("--version and --help exit 0 without a token", async () => {
 
     Options:
       --demo          Show fixed sample data offline without a token
-      --since <date>  First UTC day of the billing window, YYYY-MM-DD (default: 30 days before now)
-      --until <date>  Last UTC day of the billing window, inclusive, YYYY-MM-DD (default: now)
+      --since <date>  First day in Pacific Time, YYYY-MM-DD (default: 29 days before the last day)
+      --until <date>  Last day in Pacific Time, inclusive, YYYY-MM-DD (default: now)
       --team <value>  Team id (team_...) or slug (default: the team vercel switch saved, else your default team, else your personal account)
-      --api <url>     Vercel API base URL, for testing against a mock
+      --api <url>     Custom API URL (requires nonempty VERCEL_TOKEN for that server, never uses your saved Vercel login)
       --json          Print the full report as JSON
       --card <file>   Write a 1200x630 PNG without names or deployment IDs
       --redact        Hide team, project, branch and login names and deployment IDs
       --version       Print the version
       --help          Print this help
 
-    The token comes from VERCEL_TOKEN or from \`vercel login\`. It is never accepted as a flag.
+    Without --api the token comes from VERCEL_TOKEN or from \`vercel login\`. It is never accepted as a flag.
     "
   `);
 });
 
 describe("no token", () => {
   test("exits 2 with the hint and makes no request", async () => {
-    const r = await run(["--api", API], machine().auth);
+    const r = await run([], machine().auth);
     expect(r).toMatchObject({ code: 2, stdout: "" });
     expect(r.stderr).toContain(NO_TOKEN_HINT);
     expect(api.seen()).toEqual([]);
@@ -77,7 +78,7 @@ describe("no token", () => {
   test("an expired auth.json token exits 2 and says to log in again", async () => {
     const m = machine();
     m.writeAuthJson({ token: "old-token", expiresAt: 1 });
-    const r = await run(["--api", API], m.auth);
+    const r = await run([], m.auth);
     expect(r).toMatchObject({ code: 2, stdout: "" });
     expect(r.stderr).toContain("vercel login");
     expect(api.seen()).toEqual([]);
@@ -85,18 +86,15 @@ describe("no token", () => {
 });
 
 describe("with a token", () => {
-  test("the token VERCEL_TOKEN holds reaches the mock API and the success line prints", async () => {
+  test("--api sends only VERCEL_TOKEN even with a saved login", async () => {
     api.use(whoamiOk, listEmpty);
     const now = Date.UTC(2020, 3, 1, 12);
-    const r = await run(
-      ["--api", API],
-      machine({ VERCEL_TOKEN: "env-token" }).auth,
-      undefined,
-      () => now,
-    );
+    const m = machine({ VERCEL_TOKEN: "env-token" });
+    m.writeAuthJson({ token: "saved-token" });
+    const r = await run(["--api", API], m.auth, undefined, () => now);
     expect(r).toMatchObject({ code: 0, stderr: "" });
     expect(r.stdout).toMatchInlineSnapshot(`
-      "buildbill 1.2.3 (beta): your personal account, 2020-03-02 to 2020-04-01 (UTC)
+      "buildbill 1.2.3 (beta): your personal account, 2020-03-03 to 2020-04-01 (Pacific Time)
       No deployments found.
       "
     `);
@@ -104,17 +102,18 @@ describe("with a token", () => {
       { method: "GET", url: `${API}/v2/user`, authorization: "Bearer env-token" },
       {
         method: "GET",
-        url: `${API}/v7/deployments?limit=100&since=${now - 30 * 86_400_000 - 1}&until=${now + 1}`,
+        url: `${API}/v7/deployments?limit=100&since=${Date.UTC(2020, 2, 3, 8) - 1}&until=${now + 1}`,
         authorization: "Bearer env-token",
       },
     ]);
   });
 
   test("the token the Vercel CLI stored in auth.json reaches the mock API", async () => {
-    api.use(whoamiOk, listEmpty);
+    const handlers = fixtureHandlers(DEFAULT_API);
+    api.use(handlers.whoamiOk, handlers.listEmpty);
     const m = machine();
     m.writeAuthJson({ token: "file-token" });
-    const r = await run(["--api", API], m.auth);
+    const r = await run([], m.auth);
     expect(r.code).toBe(0);
     expect(api.seen().map((s) => s.authorization)).toEqual([
       "Bearer file-token",
@@ -161,8 +160,9 @@ describe("team scope", () => {
     );
     const m = machine({ VERCEL_TOKEN: "t" });
     m.writeConfigJson({ currentTeam: "team_123" });
-    const r = await run(["--api", API], m.auth);
-    expect(r).toMatchObject({ code: 0, stderr: "" });
+    const r = await run(["--api", API], m.auth, undefined, undefined, false, true);
+    expect(r.code).toBe(0);
+    expect(r.stderr).toContain("buildbill: team team_123 (saved team), ");
     expect(r.stdout).toContain("(beta): team acme, ");
     expect(list(api.seen()).map((s) => query(s.url).teamId)).toEqual(["team_123"]);
     expect(api.seen().map((s) => s.url)).toContain(`${API}/v2/teams/team_123?teamId=team_123`);
@@ -207,7 +207,15 @@ describe("team scope", () => {
       teamOk,
       listEmpty,
     );
-    const r = await run(["--api", API], machine({ VERCEL_TOKEN: "t" }).auth);
+    const r = await run(
+      ["--api", API],
+      machine({ VERCEL_TOKEN: "t" }).auth,
+      undefined,
+      undefined,
+      false,
+      true,
+    );
+    expect(r.stderr).toContain("buildbill: team team_example (default team), ");
     expect(r.stdout).toContain("(beta): team example-team, ");
     const [user, ...rest] = api.seen();
     expect(user?.url).toBe(`${API}/v2/user`);
@@ -216,7 +224,15 @@ describe("team scope", () => {
 
   test("a null defaultTeamId and no saved team is the personal account: no team parameter", async () => {
     api.use(whoamiOk, listEmpty);
-    const r = await run(["--api", API], machine({ VERCEL_TOKEN: "t" }).auth);
+    const r = await run(
+      ["--api", API],
+      machine({ VERCEL_TOKEN: "t" }).auth,
+      undefined,
+      undefined,
+      false,
+      true,
+    );
+    expect(r.stderr).toContain("buildbill: unscoped (personal account), ");
     expect(r.stdout).toContain("(beta): your personal account, ");
     for (const s of api.seen()) expect(new URL(s.url).search).not.toMatch(/teamId|slug/);
   });
@@ -266,7 +282,7 @@ describe("team scope", () => {
 });
 
 describe("billing window", () => {
-  test("--since and --until are UTC days, both inclusive, and filter by createdAt", async () => {
+  test("--since and --until are Pacific days, both inclusive, and filter by createdAt", async () => {
     // before-window holds a deployment on 2020-03-20 and one in February 2020, which is not counted
     api.use(whoamiOk, listPage("list/before-window"), detailByUid);
     const r = await run(
@@ -275,11 +291,11 @@ describe("billing window", () => {
     );
     expect(r).toMatchObject({ code: 0, stderr: "" });
     expect(r.stdout).toBe(
-      "buildbill 1.2.3 (beta): your personal account, 2020-03-20 to 2020-03-20 (UTC)\n1 deployment; 0 had billing data, 1 unavailable.\nNo billing data was available for these builds, so there is no total or breakdown.\n",
+      "buildbill 1.2.3 (beta): your personal account, 2020-03-20 to 2020-03-20 (Pacific Time)\nNew Pro teams keep 30 days of deployments by default, so older builds may be missing.\n1 deployment; 1 without billing data.\nNo billing data was available for these builds, so there is no total or breakdown.\n",
     );
     expect(api.seen().map((s) => s.url)).toEqual([
       `${API}/v2/user`,
-      `${API}/v7/deployments?limit=100&since=${Date.UTC(2020, 2, 20) - 1}&until=${Date.UTC(2020, 2, 21)}`,
+      `${API}/v7/deployments?limit=100&since=${Date.UTC(2020, 2, 20, 7) - 1}&until=${Date.UTC(2020, 2, 21, 7)}`,
       `${API}/v13/deployments/dpl_partial-duration`,
     ]);
   });
@@ -357,11 +373,14 @@ describe("billing fields and coverage", () => {
     );
     const { stdout } = await go();
     expect(stdout).toContain("dependabot[bot]");
-    expect(stdout).toMatch(/Total: [^\n]+\n\nFixes:\n[\s\S]*\n\nBy branch:/);
+    expect(stdout).toMatch(
+      /Total: [^\n]+\nPeak day: 2020-03-20, 20\.0 CPU minutes\n\nFixes:\n[\s\S]*\n\nBy branch:/,
+    );
     expect(
       stdout.slice(stdout.indexOf("Fixes:"), stdout.indexOf("\n\nBy branch:")),
     ).toMatchInlineSnapshot(`
       "Fixes:
+        Deployments > Configuration > Ignored Build Step > Behavior (GitHub/GitLab only): "Only build previews for pull requests" — addresses up to 1 build, 8.0 CPU minutes, $0.03 (PR state unknown)
         Add to vercel.json, or combine with your existing ignoreCommand: {"ignoreCommand":"[ \\"$VERCEL_ENV\\" != \\"production\\" ] && { [ \\"$VERCEL_GIT_COMMIT_AUTHOR_LOGIN\\" = 'dependabot[bot]' ]; }"} — addresses 1 build, 8.0 CPU minutes, $0.03
         Fixes may overlap. buildbill changes nothing."
     `);
@@ -402,7 +421,7 @@ describe("billing fields and coverage", () => {
     api.use(listOf(["elastic-12-cores"], now), detailByUid);
     const r = await go();
     expect(r).toMatchObject({ code: 0, stderr: "" });
-    expect(coverage(r.stdout)).toBe("1 deployment; 1 had billing data, 0 unavailable.");
+    expect(coverage(r.stdout)).toBe("1 deployment; 1 had billing data.");
     expect(api.seen().at(-1)?.url).toBe(`${API}/v13/deployments/dpl_elastic-12-cores?slug=acme`);
   });
 
@@ -420,12 +439,12 @@ describe("billing fields and coverage", () => {
     api.use(listOf(["seconds-no-billing"], now), detailByUid);
     const r = await go();
     expect(r.code).toBe(0);
-    expect(coverage(r.stdout)).toBe("1 deployment; 0 had billing data, 1 unavailable.");
+    expect(coverage(r.stdout)).toBe("1 deployment; 1 without billing data.");
   });
 
-  test("Billing data missing: a detail request that fails after its retries is unavailable, not dropped", async () => {
+  test("coverage separates missing CPU from a detail failure after retries", async () => {
     api.use(
-      listOf(["elastic-12-cores", "refreshed-4-cores"], now),
+      listOf(["elastic-12-cores", "seconds-no-billing", "refreshed-4-cores"], now),
       http.get(
         `${API}/v13/deployments/dpl_refreshed-4-cores`,
         () => new HttpResponse(null, { status: 500 }),
@@ -434,7 +453,9 @@ describe("billing fields and coverage", () => {
     );
     const r = await go();
     expect(r.code).toBe(0);
-    expect(coverage(r.stdout)).toBe("2 deployments; 1 had billing data, 1 unavailable.");
+    expect(coverage(r.stdout)).toBe(
+      "3 deployments; 1 had billing data, 1 without billing data, 1 failed to load.",
+    );
     expect(api.seen().filter((s) => s.url.includes("dpl_refreshed-4-cores"))).toHaveLength(4);
   });
 
@@ -454,11 +475,11 @@ describe("billing fields and coverage", () => {
     expect(attempts).toBeLessThanOrEqual(6 * 4);
     expect(attempts).toBeGreaterThanOrEqual(3 * 4);
     expect(r.code).toBe(0);
-    expect(coverage(r.stdout)).toBe("20 deployments; 0 had billing data, 20 unavailable.");
+    expect(coverage(r.stdout)).toBe("20 deployments; 20 failed to load.");
     expect(r.stderr).toBe("buildbill: Vercel rate-limited this run. Coverage is partial.\n");
   });
 
-  test("a detail that is not an object or not JSON is unavailable", async () => {
+  test("non-object and invalid JSON details fail to load", async () => {
     api.use(
       listOf(["elastic-12-cores", "refreshed-4-cores"], now),
       http.get(`${API}/v13/deployments/dpl_elastic-12-cores`, () => HttpResponse.json([1])),
@@ -466,7 +487,7 @@ describe("billing fields and coverage", () => {
     );
     const r = await go();
     expect(r.code).toBe(0);
-    expect(coverage(r.stdout)).toBe("2 deployments; 0 had billing data, 2 unavailable.");
+    expect(coverage(r.stdout)).toBe("2 deployments; 2 failed to load.");
   });
 
   test("Mixed coverage: 3 deployments, one without billing data", async () => {
@@ -477,9 +498,10 @@ describe("billing fields and coverage", () => {
     const r = await go();
     expect(r).toMatchObject({ code: 0, stderr: "" });
     expect(r.stdout).toMatchInlineSnapshot(`
-      "buildbill 1.2.3 (beta): team acme, 2020-03-02 to 2020-04-01 (UTC)
-      3 deployments; 2 had billing data, 1 unavailable.
+      "buildbill 1.2.3 (beta): team acme, 2020-03-03 to 2020-04-01 (Pacific Time)
+      3 deployments; 2 had billing data, 1 without billing data.
       Total: 14.0 CPU minutes, $0.05 (estimate), 2 of 3 builds had billing data.
+      Peak day: 2020-04-01, 14.0 CPU minutes
 
       Fixes:
         none
@@ -539,8 +561,8 @@ describe("billing fields and coverage", () => {
     const r = await go();
     expect(r).toMatchObject({ code: 0, stderr: "" });
     expect(r.stdout).toMatchInlineSnapshot(`
-      "buildbill 1.2.3 (beta): team acme, 2020-03-02 to 2020-04-01 (UTC)
-      2 deployments; 0 had billing data, 2 unavailable.
+      "buildbill 1.2.3 (beta): team acme, 2020-03-03 to 2020-04-01 (Pacific Time)
+      2 deployments; 2 without billing data.
       No billing data was available for these builds, so there is no total or breakdown.
       "
     `);
@@ -551,18 +573,20 @@ describe("billing fields and coverage", () => {
     const r = await go();
     expect(r).toMatchObject({ code: 0, stderr: "" });
     expect(r.stdout).toMatchInlineSnapshot(`
-      "buildbill 1.2.3 (beta): team acme, 2020-03-02 to 2020-04-01 (UTC)
-      4 deployments; 2 had billing data, 2 unavailable.
+      "buildbill 1.2.3 (beta): team acme, 2020-03-03 to 2020-04-01 (Pacific Time)
+      4 deployments; 2 had billing data, 2 without billing data.
       Total: 20.0 CPU minutes, $0.07 (estimate), 2 of 4 builds had billing data.
+      Peak day: 2020-03-20, 20.0 CPU minutes
 
       Fixes:
+        Deployments > Configuration > Ignored Build Step > Behavior (GitHub/GitLab only): "Only build previews for pull requests" — addresses up to 1 build, 8.0 CPU minutes, $0.03 (PR state unknown)
         Add to vercel.json, or combine with your existing ignoreCommand: {"ignoreCommand":"[ \\"$VERCEL_ENV\\" != \\"production\\" ] && { [ \\"$VERCEL_GIT_COMMIT_AUTHOR_LOGIN\\" = 'cursoragent' ]; }"} — addresses 1 build, 8.0 CPU minutes, $0.03
         Fixes may overlap. buildbill changes nothing.
 
       By branch:
-        main                    12.0 CPU minutes, $0.04, 1 build
-        cursor/fix-header-1a2b  8.0 CPU minutes, $0.03, 1 build
-        Total                   20.0 CPU minutes, $0.07, 2 builds
+        acme-web/main                    12.0 CPU minutes, $0.04, 1 build
+        acme-web/cursor/fix-header-1a2b  8.0 CPU minutes, $0.03, 1 build
+        Total                            20.0 CPU minutes, $0.07, 2 builds
 
       By author:
         acme-dev     12.0 CPU minutes, $0.04, 1 build
@@ -604,9 +628,10 @@ describe("billing fields and coverage", () => {
     api.use(listOf(["elastic-12-cores", "refreshed-4-cores"], now), detailByUid);
     const r = await go();
     expect(r.stdout).toMatchInlineSnapshot(`
-      "buildbill 1.2.3 (beta): team acme, 2020-03-02 to 2020-04-01 (UTC)
-      2 deployments; 2 had billing data, 0 unavailable.
+      "buildbill 1.2.3 (beta): team acme, 2020-03-03 to 2020-04-01 (Pacific Time)
+      2 deployments; 2 had billing data.
       Total: 16.0 CPU minutes, $0.06 (estimate), 2 of 2 builds had billing data.
+      Peak day: 2020-04-01, 16.0 CPU minutes
 
       Fixes:
         Project "acme-web" (project settings): {"resourceConfig":{"buildMachineSelection":"fixed","buildMachineType":"standard"}} — addresses 1 build, 12.0 CPU minutes, $0.04
@@ -654,7 +679,7 @@ describe("billing fields and coverage", () => {
     const r = await go();
     expect(r).toMatchObject({ code: 0, stderr: "" });
     expect(r.stdout).toBe(
-      "buildbill 1.2.3 (beta): team acme, 2020-03-02 to 2020-04-01 (UTC)\nNo deployments found.\n",
+      "buildbill 1.2.3 (beta): team acme, 2020-03-03 to 2020-04-01 (Pacific Time)\nNo deployments found.\n",
     );
   });
 
@@ -668,7 +693,7 @@ describe("billing fields and coverage", () => {
       detailByUid,
     );
     expect(coverage((await go()).stdout)).toBe(
-      "1 deployment; 1 had billing data, 0 unavailable, 2 list entries unreadable.",
+      "1 deployment; 1 had billing data, 2 list entries unreadable.",
     );
   });
 
@@ -684,6 +709,29 @@ describe("billing fields and coverage", () => {
     expect(r).toMatchObject({ code: 0, stderr: "" });
     expect(coverage(r.stdout)).toBe("No deployments found, 6 list entries unreadable.");
     expect(api.seen().map((s) => new URL(s.url).pathname)).toEqual(["/v7/deployments"]);
+  });
+
+  test("redacted listing updates the count after each page on interactive stderr", async () => {
+    let page = 0;
+    api.use(
+      http.get(`${API}/v7/deployments`, () =>
+        HttpResponse.json(fixtureBody(`list/page-${++page}`)),
+      ),
+      detailByUid,
+    );
+    const r = await run(
+      ["--api", API, "--team", "private-slug", "--redact", "--json"],
+      machine({ VERCEL_TOKEN: "t" }).auth,
+      undefined,
+      () => now,
+      false,
+      true,
+    );
+    expect(JSON.parse(r.stdout)).toMatchObject({ scope: "team" });
+    expect(r.stderr).toBe(
+      "buildbill: team (--team), 2020-03-03 to 2020-04-01 (Pacific Time)\n" +
+        "\rlisted 2 deployments\rlisted 3 deployments\rlisted 4 deployments\n",
+    );
   });
 
   // Fixture-derived: each listed deployment is the page-1 fixture with only uid and createdAt changed.
@@ -709,7 +757,8 @@ describe("billing fields and coverage", () => {
     expect(r.stdout).not.toContain("fetched");
     expect(r.stderr).toBe(
       tty
-        ? "\rfetched 100 of 205 deployments\rfetched 200 of 205 deployments\rfetched 205 of 205 deployments\n"
+        ? "buildbill: team acme (--team), 2020-03-03 to 2020-04-01 (Pacific Time)\n\rlisted 205 deployments\n" +
+            "\rfetched 100 of 205 deployments\rfetched 200 of 205 deployments\rfetched 205 of 205 deployments\n"
         : "",
     );
   });
@@ -739,10 +788,21 @@ describe("billing fields and coverage", () => {
     );
     const r = await go();
     expect(r.code).toBe(0);
-    expect(coverage(r.stdout)).toBe("1,000 deployments; 1,000 had billing data, 0 unavailable.");
+    expect(coverage(r.stdout)).toBe("1,000 deployments; 1,000 had billing data.");
     expect(r.stdout).toContain(
       "Total: 12,000.0 CPU minutes, $42.00 (estimate), 1,000 of 1,000 builds had billing data.",
     );
     expect(max).toBe(4);
   });
+});
+
+test.each([0, 1])("retention warning at 30 days plus %i ms", async (extra) => {
+  api.use(whoamiOk, listEmpty);
+  const result = await run(
+    ["--api", API, "--since", "2026-01-01"],
+    machine({ VERCEL_TOKEN: "t" }).auth,
+    undefined,
+    () => Date.parse("2026-01-31T08:00Z") + extra,
+  );
+  expect(result.stdout.match(/older builds may be missing/g) ?? []).toHaveLength(extra);
 });

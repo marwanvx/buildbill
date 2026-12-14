@@ -53,7 +53,11 @@ export class DeploymentListError extends Error {
 // bound the window server side; the createdAt filter is ours, as `since` is not in the CLI's tests. Two guards the CLI lacks
 // keep a misbehaving server from walking the whole history: a cursor that did not move, and a page already older than the window.
 export async function listDeployments(
-  opts: BillingWindow & { client: Client; sleep: (ms: number) => Promise<void> },
+  opts: BillingWindow & {
+    client: Client;
+    sleep: (ms: number) => Promise<void>;
+    onProgress?: (listed: number) => void;
+  },
 ): Promise<DeploymentList> {
   const { client, sinceMs, untilMs, sleep } = opts;
   const deployments: ListedDeployment[] = [];
@@ -96,6 +100,7 @@ export async function listDeployments(
         }
       }
     }
+    opts.onProgress?.(deployments.length);
     const next = body.data.pagination?.next;
     if (!next || next >= until || oldest < sinceMs) return { deployments, unreadable };
     await sleep(100);

@@ -48,15 +48,15 @@ test("terminal and JSON hide the customer branch and show branch-1 with the same
   const json = await output("--redact", "--json");
   for (const text of [terminal, json])
     expect(text).not.toMatch(/acme|cursoragent|cursor\/fix-header|dpl_/);
-  expect(terminal).toMatch(/branch-1\s+12\.0 CPU minutes/);
+  expect(terminal).toMatch(/project-1\/branch-1\s+12\.0 CPU minutes/);
   expect(JSON.parse(json)).toMatchObject({
     scope: "team",
     breakdowns: expect.arrayContaining([
       {
         name: "branch",
         rows: [
-          { kind: "key", key: "branch-1", builds: 1, cpuMs: 720_000, microUsd: 42_000 },
-          { kind: "key", key: "branch-2", builds: 1, cpuMs: 480_000, microUsd: 28_000 },
+          { kind: "key", key: "project-1/branch-1", builds: 1, cpuMs: 720_000, microUsd: 42_000 },
+          { kind: "key", key: "project-1/branch-2", builds: 1, cpuMs: 480_000, microUsd: 28_000 },
           { kind: "unavailable", key: null, builds: 1, cpuMs: 240_000, microUsd: 14_000 },
         ],
       },
@@ -73,6 +73,7 @@ test("fix configs and rendered snippets reuse the breakdown placeholders", async
   expect(await output("--redact")).toContain(`Project "project-1" vercel.json: ${snippet}`);
   expect(JSON.parse(await output("--redact", "--json"))).toMatchObject({
     fixes: [
+      { kind: "pullRequestOnly" },
       {
         kind: "ignoreCommand",
         config: { logins: ["login-2"] },
@@ -122,6 +123,29 @@ function build(name: string): Build {
 }
 const standard = build("refreshed-4-cores");
 const elastic = build("elastic-12-cores");
+
+test("shared refs get distinct placeholders and reuse the project CPU ranking", () => {
+  const preview = build("cursor-origin-preview");
+  const builds = [elastic, preview, preview].map((base, i) => ({
+    ...base,
+    uid: `dpl_${i}`,
+    name: i === 0 ? "web" : "docs",
+    projectId: i === 0 ? "prj_web" : "prj_docs",
+    gitSource: { ref: i === 2 ? "topic/sub" : "main" },
+    target: null,
+  }));
+  const safe = redact(reportOf({ ...context, builds }));
+  expect(safe.breakdowns.find((b) => b.name === "branch")?.rows.map((r) => r.label)).toEqual([
+    "project-2/branch-1",
+    "project-1/branch-2",
+    "project-1/branch-3",
+  ]);
+  expect(safe.fixes).toMatchObject([
+    { kind: "pullRequestOnly", builds: 3 },
+    { config: { project: "project-1", branches: ["branch-2", "branch-3"] } },
+    { config: { project: "project-2", branches: ["branch-1"] } },
+  ]);
+});
 
 test("switch-only projects get placeholders even when the project has no billing data", () => {
   const unbilled = build("v0-web-no-billing");

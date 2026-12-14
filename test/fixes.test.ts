@@ -8,6 +8,8 @@ import { renderFixes, renderFixSnippet } from "../src/report/fixes.ts";
 import { reportOf } from "../src/report/report.ts";
 import { renderReport } from "../src/report/terminal.ts";
 
+const preset = "Only build previews for pull requests";
+const prOnly = { kind: "pullRequestOnly", config: { preset } };
 const bot = "dependabot[bot]";
 function build(createdAt: number, overrides: Partial<Build> = {}): Build {
   return {
@@ -25,6 +27,7 @@ const author = (login: string) => ({ attribution: { gitUser: { login } } });
 test("Dependabot previews", () => {
   const suggestions = fixes([build(1, author(bot)), build(2, author(bot))]);
   expect(suggestions).toEqual([
+    { ...prOnly, builds: 2, cpuMs: 120_000, microUsd: 7_000 },
     {
       kind: "ignoreCommand",
       config: { logins: [bot] },
@@ -33,7 +36,7 @@ test("Dependabot previews", () => {
       microUsd: 7_000,
     },
   ]);
-  const [line] = renderFixes(suggestions);
+  const [, line] = renderFixes(suggestions);
   expect(line).toContain("ignoreCommand");
   expect(line).toContain("dependabot[bot]");
   expect(line).toContain("addresses 2 builds, 2.0 CPU minutes");
@@ -52,6 +55,7 @@ test("Two feature branches", () => {
     build(2, { ...branch("feat-a"), charge: chargeOf(180_000) }),
   ]);
   expect(suggestions).toEqual([
+    { ...prOnly, builds: 2, cpuMs: 240_000, microUsd: 14_000 },
     {
       kind: "deploymentEnabled",
       config: { project: "web", branches: ["feat-a", "feat-b"] },
@@ -60,7 +64,7 @@ test("Two feature branches", () => {
       microUsd: 14_000,
     },
   ]);
-  const [line] = renderFixes(suggestions);
+  const [, line] = renderFixes(suggestions);
   expect(line).toContain(
     'Project "web" vercel.json: {"git":{"deploymentEnabled":{"feat-a":false,"feat-b":false}}}',
   );
@@ -85,6 +89,7 @@ test("production protects only its own project's branch even without billing", (
     build(8, branch("feature")),
   ]);
   expect(suggestions).toMatchObject([
+    { ...prOnly, builds: 3, cpuMs: 240_000 },
     {
       kind: "deploymentEnabled",
       config: { project: "web", branches: ["feature"] },
@@ -109,7 +114,7 @@ test("a reused project name alone cannot identify a preview or rule out producti
       build(4, branch("feature")),
       build(5, { ...branch("docs"), projectId: "prj_new" }),
     ]),
-  ).toMatchObject([{ config: { project: "prj_new", branches: ["docs"] } }]);
+  ).toMatchObject([prOnly, { config: { project: "prj_new", branches: ["docs"] } }]);
 });
 
 test("only the three projects with the most CPU addressed by their top five branches appear", () => {
@@ -128,6 +133,7 @@ test("only the three projects with the most CPU addressed by their top five bran
       build(9, { ...branch("bot"), name: "blog", ...author(bot), charge: chargeOf(480_000) }),
     ]),
   ).toMatchObject([
+    { ...prOnly, builds: 10, cpuMs: 1_470_000 },
     { kind: "ignoreCommand" },
     { config: { project: "docs", branches: ["a"] }, cpuMs: 330_000 },
     { config: { project: "web", branches: ["a", "b", "c", "d", "e"] }, cpuMs: 300_000 },
@@ -148,6 +154,7 @@ test("top five aggregate remaining previews after bots and agents, with no unava
       build(13, { gitSource: { ref: "a" }, creator: { type: "app", username: "installer" } }),
     ]),
   ).toEqual([
+    { ...prOnly, builds: 10, cpuMs: 480_009, microUsd: 28_001 },
     {
       kind: "ignoreCommand",
       config: { logins: ["Copilot", bot] },
@@ -208,7 +215,7 @@ test("an unsupported previous machine cannot become a fixed machine", () => {
   ).toEqual([]);
 });
 
-test("report keeps the three fixes in order for rendering as JSON", () => {
+test("report keeps the four fixes in order for rendering as JSON", () => {
   const builds = [
     build(1, { ...author(bot), machine: standard }),
     build(2, { ...branch("feat-a"), machine: enhanced }),
@@ -223,6 +230,7 @@ test("report keeps the three fixes in order for rendering as JSON", () => {
     builds,
   });
   expect(report.fixes.map((f) => JSON.parse(renderFixSnippet(f)))).toEqual([
+    preset,
     {
       ignoreCommand: `[ "$VERCEL_ENV" != "production" ] && { [ "$VERCEL_GIT_COMMIT_AUTHOR_LOGIN" = 'Copilot' ] || [ "$VERCEL_GIT_COMMIT_AUTHOR_LOGIN" = 'dependabot[bot]' ]; }`,
     },
@@ -296,11 +304,11 @@ test("Wording", () => {
       build(3, author(bot)),
     ]),
   );
-  expect(lines).toHaveLength(4);
+  expect(lines).toHaveLength(5);
   for (const line of lines.slice(0, -1)) expect(line).toContain("addresses");
-  expect(lines[0]).toContain("combine with your existing ignoreCommand");
-  expect(lines[0]).toContain("2 builds, 2.0 CPU minutes, $0.01");
-  expect(lines[2]).toContain("web");
+  expect(lines[1]).toContain("combine with your existing ignoreCommand");
+  expect(lines[1]).toContain("2 builds, 2.0 CPU minutes, $0.01");
+  expect(lines[3]).toContain("web");
   expect(lines.at(-1)).toContain("Fixes may overlap");
   expect(lines.at(-1)).toMatch(/buildbill changes nothing\.$/);
   expect(lines.join(" ")).not.toMatch(/sav(e|ings)/i);
@@ -308,13 +316,14 @@ test("Wording", () => {
 
 test("a NUL cannot occur in a shell variable, so leave that preview for the branch rule", () => {
   expect(fixes([build(1, { ...branch("feat"), ...author("a\0[bot]") })])).toMatchObject([
+    prOnly,
     { kind: "deploymentEnabled" },
   ]);
 });
 
 test("control characters stay escaped without changing branch keys", () => {
   const ref = "feat\u009b31m";
-  const [line] = renderFixes(fixes([build(1, branch(ref))]));
+  const [, line] = renderFixes(fixes([build(1, branch(ref))]));
   expect(line).not.toMatch(/\p{Cc}/u);
   expect(line).toContain("feat\\u009b31m");
 });
@@ -333,6 +342,7 @@ test("format characters in branches are hidden in labels and escaped in snippets
   expect(text).toContain("feat??");
   expect(text).toContain("feat\\u202e\\udb40\\udc01");
   expect(report.fixes.map((fix) => JSON.parse(renderFixSnippet(fix)))).toEqual([
+    preset,
     { git: { deploymentEnabled: { [ref]: false } } },
   ]);
 });
@@ -348,6 +358,7 @@ test("app redeploys, agent sources and shared human logins stay eligible for bra
       build(6, author("COPILOT")),
     ]),
   ).toMatchObject([
+    prOnly,
     { kind: "ignoreCommand", config: { logins: ["COPILOT", "robot"] }, builds: 2 },
     { kind: "deploymentEnabled", config: { branches: ["feat"] }, builds: 3 },
   ]);
@@ -372,4 +383,71 @@ test("one fix pins the machine before the first elastic increase and prices all 
       microUsd: 1,
     },
   ]);
+});
+
+test("PR preset counts each preview once, including agents without logins", () => {
+  const suggestions = fixes([
+    build(1, { ...branch("feat"), ...author(bot) }),
+    build(2, branch("docs")),
+    build(3, { source: "v0-web" }),
+    build(4, { creator: { type: "app" } }),
+    build(5, { ...author(bot), charge: chargeOf(undefined) }),
+    build(6, { ...branch("main"), target: "production" }),
+    build(7, branch("main")),
+    build(8, { ...author(bot), target: "staging" }),
+  ]);
+  expect(suggestions.map((f) => f.kind)).toEqual([
+    "pullRequestOnly",
+    "ignoreCommand",
+    "deploymentEnabled",
+  ]);
+  expect(suggestions[0]).toMatchObject({ builds: 4, cpuMs: 240_000, microUsd: 14_000 });
+  const [line] = renderFixes(suggestions);
+  expect(line).toContain("Deployments > Configuration > Ignored Build Step > Behavior");
+  expect(line).toContain("Only build previews for pull requests");
+  expect(line).toContain("GitHub/GitLab only");
+  expect(line).toContain("addresses up to 4 builds, 4.0 CPU minutes, $0.01");
+});
+
+const turbo = { purchaseType: "turbo", cores: 30, machineSelectionType: "fixed" };
+test("fixed Turbo reports historical use and advises trying enhanced", () => {
+  const suggestions = fixes([
+    build(1, { machine: turbo, target: "production", charge: chargeOf(1_800_000) }),
+    build(2, { machine: turbo, charge: chargeOf(1_800_000) }),
+    build(3, { machine: standard, name: "other" }),
+    build(4, { charge: chargeOf(undefined) }),
+  ]);
+  expect(suggestions).toEqual([
+    {
+      kind: "buildMachine",
+      config: { project: "web", machine: "enhanced", from: "turbo" },
+      builds: 2,
+      cpuMs: 3_600_000,
+      microUsd: 210_000,
+    },
+  ]);
+  const [line] = renderFixes(suggestions);
+  expect(line).toContain("Turbo (30 vCPU)");
+  expect(line).toContain("enhanced (8 vCPU)");
+  expect(line).toContain("builds may take longer");
+  expect(line).toContain("2 builds, 60.0 CPU minutes, $0.21");
+  expect(line).toContain('"buildMachineSelection":"fixed","buildMachineType":"enhanced"');
+});
+
+test("mixed or unconfirmed fixed Turbo and elastic switches do not qualify", () => {
+  for (const machine of [
+    undefined,
+    { ...turbo, machineSelectionType: undefined },
+    { ...turbo, machineSelectionType: "elastic" },
+    { ...turbo, cores: 8 },
+    { ...turbo, purchaseType: "future" },
+  ]) {
+    expect(fixes([build(1, { machine: turbo }), build(2, { machine })])).toEqual([]);
+  }
+  expect(
+    fixes([
+      build(1, { machine: turbo }),
+      build(2, { machine: enhanced, charge: chargeOf(undefined) }),
+    ]),
+  ).toEqual([]);
 });
