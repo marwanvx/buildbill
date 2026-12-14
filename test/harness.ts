@@ -7,12 +7,20 @@ import { afterAll, afterEach, beforeAll, vi } from "vitest";
 import { z } from "zod";
 import { type CliDeps, main, useColor } from "../src/cli/main.ts";
 import { type AuthDeps, globalConfigDir, systemDeps } from "../src/vercel/auth.ts";
+import { isRecord } from "../tools/shared.ts";
 import { API, fixtureBody } from "./fixture-api.ts";
 
 export { API, detailByUid, fixtureBody, listEmpty, listPage, whoamiOk } from "./fixture-api.ts";
 
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
+export { isRecord };
+
+export function at(value: unknown, path: readonly string[]): unknown {
+  let current = value;
+  for (const key of path) {
+    if (!isRecord(current)) return undefined;
+    current = current[key];
+  }
+  return current;
 }
 
 const VERSION = "1.2.3";

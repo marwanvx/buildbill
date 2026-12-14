@@ -6,7 +6,7 @@ import type { Client } from "../src/vercel/client.ts";
 import { parseDeploymentBilling } from "../src/vercel/deployment.ts";
 import { DeploymentListError, listDeployments } from "../src/vercel/deployments.ts";
 import { FIELDS } from "../src/vercel/fields.ts";
-import { API, fixtureBody, isRecord, run, tempMachine, useMockApi } from "./harness.ts";
+import { API, at, fixtureBody, isRecord, run, tempMachine, useMockApi } from "./harness.ts";
 
 const api = useMockApi();
 const machine = tempMachine({ VERCEL_TOKEN: "t" });
@@ -26,15 +26,6 @@ const LIST_LEAVES = leaves
   .filter((p) => p.startsWith("deployments."))
   .map((p) => p.slice("deployments.".length))
   .filter((p) => p !== "uid" && p !== "createdAt");
-
-function at(value: unknown, path: readonly string[]): unknown {
-  let current = value;
-  for (const key of path) {
-    if (!isRecord(current)) return undefined;
-    current = current[key];
-  }
-  return current;
-}
 
 // Every key path under root; the root itself is [].
 function paths(node: unknown, prefix: string[] = []): string[][] {
