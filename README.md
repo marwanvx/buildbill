@@ -77,7 +77,6 @@ Total: 20.0 CPU minutes, $0.07 (estimate), 2 of 4 builds had billing data.
 Peak day: 2020-03-20, 20.0 CPU minutes
 
 Fixes:
-  Deployments > Configuration > Ignored Build Step > Behavior (GitHub/GitLab only): "Only build previews for pull requests" — addresses up to 1 build, 8.0 CPU minutes, $0.03 (PR state unknown)
   Add to vercel.json, or combine with your existing ignoreCommand: {"ignoreCommand":"[ \"$VERCEL_ENV\" != \"production\" ] && { [ \"$VERCEL_GIT_COMMIT_AUTHOR_LOGIN\" = 'cursoragent' ]; }"} — addresses 1 build, 8.0 CPU minutes, $0.03
   Fixes may overlap. buildbill changes nothing.
 
@@ -132,7 +131,7 @@ enhanced (8 vCPU). The cost shown is what ran on Turbo (30 vCPU). Builds may tak
 
 ## Report flags
 
-When stderr is a terminal, buildbill shows the selected scope, why it was chosen and the billing window
+For live scans, when stderr is a terminal, buildbill shows the selected scope, why it was chosen and the billing window
 before listing deployments. It updates the count after each page. `--redact` hides the team name and ID
 in progress messages. Redirect stderr to suppress progress.
 

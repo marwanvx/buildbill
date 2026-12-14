@@ -14,8 +14,10 @@ function placeholders(prefix: "project" | "branch" | "login") {
 }
 
 export function redact(report: Report): Report {
-  const project = placeholders("project");
+  const projectNumber = placeholders("project");
+  const project = (label: string) => projectNumber(report.projectAliases.get(label) ?? label);
   const branch = placeholders("branch");
+  const branchNumber = (label: string, ref: string) => branch(branchLabel(label, ref));
   const author = placeholders("login");
   // Branch rows come first, but project numbers follow the project totals.
   for (const row of report.breakdowns.find((b) => b.name === "project")?.rows ?? []) {
@@ -24,8 +26,10 @@ export function redact(report: Report): Report {
   const labels: Record<BreakdownName, typeof project | undefined> = {
     project,
     branch: (key) => {
-      const prefix = key.slice(0, key.indexOf("/"));
-      return `${prefix === "unavailable" ? prefix : project(prefix)}/${branch(key)}`;
+      const slash = key.indexOf("/");
+      const prefix = key.slice(0, slash);
+      const label = prefix === "unavailable" ? prefix : project(prefix);
+      return branchLabel(label, branchNumber(label, key.slice(slash + 1)));
     },
     author,
     actor: undefined,
@@ -46,6 +50,7 @@ export function redact(report: Report): Report {
 
   return {
     ...report,
+    projectAliases: new Map<string, string>(),
     scope: report.scope === undefined ? undefined : "team",
     breakdowns,
     failedOrCanceled: { ...report.failedOrCanceled, uids: [] },
@@ -68,7 +73,7 @@ export function redact(report: Report): Report {
             config: {
               project: project(fix.config.project),
               branches: fix.config.branches.map((ref) =>
-                branch(branchLabel(fix.config.project, ref)),
+                branchNumber(project(fix.config.project), ref),
               ),
             },
           };

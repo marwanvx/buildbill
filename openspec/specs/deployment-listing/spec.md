@@ -88,7 +88,9 @@ without billing data and with failed detail loads. These counts SHALL sum to the
 - **THEN** the output says no deployments were found in the window for the scope, and exits 0
 
 ### Requirement: Team shown by slug
-When requests are scoped to a team id, the CLI SHALL print the team's `slug` from `GET /v2/teams/{teamId}` (as the Vercel
+For a team ID, the CLI SHALL skip the display lookup with `--redact` or when rate limits stop detail fetching.
+It SHALL show `team` for a redacted report and keep the ID for an unredacted rate-limited report.
+Otherwise, for a team ID, the CLI SHALL print the team's `slug` from `GET /v2/teams/{teamId}` (as the Vercel
 CLI get-team-by-id-or-slug reads it) in the scope line; when that request fails or has no slug it SHALL print the id
 and continue.
 
@@ -101,7 +103,8 @@ and continue.
 - **THEN** the scope line names team team_123 and the run exits 0
 
 ### Requirement: Interactive listing progress
-Only when stderr is a TTY, the CLI SHALL write `buildbill: <scope> (<reason>), <window>` to stderr before
+The CLI SHALL suppress scope and progress messages in `--demo` mode.
+For live scans with a TTY on stderr, the CLI SHALL write `buildbill: <scope> (<reason>), <window>` to stderr before
 the first list request. The reason SHALL be `--team`, `saved team`, `default team` or `personal account`.
 The CLI SHALL update `listed N deployments` in place with a carriage return after each page, counting unique
 in-window deployments, and end that line with a newline before detail progress or errors.

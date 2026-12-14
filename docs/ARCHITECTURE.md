@@ -4,7 +4,7 @@
 
 `src/cli` coordinates the run. `index.ts` connects process I/O and selects color based on stdout and NO_COLOR.
 `main.ts` parses flags, resolves the window and team, fetches builds, creates one report and returns the exit code.
-Interactive stderr shows the selected scope and window before listing, then page and detail progress.
+For live scans, interactive stderr shows the selected scope and window before listing, then page and detail progress.
 A custom `--api` requires a nonblank `VERCEL_TOKEN` and bypasses saved credentials. `--demo` bypasses
 credential and team discovery and uses the sample window end for the retention check.
 
@@ -51,7 +51,7 @@ Report assembly, analysis and model modules are pure. Analysis and the Vercel ad
 - **Row** (analysis/breakdown.ts) pairs a key or unavailable label with a BuildTotal. Each breakdown reconciles in CPU milliseconds.
 - **WasteSignal** (analysis/signals.ts) counts billed builds and reports their IDs, CPU and cost separately for failures or cancellations and for superseded non-production builds.
 - **MachineSwitch** (analysis/signals.ts) records the first deployment after a project changes purchase type or core count, both machines and whether Vercel selected the new one.
-- **Fix** (analysis/fixes.ts) pairs a config suggestion with the billed build count, CPU and cost it addresses; kinds `pullRequestOnly` (upper bound for bot, agent and eligible branch previews before ranking limits), `ignoreCommand` (bot and agent previews with usable commit logins, taking priority over branches), `deploymentEnabled` (top 5 remaining preview branches per project, excluding branches with production or unreadable targets during the window, for the 3 projects with the most CPU addressed) and `buildMachine` (one per project for elastic increases, pinning the machine before the first increase and combining all increased runs, or trying enhanced when all billed builds used fixed Turbo with no elastic switch). `report/fixes.ts` renders them.
+- **Fix** (analysis/fixes.ts) pairs a config suggestion with the billed build count, CPU and cost it addresses; kinds `pullRequestOnly` (upper bound for GitHub and GitLab previews by bots or agents or on eligible branches before ranking limits), `ignoreCommand` (bot and agent previews with usable commit logins, taking priority over branches), `deploymentEnabled` (top 5 remaining preview branches per project, excluding branches with production or unreadable targets during the window, for the 3 projects with the most CPU addressed) and `buildMachine` (one per project for elastic increases, pinning the machine before the first increase and combining all increased runs, or trying enhanced when all billed builds used fixed Turbo with no elastic switch). `report/fixes.ts` renders them.
 - **Report** (report/report.ts) carries the version, scope, window, coverage including unreadable list entries, price and source, total, daily totals by Pacific creation date, all six breakdowns with every row, waste signals, machine switches and fixes.
 - **TeamScope** (vercel/client.ts) identifies a team by id or slug.
 

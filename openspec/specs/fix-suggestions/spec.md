@@ -59,14 +59,14 @@ overlap and are never applied by buildbill.
 - **THEN** its line contains "addresses" and the Fixes section ends with the note that buildbill changes nothing
 
 ### Requirement: Pull-request-only previews first
-For billed previews by bots or coding agents or on eligible branches without production builds in the project,
+For billed previews with `gitSource.type` equal to `github` or `gitlab`, by bots or coding agents or on eligible branches without production builds in the project,
 the CLI SHALL suggest “Only build previews for pull requests” first, before narrower login and branch rules.
 One line SHALL give Deployments > Configuration > Ignored Build Step > Behavior, GitHub/GitLab only,
 and "up to" the build count, CPU minutes and cost because PR state is unavailable. Count each qualifying
 preview once before ranking limits.
 
 #### Scenario: Overlapping previews
-- **WHEN** one bot preview on a feature branch and one human preview on another feature branch are billed
+- **WHEN** one GitHub bot preview on a feature branch and one GitLab human preview on another feature branch are billed
 - **THEN** the preset addresses up to two builds, followed by the login and branch alternatives
 
 #### Scenario: Protected branch
@@ -77,6 +77,7 @@ preview once before ranking limits.
 When all billed builds in a project explicitly ran on fixed Turbo (30 vCPU) and the window shows no elastic switch,
 the CLI SHALL suggest trying fixed enhanced (8 vCPU), name the project, report its Turbo build count, CPU minutes
 and cost and warn that builds may take longer. Missing machine evidence is unavailable.
+Resolve a name without an ID to its unique matching project ID in the window. If billed evidence or an elastic switch could belong to several IDs, skip fixed Turbo advice for all matches.
 
 #### Scenario: No switch
 - **WHEN** two billed fixed Turbo builds used 60 CPU minutes with no switch

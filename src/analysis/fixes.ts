@@ -2,7 +2,7 @@ import { z } from "zod";
 import { type Build, isBilled, UNREADABLE_TARGET } from "../model/build.ts";
 import type { CpuMs } from "../model/money.ts";
 import { type ActorKind, actorKind } from "./actor.ts";
-import { attributeText } from "./attributes.ts";
+import { attributeText, projectLabels } from "./attributes.ts";
 import { type BuildTotal, rowsOf, totalOf, totalRows } from "./breakdown.ts";
 import { addToGroup } from "./group.ts";
 import { byTimeThenUid, type MachineSwitch, machineSwitches, projectKey } from "./signals.ts";
@@ -21,31 +21,21 @@ export type Fix = BuildTotal &
     | { kind: "buildMachine"; config: { project: string; machine: z.infer<typeof machineType> } }
   );
 
-export function fixes(builds: readonly Build[], switches = machineSwitches(builds)): Fix[] {
+export function fixes(
+  builds: readonly Build[],
+  switches = machineSwitches(builds),
+  labels = projectLabels(builds),
+): Fix[] {
   const result: Fix[] = [];
   const logins = new Set<string>();
   const humanLogins = new Set<string>();
   const candidates: CpuMs[] = [];
   const bots: CpuMs[] = [];
   const previews = new Map<string, { key: string; ms: CpuMs }[]>();
-  const names = new Map<string, { name: string; createdAt: number }>();
-  const ids = new Map<string, Set<string>>();
+  const { projectsFor, unambiguousProjectLabel } = labels;
   for (const b of builds) {
     const login = attributeText(b.attribution?.gitUser?.login);
     if (login && actorKind(b) === "human") humanLogins.add(login.toLowerCase());
-    const id = attributeText(b.projectId);
-    const name = attributeText(b.name);
-    if (!id || !name) continue;
-    if (b.createdAt > (names.get(id)?.createdAt ?? -Infinity))
-      names.set(id, { name, createdAt: b.createdAt });
-    const matches = ids.get(name) ?? new Set<string>();
-    matches.add(id);
-    ids.set(name, matches);
-  }
-  function projectsFor(b: Build): string[] {
-    if (b.projectId) return [b.projectId];
-    if (!b.name) return [];
-    return [...(ids.get(b.name) ?? [b.name])];
   }
 
   // A name shared by multiple IDs protects all matches but cannot identify a preview safely.
@@ -68,7 +58,13 @@ export function fixes(builds: readonly Build[], switches = machineSwitches(build
       key !== "unavailable" &&
       !protectedBranches.get(key)?.has(project);
     const actor = actorKind(b);
-    if (b.target == null && (eligibleBranch || isAutomated(actor))) candidates.push(b.charge.cpuMs);
+    const provider = b.gitSource?.type;
+    if (
+      b.target == null &&
+      (provider === "github" || provider === "gitlab") &&
+      (eligibleBranch || isAutomated(actor))
+    )
+      candidates.push(b.charge.cpuMs);
     const kind = actorKind({ attribution: b.attribution });
     const login = attributeText(b.attribution?.gitUser?.login);
     if (
@@ -95,10 +91,6 @@ export function fixes(builds: readonly Build[], switches = machineSwitches(build
       config: { logins: [...logins].sort() },
       ...totalOf(bots),
     });
-  function unambiguousProjectLabel(key: string) {
-    const name = names.get(key)?.name;
-    return name && ids.get(name)?.size === 1 ? name : key;
-  }
   const branches = [...previews].map(
     ([key, values]): Extract<Fix, { kind: "deploymentEnabled" }> => {
       const project = unambiguousProjectLabel(key);
@@ -113,7 +105,7 @@ export function fixes(builds: readonly Build[], switches = machineSwitches(build
   branches.sort((a, b) => b.cpuMs - a.cpuMs || a.config.project.localeCompare(b.config.project));
   result.push(...branches.slice(0, 3));
   if (switches.length) result.push(...machineFixes(builds, switches));
-  for (const [key, charges] of fixedTurboCharges(builds, switches)) {
+  for (const [key, charges] of fixedTurboCharges(builds, switches, projectsFor)) {
     const project = unambiguousProjectLabel(key);
     result.push({
       kind: "buildMachine",
@@ -124,23 +116,29 @@ export function fixes(builds: readonly Build[], switches = machineSwitches(build
   return result;
 }
 
-function fixedTurboCharges(builds: readonly Build[], switches: readonly MachineSwitch[]) {
-  const excluded = new Set(switches.filter((move) => move.elastic).map((move) => move.projectKey));
+function fixedTurboCharges(
+  builds: readonly Build[],
+  switches: readonly MachineSwitch[],
+  projectsFor: ReturnType<typeof projectLabels>["projectsFor"],
+) {
+  const elastic = new Set(switches.filter((move) => move.elastic).map((move) => move.uid));
+  const excluded = new Set<string>();
   const turbo = new Map<string, CpuMs[]>();
   for (const b of builds) {
-    const key = projectKey(b);
-    if (!key || excluded.has(key) || !isBilled(b)) continue;
+    if (!isBilled(b) && !elastic.has(b.uid)) continue;
+    const matches = projectsFor(b);
+    const [key] = matches;
     if (
+      matches.length !== 1 ||
+      elastic.has(b.uid) ||
       b.machine?.machineSelectionType !== "fixed" ||
       b.machine.purchaseType !== "turbo" ||
       b.machine.cores !== 30
     ) {
-      excluded.add(key);
-      turbo.delete(key);
-      continue;
-    }
-    addToGroup(turbo, key, b.charge.cpuMs);
+      for (const project of matches) excluded.add(project);
+    } else if (key && isBilled(b)) addToGroup(turbo, key, b.charge.cpuMs);
   }
+  for (const key of excluded) turbo.delete(key);
   return turbo;
 }
 
