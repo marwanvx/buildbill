@@ -161,7 +161,7 @@
       "pin": "vercel/vercel@155eacfa16840e68ae54bc50ee72fc8e16733857",
       "cache": "vercel-cli/cli/src/util/client.ts",
       "sha256": "ea4cc4f35f72b24347f057a117bd91802580975c328dd5ba022063a843534720",
-      "defines": "HTTP client: teamId query, Bearer token, 429 Retry-After retry, fetchPaginated"
+      "defines": "HTTP client: teamId query, Bearer token, retry rules in Client.fetch (5xx and network, 429/503 Retry-After, 4xx and timeouts bail), fetchPaginated"
     },
     {
       "name": "vercel-cli:cli/test/unit/util/client.test.ts",

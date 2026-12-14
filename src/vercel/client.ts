@@ -24,13 +24,12 @@ export class VercelApiError extends Error {
   readonly status: number | undefined;
 
   constructor(kind: VercelErrorKind, method: string, path: string, status?: number) {
-    super(
-      `${method} ${path.split("?")[0]} failed: ${kind}${status === undefined ? "" : ` ${status}`}`,
-    );
+    const bare = path.split("?")[0] ?? path;
+    super(`${method} ${bare} failed: ${kind}${status === undefined ? "" : ` ${status}`}`);
     this.name = "VercelApiError";
     this.kind = kind;
     this.method = method;
-    this.path = path.split("?")[0] ?? path;
+    this.path = bare;
     this.status = status;
   }
 }
@@ -81,6 +80,8 @@ function mainError(errors: VercelApiError[]): VercelApiError {
 type Attempt =
   | { kind: "ok"; res: Response }
   | { kind: "retry"; error: VercelApiError; waitMs: number | undefined };
+
+export type Client = ReturnType<typeof createClient>;
 
 export function createClient(opts: ClientOptions) {
   const doFetch = opts.fetch ?? ((...args: Parameters<Fetch>) => globalThis.fetch(...args));

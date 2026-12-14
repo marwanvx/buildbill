@@ -8,6 +8,7 @@ import { expect, test } from "vitest";
 const run = promisify(execFile);
 const OPENAPI = "openapi:vercel-spec.json";
 const GET = "/v13/deployments/{idOrUrl}";
+const LIST = "/v7/deployments";
 const registry = (...fields: object[]) => `export const FIELDS = ${JSON.stringify(fields)};\n`;
 const duration = { path: "duration", source: OPENAPI, get: GET };
 
@@ -67,8 +68,6 @@ test("registry entry missing from its source: exits non-zero naming entry and so
   expect(r.code).toBe(1);
   expect(r.out).toContain(`registry entry "duration.noSuchField" is not in its source ${OPENAPI}`);
 });
-
-const LIST = "/v7/deployments";
 
 test("array response: fields are resolved through items", async () => {
   const r = await contract({
