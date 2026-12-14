@@ -16,4 +16,7 @@ Open from m2 (not in m3):
 - The reconciliation exit-1 path is proven only with a mocked breakdown (real data cannot make sums differ).
 
 ## Next milestones
-None planned after m4-release; the next work comes from invoice-match reports.
+- m5-invoice-match (proposal pending the owner's call on timing; evidence in archive/users-2026-12/README.md):
+  Pacific-Time days and a billing-cycle window, retention caveat, project x branch, "pull requests only" preset as the
+  first agent fix, failed-read vs missing-CPU split, `--api` only with an explicit `VERCEL_TOKEN`, early scope and
+  listing progress, fixed-Turbo signal, daily totals in JSON, `--demo` without a token.
