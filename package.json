@@ -39,7 +39,7 @@
     "oracle:fetch": "node tools/oracle/fetch.ts",
     "oracle:drift": "NAPI_RS_FORCE_WASI=${NAPI_RS_FORCE_WASI-true} node --disable-warning=ExperimentalWarning tools/oracle/drift.ts",
     "contract": "NAPI_RS_FORCE_WASI=${NAPI_RS_FORCE_WASI-true} node --disable-warning=ExperimentalWarning tools/contract/index.ts",
-    "typecheck": "tsc --noEmit -p .",
+    "typecheck": "tsc",
     "lint": "biome ci .",
     "test": "vitest run",
     "knip": "NAPI_RS_FORCE_WASI=${NAPI_RS_FORCE_WASI-true} knip",
