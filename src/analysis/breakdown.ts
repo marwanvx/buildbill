@@ -4,8 +4,6 @@ import { actorKind } from "./actor.ts";
 import { attributeText } from "./attributes.ts";
 import { addToGroup } from "./group.ts";
 
-const TOP_ROWS = 5;
-
 /** Key per breakdown; undefined is the "unavailable" row, never a guess. */
 const DIMENSIONS = [
   { name: "branch", key: (b: Build) => attributeText(b.gitSource?.ref) },
@@ -39,7 +37,7 @@ const DIMENSIONS = [
 export type BreakdownName = (typeof DIMENSIONS)[number]["name"];
 
 export type Row = {
-  kind: "key" | "unavailable" | "more";
+  kind: "key" | "unavailable";
   label: string;
   builds: number;
   cpuMs: CpuMs;
@@ -86,17 +84,7 @@ function rowsOf(billed: readonly { ms: CpuMs; key: string | undefined }[]): Row[
     ),
   );
   rows.sort((a, b) => b.cpuMs - a.cpuMs || (a.label < b.label ? -1 : a.label > b.label ? 1 : 0));
-  if (rows.length <= TOP_ROWS) return rows;
-  const rest = rows.slice(TOP_ROWS);
-  return [
-    ...rows.slice(0, TOP_ROWS),
-    row(
-      "more",
-      `${rest.length} more`,
-      rest.reduce((n, r) => n + r.builds, 0),
-      sumCpuMs(rest.map((r) => r.cpuMs)),
-    ),
-  ];
+  return rows;
 }
 
 /** The six breakdowns over billed builds only; unavailable charges add nothing (the coverage line reports them). */

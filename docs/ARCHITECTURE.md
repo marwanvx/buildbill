@@ -2,8 +2,8 @@
 
 ## Modules (dependencies point downwards only)
 ```
-src/cli          index.ts wires the process to main.ts (flags, team, coverage, report and exit codes). window.ts resolves inclusive UTC dates.
-  src/report     terminal.ts renders totals, six breakdowns, waste signals and machine switches. text.ts formats counts, UTC days, CPU minutes and dollars.
+src/cli          index.ts wires the process to main.ts (flags, team, report and exit codes). window.ts resolves inclusive UTC dates.
+  src/report     report.ts assembles the report. terminal.ts renders it and groups rows after the top five into one “N more” row. text.ts formats counts, UTC days, CPU minutes and dollars.
     src/analysis actor.ts classifies actors. breakdown.ts groups and reconciles costs. signals.ts finds waste and machine switches. attributes.ts and group.ts handle attribute text and grouping.
       src/model  build.ts defines builds, state and target schemas, billing and machine identity. money.ts prices CPU time.
   src/vercel     Fetches and parses deployments into src/model builds. Owns network and disk I/O.
@@ -27,9 +27,10 @@ src/vercel files:
 - **CpuMs** (model/money.ts) represents billed CPU milliseconds as a branded non-negative safe integer. `sumCpuMs` rejects unsafe totals.
 - **MicroUsd** (model/money.ts) represents whole micro-dollars. `microUsd` prices summed CPU at `PRICE_MICRO_USD_PER_CPU_MINUTE` (docs/ORACLE.md), rounds half up and rejects unsafe intermediate values.
 - **Actor** (analysis/actor.ts) uses the first matching `ActorKind` from deployment metadata and sourced logins in order of coding agent, bot, human and unknown.
-- **Row** (analysis/breakdown.ts) holds a label, build count, summed CPU and its price for a key, unavailable values or the remaining groups after the top five. Each breakdown reconciles in CPU milliseconds.
+- **Row** (analysis/breakdown.ts) holds a label, build count, summed CPU and its price for a key or unavailable values. Each breakdown reconciles in CPU milliseconds.
 - **WasteSignal** (analysis/signals.ts) counts billed builds and reports their IDs, CPU and cost separately for failures or cancellations and for superseded non-production builds.
 - **MachineSwitch** (analysis/signals.ts) records the first deployment after a project changes purchase type or core count, both machines and whether Vercel selected the new one.
+- **Report** (report/report.ts) carries the version, scope, window, coverage including unreadable list entries, price and source, total, all six breakdowns with every row, waste signals and machine switches.
 - **TeamScope** (vercel/client.ts) identifies a team by id or slug.
 
 ## Dependencies

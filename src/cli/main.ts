@@ -1,9 +1,7 @@
 import { parseArgs } from "node:util";
-import { breakdowns, ReconciliationError } from "../analysis/breakdown.ts";
-import { failedOrCanceled, machineSwitches, superseded } from "../analysis/signals.ts";
-import { coverageOf } from "../model/build.ts";
+import { ReconciliationError } from "../analysis/breakdown.ts";
+import { reportOf } from "../report/report.ts";
 import { renderReport } from "../report/terminal.ts";
-import { count, formatInteger, utcDay } from "../report/text.ts";
 import { type AuthDeps, discoverToken, savedTeamId } from "../vercel/auth.ts";
 import {
   type ClientOptions,
@@ -167,7 +165,6 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
       const { defaultTeamId } = await fetchUser(createClient(base));
       if (defaultTeamId !== undefined) team = { teamId: defaultTeamId };
     }
-    const scope = team === undefined ? "your personal account" : `team ${teamName(team)}`;
     const client = createClient({ ...base, ...team });
     const list = await listDeployments({
       client,
@@ -176,25 +173,14 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
       sleep: deps.client?.sleep ?? wait,
     });
     const builds = await fetchBuilds({ client, deployments: list.deployments });
-    const { total, withBilling, unavailable } = coverageOf(builds);
-    const days = `${utcDay(window.sinceMs)} to ${utcDay(window.untilMs)} (UTC)`;
-    const unreadable =
-      list.unreadable > 0
-        ? `, ${count(list.unreadable, "list entry", "list entries")} unreadable`
-        : "";
-    deps.stdout(
-      `buildbill ${deps.version} (beta): ${scope}, ${days}\n` +
-        (total === 0
-          ? `No deployments found${unreadable}.\n`
-          : `${count(total, "deployment", "deployments")}; ${formatInteger(withBilling)} had billing data, ${formatInteger(unavailable)} unavailable${unreadable}.\n` +
-            renderReport({
-              builds: total,
-              breakdowns: breakdowns(builds),
-              failedOrCanceled: failedOrCanceled(builds),
-              superseded: superseded(builds),
-              machineSwitches: machineSwitches(builds),
-            })),
-    );
+    const report = reportOf({
+      version: deps.version,
+      scope: team === undefined ? undefined : teamName(team),
+      window,
+      unreadable: list.unreadable,
+      builds,
+    });
+    deps.stdout(renderReport(report));
     return 0;
   } catch (err) {
     if (err instanceof ReconciliationError) {
