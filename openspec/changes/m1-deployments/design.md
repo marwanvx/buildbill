@@ -31,7 +31,7 @@ that match the Vercel CLI.
   by the client retry. A detail that still fails is "unavailable" (counted, never dropped), so one bad deployment
   cannot sink a 1,000-deployment run. A list-page failure fails the run (exit 1): a partial list would undercount.
 - **Retry port.** Pin `cli/src/util/response-error.ts` (which statuses carry `retryAfterMs`) and the async-retry
-  source at the version the CLI lockfile pins; port its defaults (factor 2, minTimeout 1 s, randomize) into the
+  source at the version the CLI lockfile pins; port its defaults (factor 2, minTimeout 1 s; the CLI does not set `randomize`, so the backoff is exactly 1 s, 2 s, 4 s) into the
   existing loop with injected `sleep` and `random`. No async-retry dependency: the loop is a few lines.
 - **Output.** One plain-text block on stdout: scope, window, `N deployments; M had billing data; K unavailable`.
   m3 replaces it with the report.

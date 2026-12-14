@@ -1,4 +1,4 @@
-// GET-only Vercel API client. Retry rules ported from the Vercel CLI (cli/src/util/client.ts, Client.fetch, lines 765-851).
+// GET-only Vercel API client. Retry rules ported from the Vercel CLI (cli/src/util/client.ts, Client.fetch, lines 765-851) and async-retry@1.1.3.
 const DEFAULT_BASE_URL = "https://api.vercel.com";
 
 export type Fetch = typeof fetch;
@@ -37,15 +37,50 @@ export class VercelApiError extends Error {
 
 // CLI: 30_000 * Math.random() skew added to every Retry-After wait, so clients do not stampede one rate-limit bucket.
 const SKEW_MS = 30_000;
-// shortcut: Retry-After is read as whole seconds (no HTTP-date) and a wait over 5 minutes fails instead of hanging; extend if Vercel sends either.
+// retry@0.10.1 defaults the CLI inherits (it sets only retries and maxTimeout): minTimeout 1 s, factor 2, no randomize.
+const MIN_TIMEOUT_MS = 1_000;
+const FACTOR = 2;
+// shortcut: a Retry-After wait over 5 minutes fails instead of hanging; raise it if Vercel asks for longer.
 const MAX_WAIT_MS = 300_000;
 
-function retryAfterMs(res: Response): number | undefined {
-  const header = res.headers.get("retry-after");
-  if (header === null || !/^\d+$/.test(header)) return undefined;
-  const ms = Number(header) * 1000;
-  return ms <= MAX_WAIT_MS ? ms : undefined;
+// Port of errors-ts.ts parseRetryAfterHeaderAsMillis: whole or fractional seconds, else an HTTP date; a past date is 0.
+function parseRetryAfter(header: string): number | undefined {
+  let ms = Number(header) * 1000;
+  if (Number.isNaN(ms)) {
+    ms = Date.parse(header) - Date.now();
+    if (Number.isNaN(ms)) return undefined;
+  }
+  return Math.max(ms, 0);
 }
+
+// Port of APIError.retryAfterMs: only 429 and 503 carry one, and a 429 without a readable header means "retry now".
+function retryAfterMs(res: Response): number | undefined {
+  if (res.status !== 429 && res.status !== 503) return undefined;
+  const header = res.headers.get("retry-after");
+  const parsed = header ? parseRetryAfter(header) : undefined;
+  return parsed ?? (res.status === 429 ? 0 : undefined);
+}
+
+// Port of retry_operation.js mainError: the most frequent message wins, a tie goes to the latest error.
+function mainError(errors: VercelApiError[]): VercelApiError {
+  const counts = new Map<string, number>();
+  let main = errors[0];
+  let mainCount = 0;
+  for (const e of errors) {
+    const count = (counts.get(e.message) ?? 0) + 1;
+    counts.set(e.message, count);
+    if (count >= mainCount) {
+      main = e;
+      mainCount = count;
+    }
+  }
+  if (main === undefined) throw new Error("mainError needs at least one error");
+  return main;
+}
+
+type Attempt =
+  | { kind: "ok"; res: Response }
+  | { kind: "retry"; error: VercelApiError; waitMs: number | undefined };
 
 export function createClient(opts: ClientOptions) {
   const doFetch = opts.fetch ?? ((...args: Parameters<Fetch>) => globalThis.fetch(...args));
@@ -56,19 +91,31 @@ export function createClient(opts: ClientOptions) {
   const retries = opts.retries ?? 3;
   const baseUrl = opts.baseUrl ?? DEFAULT_BASE_URL;
 
-  async function attempt(url: URL, method: string, path: string): Promise<Response> {
+  // Throws (no retry) for a timeout, a 4xx without Retry-After and a wait over MAX_WAIT_MS, as client.ts Client.fetch bails.
+  async function attempt(url: URL, method: string, path: string): Promise<Attempt> {
+    let res: Response;
     try {
-      return await doFetch(url, {
+      res = await doFetch(url, {
         method: "GET",
         headers: { authorization: `Bearer ${opts.token}` },
         signal: AbortSignal.timeout(timeoutMs),
       });
     } catch (err) {
-      // Not retried, as in the CLI: a dead timeout signal would only reject again.
+      // A dead timeout signal would only reject again, so it bails; any other network error is retried.
       const timedOut =
         err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
-      throw new VercelApiError(timedOut ? "timeout" : "network", method, path);
+      const error = new VercelApiError(timedOut ? "timeout" : "network", method, path);
+      if (timedOut) throw error;
+      return { kind: "retry", error, waitMs: undefined };
     }
+    if (res.ok) return { kind: "ok", res };
+    await res.body?.cancel();
+    const error = new VercelApiError("http", method, path, res.status);
+    const waitMs = retryAfterMs(res);
+    if (waitMs !== undefined ? waitMs > MAX_WAIT_MS : res.status >= 400 && res.status < 500) {
+      throw error;
+    }
+    return { kind: "retry", error, waitMs };
   }
 
   async function request(method: string, path: string): Promise<unknown> {
@@ -79,21 +126,21 @@ export function createClient(opts: ClientOptions) {
     if (opts.teamId !== undefined && !url.searchParams.has("teamId")) {
       url.searchParams.set("teamId", opts.teamId);
     }
+    const errors: VercelApiError[] = [];
     for (let n = 0; ; n++) {
-      const res = await attempt(url, method, path);
-      if (res.ok) {
+      const out = await attempt(url, method, path);
+      if (out.kind === "ok") {
         try {
-          return await res.json();
+          return await out.res.json();
         } catch {
-          throw new VercelApiError("invalid-json", method, path, res.status);
+          throw new VercelApiError("invalid-json", method, path, out.res.status);
         }
       }
-      await res.body?.cancel();
-      // CLI: only a 429 carrying Retry-After is retried; any other 4xx bails at once.
-      const wait = res.status === 429 ? retryAfterMs(res) : undefined;
-      if (wait === undefined || n >= retries)
-        throw new VercelApiError("http", method, path, res.status);
-      await sleep(wait + SKEW_MS * random());
+      errors.push(out.error);
+      if (n >= retries) throw mainError(errors);
+      // CLI order: Retry-After plus skew first, then async-retry's own backoff.
+      if (out.waitMs !== undefined) await sleep(out.waitMs + SKEW_MS * random());
+      await sleep(MIN_TIMEOUT_MS * FACTOR ** n);
     }
   }
 

@@ -7,7 +7,7 @@ src/cli          argument parsing, output selection (terminal, --json, --card), 
     src/analysis pure functions: cost per build, groupings, ghost-build and machine-switch detection, reconciliation
       src/model  domain types (below); no I/O
   src/vercel     the only module with network or disk I/O: auth discovery, read-only GET client, pagination,
-                 retry on 429 (client.ts), zod schemas, field registry (fields.ts)
+                 retry as the Vercel CLI (client.ts), zod schemas, field registry (fields.ts)
 ```
 
 ## Domain concepts (add a concept here before using it in two places)
