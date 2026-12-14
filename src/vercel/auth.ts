@@ -10,7 +10,7 @@ import { num, str } from "./lenient.ts";
 export const NO_TOKEN_HINT = "Run `vercel login` or set VERCEL_TOKEN.";
 
 type TokenSource = "env" | "auth-file" | "keyring";
-export type TokenDiscovery =
+type TokenDiscovery =
   | { kind: "token"; token: string; source: TokenSource; expired: boolean }
   | { kind: "none"; hint: string };
 

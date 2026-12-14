@@ -3,12 +3,19 @@ import { breakdowns, ReconciliationError } from "../analysis/breakdown.ts";
 import { failedOrCanceled, machineSwitches, superseded } from "../analysis/signals.ts";
 import { coverageOf } from "../model/build.ts";
 import { renderReport } from "../report/terminal.ts";
+import { count, formatInteger, utcDay } from "../report/text.ts";
 import { type AuthDeps, discoverToken, savedTeamId } from "../vercel/auth.ts";
-import { createClient, type TeamScope, VercelApiError, wait } from "../vercel/client.ts";
+import {
+  type ClientOptions,
+  createClient,
+  type TeamScope,
+  VercelApiError,
+  wait,
+} from "../vercel/client.ts";
 import { fetchBuilds } from "../vercel/deployment.ts";
 import { DeploymentListError, listDeployments } from "../vercel/deployments.ts";
 import { fetchUser } from "../vercel/user.ts";
-import { resolveWindow, utcDay } from "./window.ts";
+import { resolveWindow } from "./window.ts";
 
 export interface CliDeps {
   version: string;
@@ -16,7 +23,7 @@ export interface CliDeps {
   stderr(text: string): void;
   auth: AuthDeps;
   /** test seams of the HTTP client: no real sleeping or waiting */
-  client?: { sleep?: (ms: number) => Promise<void>; timeoutMs?: number; retries?: number };
+  client?: Pick<ClientOptions, "sleep" | "timeoutMs" | "retries">;
   /** milliseconds since the epoch; tests fix the default window */
   now?: () => number;
 }
@@ -67,9 +74,6 @@ function describe(err: VercelApiError): string {
 const flagScope = (value: string): TeamScope =>
   value.startsWith("team_") ? { teamId: value } : { slug: value };
 const teamName = (team: TeamScope) => ("teamId" in team ? team.teamId : team.slug);
-const number = new Intl.NumberFormat("en-US");
-const count = (n: number, one: string, many: string) =>
-  `${number.format(n)} ${n === 1 ? one : many}`;
 const savedScope = (id: string | undefined): TeamScope | undefined =>
   id === undefined ? undefined : { teamId: id };
 
@@ -182,7 +186,7 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
       `buildbill ${deps.version} (beta): ${scope}, ${days}\n` +
         (total === 0
           ? `No deployments found${unreadable}.\n`
-          : `${count(total, "deployment", "deployments")}; ${number.format(withBilling)} had billing data, ${number.format(unavailable)} unavailable${unreadable}.\n` +
+          : `${count(total, "deployment", "deployments")}; ${formatInteger(withBilling)} had billing data, ${formatInteger(unavailable)} unavailable${unreadable}.\n` +
             renderReport({
               builds: total,
               breakdowns: breakdowns(builds),

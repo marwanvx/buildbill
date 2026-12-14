@@ -1,13 +1,29 @@
+import { z } from "zod";
 import { type CpuMs, cpuMs } from "./money.ts";
 
 /** What a build cost: its own billed CPU, or no usable figure (never estimated). */
-export type Charge = { kind: "billed"; cpuMs: CpuMs } | { kind: "unavailable" };
+type Charge = { kind: "billed"; cpuMs: CpuMs } | { kind: "unavailable" };
+
+// Keep future API strings intact without allowing arbitrary strings in code constructing builds.
+export const targetSchema = z
+  .enum(["production", "staging"])
+  .or(z.string().brand<"OtherTarget">())
+  .nullable();
+export const readyStateSchema = z
+  .enum(["BLOCKED", "BUILDING", "CANCELED", "ERROR", "INITIALIZING", "QUEUED", "READY"])
+  .or(z.string().brand<"OtherReadyState">());
+
+export type Machine = { purchaseType: string; cores: number };
+
+export function machineLabel(machine: Machine): string {
+  return `${machine.purchaseType}, ${machine.cores} vCPU`;
+}
 
 /** Every field optional: a missing or wrong-typed value is "unavailable". `target` null is a preview deployment. */
 export type Attribution = {
   name?: string | undefined;
   projectId?: string | undefined;
-  target?: string | null | undefined;
+  target?: z.infer<typeof targetSchema> | undefined;
   source?: string | undefined;
   creator?:
     | { type?: string | undefined; username?: string | undefined; githubLogin?: string | undefined }
@@ -22,7 +38,7 @@ export type Attribution = {
 export type Build = Attribution & {
   uid: string;
   createdAt: number;
-  readyState?: string | undefined;
+  readyState?: z.infer<typeof readyStateSchema> | undefined;
   ready?: number | undefined;
   machine?:
     | {
@@ -45,9 +61,15 @@ export function chargeOf(cpuTimeForBilling: number | undefined): Charge {
   }
 }
 
-export type Coverage = { total: number; withBilling: number; unavailable: number };
+export type BilledBuild = Build & { charge: { kind: "billed" } };
+
+export function isBilled(b: Build): b is BilledBuild {
+  return b.charge.kind === "billed";
+}
+
+type Coverage = { total: number; withBilling: number; unavailable: number };
 
 export function coverageOf(builds: readonly Build[]): Coverage {
-  const withBilling = builds.filter((b) => b.charge.kind === "billed").length;
+  const withBilling = builds.filter(isBilled).length;
   return { total: builds.length, withBilling, unavailable: builds.length - withBilling };
 }

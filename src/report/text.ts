@@ -1,5 +1,10 @@
 import type { CpuMs, MicroUsd } from "../model/money.ts";
 
+export const utcDay = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
+
+export const count = (n: number, one: string, many: string) =>
+  `${formatInteger(n)} ${n === 1 ? one : many}`;
+
 const number = new Intl.NumberFormat("en-US");
 
 export const formatInteger = (n: number): string => number.format(n);

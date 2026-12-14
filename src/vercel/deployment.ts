@@ -1,11 +1,11 @@
 import { z } from "zod";
-import { type Build, chargeOf } from "../model/build.ts";
+import { type Build, chargeOf, readyStateSchema } from "../model/build.ts";
 import { type Client, VercelApiError } from "./client.ts";
 import type { ListedDeployment } from "./deployments.ts";
 import { type Known, num, str } from "./lenient.ts";
 
 const deployment = z.looseObject({
-  readyState: str,
+  readyState: readyStateSchema.optional().catch(undefined),
   ready: num,
   duration: z
     .looseObject({
@@ -27,7 +27,7 @@ const deployment = z.looseObject({
     .catch(undefined),
 });
 
-export type DeploymentBilling = Known<z.infer<typeof deployment>>;
+type DeploymentBilling = Known<z.infer<typeof deployment>>;
 
 export function parseDeploymentBilling(body: unknown): DeploymentBilling | undefined {
   const parsed = deployment.safeParse(body);

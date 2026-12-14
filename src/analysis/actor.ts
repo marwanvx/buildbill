@@ -1,7 +1,7 @@
 import type { Attribution } from "../model/build.ts";
-import { text } from "./text.ts";
+import { attributeText } from "./attributes.ts";
 
-export type ActorKind = "coding agent" | "bot" | "human" | "unknown";
+type ActorKind = "coding agent" | "bot" | "human" | "unknown";
 
 type CodingAgentLogin = { readonly login: string; readonly source: string };
 
@@ -56,8 +56,8 @@ const BOT_CREATOR_TYPES = new Set(["app", "integration", "system"]);
 /** Spec order, first match wins (specs/cost-breakdown "Actor kind"); logins compare case-insensitively. */
 export function actorKind(build: Attribution): ActorKind {
   const gitUser = build.attribution?.gitUser;
-  const login = text(gitUser?.login)?.toLowerCase();
-  const creatorType = text(build.creator?.type);
+  const login = attributeText(gitUser?.login)?.toLowerCase();
+  const creatorType = attributeText(build.creator?.type);
 
   if (
     build.gitSource?.type === "cursor-origin" ||
