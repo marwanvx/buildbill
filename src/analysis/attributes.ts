@@ -32,7 +32,14 @@ export function projectLabels(builds: readonly Build[]) {
     const name = attributeText(b.name);
     return name && (ids.get(name)?.size ?? 0) <= 1 ? name : attributeText(b.projectId);
   }
-  return { projectsFor, unambiguousProjectLabel, projectLabel };
+  const aliases = new Map<string, string>();
+  for (const b of builds) {
+    if (!b.projectId) continue;
+    const label = projectLabel(b);
+    const current = unambiguousProjectLabel(b.projectId);
+    if (label && label !== current) aliases.set(label, current);
+  }
+  return { projectsFor, unambiguousProjectLabel, projectLabel, aliases };
 }
 
 export const branchLabel = (project: string | undefined, ref: string) =>

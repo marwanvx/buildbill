@@ -14,7 +14,7 @@ Counts and costs stay unchanged. Replace placeholders before using a snippet.
 Branch keys use `<project>/<branch>`. Project and branch rows use the name unless multiple IDs share it in the window. A missing or shared name falls back to the ID, then `unavailable`.
 A missing branch gives a null key. Branches keep embedded slashes, as in `web/feature/search`.
 Redaction assigns a branch number per project and branch pair. For example, `web/main` and `docs/main`
-might become `project-1/branch-1` and `project-2/branch-2`. Fixes reuse those branch numbers within each project.
+might become `project-1/branch-1` and `project-2/branch-2`. Historical names for one project ID share a project number. Rows and fixes reuse the same branch number for a ref across renames.
 
 `coverage.withBilling + coverage.unavailable + coverage.failed` equals `coverage.total`.
 Only `withBilling` contributes to costs. If it is zero, a zero total means there was no measured CPU data.

@@ -237,3 +237,25 @@ test("shared project names keep separate costs and matching redacted fixes", () 
     { config: { project: "project-2", branches: ["branch-2"] } },
   ]);
 });
+
+test("renamed projects reuse redacted branch rows in every fix", () => {
+  const builds = ["old", "new", "web"].map(
+    (name, i): Build => ({
+      ...standard,
+      uid: String(i),
+      createdAt: now + i,
+      name,
+      projectId: "prj_a",
+      target: i === 2 ? "production" : null,
+      gitSource: { type: "github", ref: i === 2 ? "release" : "main" },
+    }),
+  );
+  const safe = redact(reportOf({ ...context, builds }));
+  const rows = safe.breakdowns.find((b) => b.name === "branch")?.rows.map((r) => r.label);
+  const fixes = safe.fixes.filter((f) => f.kind === "deploymentEnabled");
+  expect(fixes).toHaveLength(1);
+  for (const { config } of fixes) {
+    for (const ref of config.branches) expect(rows).toContain(`${config.project}/${ref}`);
+  }
+  expect(rows).toEqual(["project-1/branch-1", "project-1/branch-1", "project-1/branch-2"]);
+});

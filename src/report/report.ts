@@ -54,6 +54,7 @@ export function reportOf({
     days: dailyTotals(window, builds),
     coverage: { ...coverageOf(builds), unreadable },
     price: { microUsdPerCpuMinute: PRICE_MICRO_USD_PER_CPU_MINUTE, source: PRICE_SOURCE },
+    projectAliases: labels.aliases,
     ...breakdowns(builds, labels),
     failedOrCanceled: failedOrCanceled(builds),
     superseded: superseded(builds),
